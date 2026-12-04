@@ -27,3 +27,8 @@
 ## Rule of thumb
 Animate everything from `useCurrentFrame()` (with `interpolate`/`spring`),
 never from three.js clocks or r3f's `useFrame`, so every render is identical.
+
+## AI assistant skills
+Remotion's official skills (from remotion-dev/skills) live in `.agents/skills/`,
+linked into `.claude/skills/` so Claude Code picks them up in this project.
+Update them with `npx remotion skills update`.
