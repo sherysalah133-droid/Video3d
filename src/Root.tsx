@@ -1,6 +1,6 @@
 import { Composition } from "remotion";
 import { MyVideo } from "./MyVideo";
-import { PlanetVideo } from "./PlanetVideo";
+import { PlanetVideo, PLANET_DURATION } from "./PlanetVideo";
 
 export const RemotionRoot: React.FC = () => {
   return (
@@ -27,7 +27,7 @@ export const RemotionRoot: React.FC = () => {
       <Composition
         id="Planet"
         component={PlanetVideo}
-        durationInFrames={300}
+        durationInFrames={PLANET_DURATION}
         fps={30}
         width={1920}
         height={1080}
@@ -35,7 +35,7 @@ export const RemotionRoot: React.FC = () => {
       <Composition
         id="PlanetVertical"
         component={PlanetVideo}
-        durationInFrames={300}
+        durationInFrames={PLANET_DURATION}
         fps={30}
         width={1080}
         height={1920}

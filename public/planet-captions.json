@@ -1,0 +1,205 @@
+[
+  {
+    "text": " Far",
+    "startMs": 240,
+    "endMs": 400,
+    "timestampMs": 320,
+    "confidence": 1
+  },
+  {
+    "text": " beyond",
+    "startMs": 560,
+    "endMs": 880,
+    "timestampMs": 720,
+    "confidence": 1
+  },
+  {
+    "text": " the",
+    "startMs": 920,
+    "endMs": 960,
+    "timestampMs": 940,
+    "confidence": 1
+  },
+  {
+    "text": " light",
+    "startMs": 1040,
+    "endMs": 1200,
+    "timestampMs": 1120,
+    "confidence": 1
+  },
+  {
+    "text": " of",
+    "startMs": 1240,
+    "endMs": 1280,
+    "timestampMs": 1260,
+    "confidence": 1
+  },
+  {
+    "text": " our",
+    "startMs": 1360,
+    "endMs": 1520,
+    "timestampMs": 1440,
+    "confidence": 1
+  },
+  {
+    "text": " sun...",
+    "startMs": 1600,
+    "endMs": 2480,
+    "timestampMs": 2040,
+    "confidence": 1
+  },
+  {
+    "text": " a",
+    "startMs": 2520,
+    "endMs": 2560,
+    "timestampMs": 2540,
+    "confidence": 1
+  },
+  {
+    "text": " giant",
+    "startMs": 2720,
+    "endMs": 3120,
+    "timestampMs": 2920,
+    "confidence": 1
+  },
+  {
+    "text": " turns",
+    "startMs": 3280,
+    "endMs": 3640,
+    "timestampMs": 3460,
+    "confidence": 1
+  },
+  {
+    "text": " in",
+    "startMs": 3680,
+    "endMs": 3840,
+    "timestampMs": 3760,
+    "confidence": 1
+  },
+  {
+    "text": " silence.",
+    "startMs": 3960,
+    "endMs": 4800,
+    "timestampMs": 4380,
+    "confidence": 1
+  },
+  {
+    "text": " Its",
+    "startMs": 5200,
+    "endMs": 5440,
+    "timestampMs": 5320,
+    "confidence": 1
+  },
+  {
+    "text": " rings",
+    "startMs": 5480,
+    "endMs": 5840,
+    "timestampMs": 5660,
+    "confidence": 1
+  },
+  {
+    "text": " hold",
+    "startMs": 5920,
+    "endMs": 6000,
+    "timestampMs": 5960,
+    "confidence": 1
+  },
+  {
+    "text": " the",
+    "startMs": 6080,
+    "endMs": 6160,
+    "timestampMs": 6120,
+    "confidence": 1
+  },
+  {
+    "text": " dust",
+    "startMs": 6240,
+    "endMs": 6480,
+    "timestampMs": 6360,
+    "confidence": 1
+  },
+  {
+    "text": " of",
+    "startMs": 6560,
+    "endMs": 6640,
+    "timestampMs": 6600,
+    "confidence": 1
+  },
+  {
+    "text": " a",
+    "startMs": 6680,
+    "endMs": 6720,
+    "timestampMs": 6700,
+    "confidence": 1
+  },
+  {
+    "text": " thousand",
+    "startMs": 6880,
+    "endMs": 7360,
+    "timestampMs": 7120,
+    "confidence": 1
+  },
+  {
+    "text": " shattered",
+    "startMs": 7440,
+    "endMs": 7760,
+    "timestampMs": 7600,
+    "confidence": 1
+  },
+  {
+    "text": " moons.",
+    "startMs": 7840,
+    "endMs": 8600,
+    "timestampMs": 8220,
+    "confidence": 1
+  },
+  {
+    "text": " And",
+    "startMs": 8960,
+    "endMs": 9040,
+    "timestampMs": 9000,
+    "confidence": 1
+  },
+  {
+    "text": " it",
+    "startMs": 9120,
+    "endMs": 9200,
+    "timestampMs": 9160,
+    "confidence": 1
+  },
+  {
+    "text": " has",
+    "startMs": 9280,
+    "endMs": 9360,
+    "timestampMs": 9320,
+    "confidence": 1
+  },
+  {
+    "text": " been",
+    "startMs": 9440,
+    "endMs": 9520,
+    "timestampMs": 9480,
+    "confidence": 1
+  },
+  {
+    "text": " waiting...",
+    "startMs": 9600,
+    "endMs": 10640,
+    "timestampMs": 10120,
+    "confidence": 1
+  },
+  {
+    "text": " for",
+    "startMs": 10720,
+    "endMs": 10880,
+    "timestampMs": 10800,
+    "confidence": 1
+  },
+  {
+    "text": " us.",
+    "startMs": 10960,
+    "endMs": 11600,
+    "timestampMs": 11280,
+    "confidence": 1
+  }
+]

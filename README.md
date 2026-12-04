@@ -16,6 +16,13 @@
 - `src/Root.tsx` — compositions (size, fps, length)
 - `public/audio.mp3` — placeholder audio; replace with your voice-over/music
 - `public/captions.json` — sample captions (Remotion `Caption[]` format)
+- `public/voiceover.mp3` + `public/planet-captions.json` — planet narration (ElevenLabs, voice "David") and its word timings
+- `public/space-ambience.mp3` — ambient music bed for the planet video
+
+## Changing the planet narration
+1. Generate new speech (e.g. ElevenLabs) and save it as `public/voiceover.mp3`.
+2. Put its word timings in `public/planet-captions.json` (`startMs`/`endMs` per word, leading space on each word).
+3. Update the narration length (`11.6`) in `src/PlanetVideo.tsx`; the video length follows it.
 
 ## Rule of thumb
 Animate everything from `useCurrentFrame()` (with `interpolate`/`spring`),
