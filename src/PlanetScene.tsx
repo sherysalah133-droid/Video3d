@@ -20,6 +20,13 @@ export const PlanetScene: React.FC = () => {
   const { width, height, durationInFrames } = useVideoConfig();
   const t = frame / durationInFrames; // 0 → 1 over the video
 
+  // Portrait formats are narrow: pull the camera back so the rings still fit,
+  // and aim a little below the planet so it sits in the upper part of the frame
+  // (leaving room for the title).
+  const portrait = height > width;
+  const distanceScale = portrait ? 1.7 : 1;
+  const lookAtY = portrait ? -2.2 : 0;
+
   // Camera: sweep in from far away, then slowly orbit around the planet
   const distance = interpolate(t, [0, 0.6, 1], [28, 14, 12.5], {
     easing: Easing.out(Easing.cubic),
@@ -27,14 +34,14 @@ export const PlanetScene: React.FC = () => {
   const orbit = interpolate(t, [0, 1], [-0.9, 0.5]);
   const camY = interpolate(t, [0, 1], [6, 2.6], { easing: Easing.inOut(Easing.sin) });
   const camPos: [number, number, number] = [
-    Math.sin(orbit) * distance,
-    camY,
-    Math.cos(orbit) * distance,
+    Math.sin(orbit) * distance * distanceScale,
+    camY * distanceScale,
+    Math.cos(orbit) * distance * distanceScale,
   ];
 
   return (
     <ThreeCanvas width={width} height={height} camera={{ fov: 40, position: camPos }}>
-      <CameraRig position={camPos} />
+      <CameraRig position={camPos} lookAtY={lookAtY} />
       <color attach="background" args={["#02030a"]} />
 
       {/* Sun light from the side gives a dramatic day/night terminator */}
@@ -48,10 +55,13 @@ export const PlanetScene: React.FC = () => {
   );
 };
 
-const CameraRig: React.FC<{ position: [number, number, number] }> = ({ position }) => {
+const CameraRig: React.FC<{ position: [number, number, number]; lookAtY: number }> = ({
+  position,
+  lookAtY,
+}) => {
   const camera = useThree((s) => s.camera);
   camera.position.set(...position);
-  camera.lookAt(0, 0, 0);
+  camera.lookAt(0, lookAtY, 0);
   return null;
 };
 

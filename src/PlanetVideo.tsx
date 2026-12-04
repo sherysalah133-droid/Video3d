@@ -3,7 +3,10 @@ import { PlanetScene } from "./PlanetScene";
 
 export const PlanetVideo: React.FC = () => {
   const frame = useCurrentFrame();
-  const { durationInFrames, height } = useVideoConfig();
+  const { durationInFrames, height, width } = useVideoConfig();
+  // Size text by the shorter side so the title fits in both 16:9 and 9:16
+  const base = Math.min(width, height);
+  const portrait = height > width;
 
   // Title fades in after the camera sweep, fades out at the end
   const titleOpacity = interpolate(
@@ -30,7 +33,7 @@ export const PlanetVideo: React.FC = () => {
           opacity: titleOpacity,
         }}
       />
-      <AbsoluteFill style={{ justifyContent: "flex-end", alignItems: "center", paddingBottom: height * 0.1 }}>
+      <AbsoluteFill style={{ justifyContent: "flex-end", alignItems: "center", paddingBottom: height * (portrait ? 0.16 : 0.1) }}>
         <div
           style={{
             opacity: titleOpacity,
@@ -40,10 +43,14 @@ export const PlanetVideo: React.FC = () => {
             fontFamily: "Inter, Arial, sans-serif",
           }}
         >
-          <div style={{ fontSize: height * 0.075, fontWeight: 200, letterSpacing: "0.35em" }}>
+          <div style={{ fontSize: base * (portrait ? 0.052 : 0.075),
+              fontWeight: 200,
+              letterSpacing: portrait ? "0.28em" : "0.35em",
+              whiteSpace: "nowrap",
+              marginRight: portrait ? "-0.28em" : "-0.35em" }}>
             BEYOND THE RINGS
           </div>
-          <div style={{ fontSize: height * 0.022, letterSpacing: "0.5em", opacity: 0.6, marginTop: 12 }}>
+          <div style={{ fontSize: base * (portrait ? 0.02 : 0.022), letterSpacing: "0.5em", whiteSpace: "nowrap", opacity: 0.6, marginTop: 12 }}>
             A THREE.JS × REMOTION FILM
           </div>
         </div>
