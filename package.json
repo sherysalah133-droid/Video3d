@@ -10,7 +10,9 @@
     "still": "remotion still MyVideo out/frame.png --frame=60",
     "typecheck": "tsc",
     "render:planet": "remotion render Planet out/planet.mp4",
-    "render:planet-vertical": "remotion render PlanetVertical out/planet-vertical.mp4"
+    "render:planet-vertical": "remotion render PlanetVertical out/planet-vertical.mp4",
+    "render:pulse": "remotion render Pulse out/pulse.mp4",
+    "render:pulse-vertical": "remotion render PulseVertical out/pulse-vertical.mp4"
   },
   "keywords": [],
   "author": "",
@@ -20,6 +22,8 @@
     "@react-three/fiber": "^9.8.2",
     "@remotion/captions": "^4.0.548",
     "@remotion/cli": "^4.0.548",
+    "@remotion/fonts": "4.0.548",
+    "@remotion/media": "4.0.548",
     "@remotion/media-utils": "^4.0.548",
     "@remotion/renderer": "^4.0.548",
     "@remotion/three": "^4.0.548",
