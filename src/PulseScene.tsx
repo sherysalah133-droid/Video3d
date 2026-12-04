@@ -6,10 +6,11 @@ import { Easing, interpolate, random, useCurrentFrame, useVideoConfig } from "re
 
 // ---- Shared timing (also used by PulseVideo for the soundtrack) ----
 export const PULSE_FPS = 30;
-export const PULSE_DURATION = 8 * PULSE_FPS; // 8 s
+export const PULSE_DURATION = 8 * PULSE_FPS; // default length: 8 s
 export const FIRST_PULSE_S = 0.5; // first shockwave
 export const PULSE_INTERVAL_S = 1; // one shockwave per second
-export const LAST_PULSE_S = 6.5; // last shockwave, then the field settles
+/** Last shockwave fires 1.5 s before the end, then the field settles. */
+export const lastPulseS = (durationS: number) => durationS - 1.5;
 
 // ---- Field layout ----
 const GRID = 56; // pillars per side
@@ -26,9 +27,9 @@ const HIGH = new THREE.Color("#ff3cac");
  * Height of a pillar at distance `d` from the centre at time `t` (seconds).
  * Sum of expanding gaussian rings, one per pulse, fading as they travel.
  */
-const heightAt = (d: number, t: number, idle: number) => {
+const heightAt = (d: number, t: number, idle: number, lastPulse: number) => {
   let h = 0.12 + idle * 0.18;
-  for (let p = FIRST_PULSE_S; p <= LAST_PULSE_S + 1e-6; p += PULSE_INTERVAL_S) {
+  for (let p = FIRST_PULSE_S; p <= lastPulse + 1e-6; p += PULSE_INTERVAL_S) {
     const age = t - p;
     if (age < 0) break;
     const front = age * WAVE_SPEED;
@@ -42,6 +43,7 @@ export const PulseScene: React.FC = () => {
   const frame = useCurrentFrame();
   const { width, height, fps, durationInFrames } = useVideoConfig();
   const t = frame / fps;
+  const lastPulse = lastPulseS(durationInFrames / fps);
 
   // Camera: start low between the pillars, crane up into a high orbit.
   const portrait = height > width;
@@ -60,7 +62,7 @@ export const PulseScene: React.FC = () => {
   const lookY = interpolate(craneProgress, [0, 1], [1.2, -1]);
 
   // The core light flashes on every pulse
-  const sincePulse = t < FIRST_PULSE_S || t > LAST_PULSE_S + 0.9
+  const sincePulse = t < FIRST_PULSE_S || t > lastPulse + 0.9
     ? 99
     : (t - FIRST_PULSE_S) % PULSE_INTERVAL_S;
   const flash = Math.exp(-sincePulse * 6);
@@ -75,7 +77,7 @@ export const PulseScene: React.FC = () => {
       <directionalLight position={[4, 10, 6]} intensity={1.2} color="#b7c6ff" />
       <pointLight position={[0, 3, 0]} intensity={40 + flash * 260} distance={30} color="#ff7ad9" />
 
-      <PillarField t={t} />
+      <PillarField t={t} lastPulse={lastPulse} />
 
       {/* Glowing core at the centre */}
       <mesh position={[0, 0.6, 0]} scale={0.35 + flash * 0.25}>
@@ -97,7 +99,7 @@ const CameraRig: React.FC<{ position: [number, number, number]; lookY: number }>
 };
 
 /** 3,136 pillars drawn as one InstancedMesh, updated every frame from `t`. */
-const PillarField: React.FC<{ t: number }> = ({ t }) => {
+const PillarField: React.FC<{ t: number; lastPulse: number }> = ({ t, lastPulse }) => {
   const ref = useRef<THREE.InstancedMesh>(null);
 
   // Static per-pillar data: position, distance from centre, seeded idle variation
@@ -123,7 +125,7 @@ const PillarField: React.FC<{ t: number }> = ({ t }) => {
     pillars.forEach((p, i) => {
       // Gentle idle breathing so the field is never fully still
       const idle = p.idle * (0.6 + 0.4 * Math.sin(t * 1.3 + p.idle * 6.28));
-      const h = heightAt(p.d, t, idle);
+      const h = heightAt(p.d, t, idle, lastPulse);
       dummy.position.set(p.x, h / 2, p.z);
       dummy.scale.set(1, h, 1);
       dummy.updateMatrix();
@@ -137,7 +139,7 @@ const PillarField: React.FC<{ t: number }> = ({ t }) => {
     });
     mesh.instanceMatrix.needsUpdate = true;
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-  }, [t, pillars, dummy, color]);
+  }, [t, lastPulse, pillars, dummy, color]);
 
   return (
     <instancedMesh ref={ref} args={[undefined, undefined, COUNT]}>
