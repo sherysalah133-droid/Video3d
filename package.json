@@ -12,7 +12,10 @@
     "render:planet": "remotion render Planet out/planet.mp4",
     "render:planet-vertical": "remotion render PlanetVertical out/planet-vertical.mp4",
     "render:pulse": "remotion render Pulse out/pulse.mp4",
-    "render:pulse-vertical": "remotion render PulseVertical out/pulse-vertical.mp4"
+    "render:pulse-vertical": "remotion render PulseVertical out/pulse-vertical.mp4",
+    "render:gingerbread": "remotion render Gingerbread out/gingerbread.mp4",
+    "render:gingerbread-vertical": "remotion render GingerbreadVertical out/gingerbread-vertical.mp4",
+    "audio:gingerbread": "node --experimental-strip-types scripts/make-gingerbread-audio.mjs"
   },
   "keywords": [],
   "author": "",

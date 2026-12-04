@@ -6,6 +6,8 @@
 - `npm run render:vertical` — render the 1080x1920 version
 - `npm run render:planet` / `render:planet-vertical` — the ringed-planet scene
 - `npm run render:pulse` / `render:pulse-vertical` — the neon shockwave scene
+- `npm run render:gingerbread` / `render:gingerbread-vertical` — the Christmas gingerbread chase
+- `npm run audio:gingerbread` — regenerate its sound effects after changing `src/gingerbread/timeline.ts`
 - `npm run still` — render a single frame to `out/frame.png`
 - On a machine without a GPU, add `-- --gl=swangle` to a render command.
 
@@ -15,6 +17,8 @@
 - `src/PlanetScene.tsx` / `src/PlanetVideo.tsx` — ringed gas giant, moon, starfield, title
 - `src/PulseScene.tsx` / `src/PulseVideo.tsx` — 3,136-pillar neon field with shockwaves, title, synced bass
 - `public/fonts/Unbounded.woff2` — bundled title font (SIL Open Font License) so renders work offline
+- `src/gingerbread/` — gingerbread chase: `timeline.ts` (all timing), `Cookie.tsx`, `Hand.tsx`, `TableSet.tsx`, `CozyBackground.tsx` (bokeh room), `GingerbreadScene.tsx`, `GingerbreadVideo.tsx`
+- `public/fonts/LilitaOne.woff2` — gingerbread title font (SIL Open Font License)
 - `src/MyVideo.tsx` — combines scene + captions + audio
 - `src/Root.tsx` — compositions (size, fps, length)
 - `public/audio.mp3` — placeholder audio; replace with your voice-over/music
