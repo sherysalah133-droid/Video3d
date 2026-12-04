@@ -6,7 +6,12 @@ import { Easing, interpolate, random, useCurrentFrame, useVideoConfig } from "re
 
 // ---- Shared timing (also used by PulseVideo for the soundtrack) ----
 export const PULSE_FPS = 30;
-export const PULSE_DURATION = 8 * PULSE_FPS; // default length: 8 s
+// Narration (public/pulse-voiceover.mp3) starts at VOICE_START and the title
+// lands on the word "PULSE"; the video holds ~2.6 s after the last word.
+export const PULSE_VOICE_START_S = 0.6;
+export const PULSE_VOICE_END_S = 9.92; // end of the last word, relative to the voice file
+export const PULSE_TITLE_WORD_S = 9.08; // "PULSE" is spoken here, relative to the voice file
+export const PULSE_DURATION = Math.ceil((PULSE_VOICE_START_S + PULSE_VOICE_END_S + 2.6) * PULSE_FPS);
 export const FIRST_PULSE_S = 0.5; // first shockwave
 export const PULSE_INTERVAL_S = 1; // one shockwave per second
 /** Last shockwave fires 1.5 s before the end, then the field settles. */

@@ -1,0 +1,142 @@
+[
+  {
+    "text": " Every",
+    "startMs": 160,
+    "endMs": 400,
+    "timestampMs": 280,
+    "confidence": 1
+  },
+  {
+    "text": " second...",
+    "startMs": 560,
+    "endMs": 1320,
+    "timestampMs": 940,
+    "confidence": 1
+  },
+  {
+    "text": " a",
+    "startMs": 1600,
+    "endMs": 1680,
+    "timestampMs": 1640,
+    "confidence": 1
+  },
+  {
+    "text": " heartbeat.",
+    "startMs": 2000,
+    "endMs": 2600,
+    "timestampMs": 2300,
+    "confidence": 1
+  },
+  {
+    "text": " A",
+    "startMs": 2960,
+    "endMs": 3040,
+    "timestampMs": 3000,
+    "confidence": 1
+  },
+  {
+    "text": " wave",
+    "startMs": 3120,
+    "endMs": 3280,
+    "timestampMs": 3200,
+    "confidence": 1
+  },
+  {
+    "text": " of",
+    "startMs": 3360,
+    "endMs": 3440,
+    "timestampMs": 3400,
+    "confidence": 1
+  },
+  {
+    "text": " light,",
+    "startMs": 3520,
+    "endMs": 3920,
+    "timestampMs": 3720,
+    "confidence": 1
+  },
+  {
+    "text": " racing",
+    "startMs": 4080,
+    "endMs": 4400,
+    "timestampMs": 4240,
+    "confidence": 1
+  },
+  {
+    "text": " outward.",
+    "startMs": 4480,
+    "endMs": 5120,
+    "timestampMs": 4800,
+    "confidence": 1
+  },
+  {
+    "text": " Feel",
+    "startMs": 5360,
+    "endMs": 5440,
+    "timestampMs": 5400,
+    "confidence": 1
+  },
+  {
+    "text": " it",
+    "startMs": 5520,
+    "endMs": 5680,
+    "timestampMs": 5600,
+    "confidence": 1
+  },
+  {
+    "text": " rise.",
+    "startMs": 5760,
+    "endMs": 6440,
+    "timestampMs": 6100,
+    "confidence": 1
+  },
+  {
+    "text": " Feel",
+    "startMs": 6480,
+    "endMs": 6560,
+    "timestampMs": 6520,
+    "confidence": 1
+  },
+  {
+    "text": " it",
+    "startMs": 6640,
+    "endMs": 6800,
+    "timestampMs": 6720,
+    "confidence": 1
+  },
+  {
+    "text": " break.",
+    "startMs": 6880,
+    "endMs": 7360,
+    "timestampMs": 7120,
+    "confidence": 1
+  },
+  {
+    "text": " This...",
+    "startMs": 7920,
+    "endMs": 8680,
+    "timestampMs": 8300,
+    "confidence": 1
+  },
+  {
+    "text": " is",
+    "startMs": 8720,
+    "endMs": 8880,
+    "timestampMs": 8800,
+    "confidence": 1
+  },
+  {
+    "text": " the",
+    "startMs": 8960,
+    "endMs": 9040,
+    "timestampMs": 9000,
+    "confidence": 1
+  },
+  {
+    "text": " PULSE.",
+    "startMs": 9080,
+    "endMs": 9920,
+    "timestampMs": 9500,
+    "confidence": 1
+  }
+]

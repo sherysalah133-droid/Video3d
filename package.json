@@ -15,7 +15,8 @@
     "render:pulse-vertical": "remotion render PulseVertical out/pulse-vertical.mp4",
     "render:gingerbread": "remotion render Gingerbread out/gingerbread.mp4",
     "render:gingerbread-vertical": "remotion render GingerbreadVertical out/gingerbread-vertical.mp4",
-    "audio:gingerbread": "node --experimental-strip-types scripts/make-gingerbread-audio.mjs"
+    "audio:gingerbread": "node --experimental-strip-types scripts/make-gingerbread-audio.mjs",
+    "audio:pulse": "bash scripts/make-pulse-bass.sh 13.1333"
   },
   "keywords": [],
   "author": "",

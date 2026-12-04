@@ -23,9 +23,10 @@ import {
  */
 type Variant = "tiktok" | "cinematic";
 
-export const Captions: React.FC<{ src: string; variant?: Variant }> = ({
+export const Captions: React.FC<{ src: string; variant?: Variant; fontFamily?: string }> = ({
   src,
   variant = "tiktok",
+  fontFamily = "Inter, Arial, sans-serif",
 }) => {
   const [captions, setCaptions] = useState<Caption[] | null>(null);
   const [handle] = useState(() => delayRender("Loading captions"));
@@ -62,7 +63,7 @@ export const Captions: React.FC<{ src: string; variant?: Variant }> = ({
         const duration = Math.max(1, Math.round(((endMs - page.startMs) / 1000) * fps));
         return (
           <Sequence key={i} from={from} durationInFrames={duration} layout="none">
-            <CaptionPage page={page} variant={variant} />
+            <CaptionPage page={page} variant={variant} fontFamily={fontFamily} />
           </Sequence>
         );
       })}
@@ -103,7 +104,11 @@ const phrasePages = (captions: Caption[], maxWords = 7): TikTokPage[] => {
   return pages;
 };
 
-const CaptionPage: React.FC<{ page: TikTokPage; variant: Variant }> = ({ page, variant }) => {
+const CaptionPage: React.FC<{ page: TikTokPage; variant: Variant; fontFamily: string }> = ({
+  page,
+  variant,
+  fontFamily,
+}) => {
   const frame = useCurrentFrame(); // relative to Sequence start
   const { fps, height, width } = useVideoConfig();
   const timeMs = page.startMs + (frame / fps) * 1000;
@@ -140,7 +145,7 @@ const CaptionPage: React.FC<{ page: TikTokPage; variant: Variant }> = ({ page, v
     >
       <div
         style={{
-          fontFamily: "Inter, Arial, sans-serif",
+          fontFamily,
           textAlign: "center",
           color: "white",
           maxWidth: width * 0.85,

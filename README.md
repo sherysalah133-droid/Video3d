@@ -24,6 +24,7 @@
 - `public/audio.mp3` — placeholder audio; replace with your voice-over/music
 - `public/captions.json` — sample captions (Remotion `Caption[]` format)
 - `public/voiceover.mp3` + `public/planet-captions.json` — planet narration (ElevenLabs, voice "David") and its word timings
+- `public/pulse-voiceover.mp3` + `public/pulse-captions.json` — PULSE narration (ElevenLabs, voice "Revenant") and word timings; the title lands on the word "PULSE" (`PULSE_TITLE_WORD_S` in `src/PulseScene.tsx`)
 - `public/space-ambience.mp3` — ambient music bed for the planet video
 
 ## Changing the planet narration

@@ -1,7 +1,11 @@
-import { AbsoluteFill, Easing, Interactive, interpolate, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
+import { AbsoluteFill, Easing, Interactive, Sequence, interpolate, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import { Audio } from "@remotion/media";
 import { loadFont } from "@remotion/fonts";
-import { PulseScene } from "./PulseScene";
+import { PULSE_TITLE_WORD_S, PULSE_VOICE_START_S, PulseScene } from "./PulseScene";
+import { Captions } from "./Captions";
+
+// The title appears exactly when the narrator says "PULSE".
+const TITLE_S = PULSE_VOICE_START_S + PULSE_TITLE_WORD_S;
 
 // Unbounded (SIL Open Font License), bundled in public/fonts so rendering
 // works offline. It is a variable font: one file covers weights 200–900.
@@ -10,7 +14,7 @@ loadFont({ family: fontFamily, url: staticFile("fonts/Unbounded.woff2"), weight:
 
 export const PulseVideo: React.FC = () => {
   const frame = useCurrentFrame();
-  const { fps, width, height } = useVideoConfig();
+  const { fps, width, height, durationInFrames } = useVideoConfig();
   const portrait = height > width;
   // Scale type with the composition width (guide: 84px headline at 1080px wide)
   const unit = Math.min(width, height) / 1080;
@@ -44,12 +48,12 @@ export const PulseVideo: React.FC = () => {
             marginRight: "-0.18em",
             color: "white",
             textShadow: "0 0 30px rgba(255,60,172,0.85), 0 0 80px rgba(0,217,255,0.5)",
-            opacity: interpolate(frame, [3.2 * fps, 3.8 * fps], [0, 1], {
+            opacity: interpolate(frame, [TITLE_S * fps, (TITLE_S + 0.35) * fps], [0, 1], {
               extrapolateLeft: "clamp",
               extrapolateRight: "clamp",
               easing: Easing.bezier(0.16, 1, 0.3, 1),
             }),
-            scale: interpolate(frame, [3.2 * fps, 4.2 * fps], [1.25, 1], {
+            scale: interpolate(frame, [TITLE_S * fps, (TITLE_S + 0.8) * fps], [1.6, 1], {
               extrapolateLeft: "clamp",
               extrapolateRight: "clamp",
               easing: Easing.bezier(0.16, 1, 0.3, 1),
@@ -69,12 +73,12 @@ export const PulseVideo: React.FC = () => {
             marginRight: "-0.5em",
             color: "rgba(255,255,255,0.8)",
             marginTop: 10 * unit,
-            opacity: interpolate(frame, [4 * fps, 4.8 * fps], [0, 1], {
+            opacity: interpolate(frame, [(TITLE_S + 0.7) * fps, (TITLE_S + 1.4) * fps], [0, 1], {
               extrapolateLeft: "clamp",
               extrapolateRight: "clamp",
               easing: Easing.bezier(0.16, 1, 0.3, 1),
             }),
-            translate: interpolate(frame, [4 * fps, 4.8 * fps], ["0px 24px", "0px 0px"], {
+            translate: interpolate(frame, [(TITLE_S + 0.7) * fps, (TITLE_S + 1.4) * fps], ["0px 24px", "0px 0px"], {
               extrapolateLeft: "clamp",
               extrapolateRight: "clamp",
               easing: Easing.bezier(0.16, 1, 0.3, 1),
@@ -90,15 +94,21 @@ export const PulseVideo: React.FC = () => {
         style={{
           backgroundColor: "black",
           pointerEvents: "none",
-          opacity: interpolate(frame, [0, 0.4 * fps, 7.4 * fps, 8 * fps], [1, 0, 0, 1], {
+          opacity: interpolate(frame, [0, 0.4 * fps, durationInFrames - 0.6 * fps, durationInFrames], [1, 0, 0, 1], {
             extrapolateLeft: "clamp",
             extrapolateRight: "clamp",
           }),
         }}
       />
 
-      {/* Bass thump on every shockwave (generated to match PULSE timing) */}
-      <Audio src={staticFile("pulse-bass.mp3")} />
+      {/* Narration (ElevenLabs, voice "Revenant") + word-by-word captions */}
+      <Sequence from={Math.round(PULSE_VOICE_START_S * fps)} name="Voice-over">
+        <Captions src="pulse-captions.json" variant="cinematic" fontFamily={fontFamily} />
+        <Audio src={staticFile("pulse-voiceover.mp3")} />
+      </Sequence>
+
+      {/* Bass thump on every shockwave, kept under the voice */}
+      <Audio src={staticFile("pulse-bass.mp3")} volume={0.7} />
     </AbsoluteFill>
   );
 };
