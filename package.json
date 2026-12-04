@@ -8,7 +8,9 @@
     "render": "remotion render MyVideo out/video.mp4",
     "render:vertical": "remotion render MyVideoVertical out/vertical.mp4",
     "still": "remotion still MyVideo out/frame.png --frame=60",
-    "typecheck": "tsc"
+    "typecheck": "tsc",
+    "render:planet": "remotion render Planet out/planet.mp4",
+    "render:planet-vertical": "remotion render PlanetVertical out/planet-vertical.mp4"
   },
   "keywords": [],
   "author": "",
