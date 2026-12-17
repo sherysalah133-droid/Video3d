@@ -101,8 +101,8 @@ const ORG = {
     { name: 'Maha Salem', role: 'Sales Support' }, { name: 'Yara Mostafa', role: 'Sales Support' }, { name: 'Said Mohamed', role: 'Sales Manager', hi: 1 }],
   salesManager: { name: 'Said Mohamed', role: 'Sales Manager' },
   teams: [
-    { name: 'Nancy', role: 'Senior', area: 'Alex', leaders: [['Mohamed Ali', 'Alex'], ['Ahmed Hassan', 'Tanta']] },
-    { name: 'Hamed Mohamed', role: 'Senior', area: 'Cairo', leaders: [['Tarek Saeed'], ['Mohamed Raey']] },
+    { name: 'Nancy', role: 'Senior', area: 'Alex', leaders: [['Mohamed Ali', 'Alex']] },
+    { name: 'Hamed Mohamed', role: 'Senior', area: 'Cairo', leaders: [['Tarek Saeed'], ['Mohamed Raey'], ['Mohamed Elhosseny']] },
     { name: 'Sayed Mohamed', role: 'Senior', area: 'Giza', leaders: [['Ahmed Adel'], ['Yasser']] },
     { name: 'Mostafa Zawam', teamLabel: 'Direct Sales Team', leaders: [] }]
 };
