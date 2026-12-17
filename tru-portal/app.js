@@ -92,6 +92,38 @@ Object.assign(ICONS, {
 const svg = n => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[n]}</svg>`;
 const header = (right) => `<div class="top"><div class="brand"><div class="logo">TRU</div><div><b>${APP_INFO.name}</b><small>${APP_INFO.sub}</small></div></div>${right || ''}</div>`;
 
+/* ============ WELCOME PAGE (sales team structure) ============ */
+// Edit this list to change the structure shown on the welcome page.
+const ORG = {
+  head: { name: 'Kapo', role: 'Head of Sales' },
+  managers: [
+    { name: 'Shereen Salahelden', role: 'Sales Operations Manager', hi: 1 }, { name: 'Hoda Saeed', role: 'Sales Support Manager' },
+    { name: 'Maha Salem', role: 'Sales Support' }, { name: 'Yara Mostafa', role: 'Sales Support' }, { name: 'Said Mohamed', role: 'Sales Manager', hi: 1 }],
+  salesManager: { name: 'Said Mohamed', role: 'Sales Manager' },
+  teams: [
+    { name: 'Nancy', role: 'Senior', area: 'Alex', leaders: [['Mohamed Ali', 'Alex'], ['Ahmed Hassan', 'Tanta']] },
+    { name: 'Hamed Mohamed', role: 'Senior', area: 'Cairo', leaders: [['Tarek Saeed'], ['Mohamed Raey']] },
+    { name: 'Sayed Mohamed', role: 'Senior', area: 'Giza', leaders: [['Ahmed Adel'], ['Yasser']] },
+    { name: 'Mostafa Zawam', teamLabel: 'Direct Sales Team', leaders: [] }]
+};
+function showLanding() {
+  setNav(null);
+  const nm = n => `<span data-notr>${esc(n)}</span>`;
+  $('#app').innerHTML = `<div class="wrap land">${header('<span class="chip">SALES TEAM PORTAL</span>')}
+  <div class="hero"><div class="eyebrow">TRU FINANCE</div><div class="big">SALES <span class="y">OPERATIONS</span></div>
+  <p>A centralized platform designed to support our sales team, organize daily operations, and keep sales activities and performance clear and connected.</p>
+  <div class="pills"><span>DAILY SALES</span><span>PERFORMANCE</span><span>LEAVES</span><span>REQUESTS</span></div></div>
+  <h2 class="secT">Sales Team Structure</h2>
+  <div class="org"><div class="node ntop">${'<b class="y">' + nm(ORG.head.name) + '</b><small>' + esc(ORG.head.role) + '</small>'}</div><div class="vline"></div>
+  <div class="row5">${ORG.managers.map(m => `<div class="node"><b class="${m.hi ? 'y' : ''}">${nm(m.name)}</b><small>${esc(m.role)}</small></div>`).join('')}</div>
+  <div class="node ntop sm2"><b class="y">${nm(ORG.salesManager.name)}</b><small>${esc(ORG.salesManager.role)}</small></div>
+  <div class="row4">${ORG.teams.map(t => `<div class="team"><div class="lead"><b>${nm(t.name)}</b>${t.role ? `<small>${esc(t.role)} <span>${esc(t.area)}</span></small>` : ''}</div>
+   ${t.teamLabel ? `<div class="tl">${esc(t.teamLabel)}</div>` : ''}${t.leaders.map(([n, a]) => `<div class="tl">${nm(n)} — <span>Team Leader</span>${a ? ` <span>${esc(a)}</span>` : ''}</div>`).join('')}</div>`).join('')}</div></div>
+  <div class="center" style="margin:34px 0 20px"><button class="btn" id="goLogin" style="width:auto;padding:14px 40px">Continue to Login →</button></div>
+  <div class="center">${langBtn()}</div></div>`;
+  $('#goLogin').onclick = () => showLogin();
+}
+
 /* ============ AUTH SCREENS ============ */
 function showLogin(note, kind) {
   setNav(null);
@@ -142,7 +174,7 @@ async function signOut() { try { await api('api_logout', T()); } catch (e) {} si
 
 /* ============ BOOT & NAV ============ */
 async function boot() {
-  if (!S.token) return showLogin();
+  if (!S.token) return APP === 'main' ? showLanding() : showLogin();
   $('#app').innerHTML = '<div class="loading"><span class="spin"></span></div>';
   try { S.cfg = await api('api_config', T()); S.me = S.cfg.employee; }
   catch (e) { if (e.message !== '__handled__') { $('#app').innerHTML = `<div class="wrap"><div class="card center"><p>${esc(e.message)}</p><button class="btn" onclick="boot()">Try again</button></div></div>`; } return; }

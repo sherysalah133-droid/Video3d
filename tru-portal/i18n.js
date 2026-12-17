@@ -9,6 +9,12 @@ const langBtn = () => `<button class="btn sm ghost langBtn" onclick="setLang('${
 
 const AR_DICT = {
   // brand / headers
+  'SALES TEAM PORTAL': 'بوابة فريق المبيعات', 'TRU FINANCE': 'TRU FINANCE', 'SALES': 'عمليات', 'OPERATIONS': 'المبيعات',
+  'A centralized platform designed to support our sales team, organize daily operations, and keep sales activities and performance clear and connected.': 'منصة موحدة لدعم فريق المبيعات وتنظيم العمل اليومي، وتخلي نشاط المبيعات والأداء واضحين ومترابطين.',
+  'DAILY SALES': 'المبيعات اليومية', 'PERFORMANCE': 'الأداء', 'LEAVES': 'الإجازات', 'REQUESTS': 'الطلبات', 'Sales Team Structure': 'هيكل فريق المبيعات',
+  'Head of Sales': 'رئيس المبيعات', 'Sales Operations Manager': 'مدير عمليات المبيعات', 'Sales Support Manager': 'مدير دعم المبيعات', 'Sales Support': 'دعم المبيعات',
+  'Senior': 'سينيور', 'Direct Sales Team': 'فريق البيع المباشر', 'Continue to Login →': 'متابعة لتسجيل الدخول ←',
+  'Alex': 'الإسكندرية', 'Tanta': 'طنطا', 'Cairo': 'القاهرة', 'Giza': 'الجيزة',
   'TRU Admin': 'TRU Admin', 'TRU Finance': 'TRU Finance', 'TRU Sales Managers': 'TRU Sales Managers', 'TRU Team Leaders': 'TRU Team Leaders',
   'SALES OPERATIONS': 'عمليات المبيعات', 'MANAGEMENT': 'الإدارة', 'HEAD OF SALES · SALES MANAGER': 'رئيس المبيعات · مدير المبيعات', 'TEAM LEADERS': 'قادة الفرق',
   'Employee Sales Portal': 'بوابة مبيعات الموظفين',
