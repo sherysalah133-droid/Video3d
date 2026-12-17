@@ -3,7 +3,7 @@
 const API_URL = 'https://hsxjcmoocmbubjazoosz.supabase.co/rest/v1/rpc/';
 const API_KEY = 'sb_publishable_DPEti2Oza3YzbniP12G4nw_pKQURwC3';
 const TZ = 'Africa/Cairo';
-const APP_VERSION = '20261217214519';
+const APP_VERSION = '20261217215336';
 const LOCALE = typeof AR !== 'undefined' && AR ? 'ar-EG-u-nu-latn' : 'en-GB';
 if (typeof langBtn === 'undefined') window.langBtn = () => '';
 const APP = document.body.dataset.app || 'main';
@@ -226,7 +226,7 @@ function startGps(onUpdate) {
   S.gpsWatch = navigator.geolocation.watchPosition(p => {
     S.gps = { lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy, at: Date.now() }; onUpdate();
   }, err => {
-    S.gps = { error: err.code === 1 ? 'Location permission is blocked. Allow location for this site in your browser settings, then reload.' : 'Could not get your location. Turn on GPS / Location and try again.' }; onUpdate();
+    S.gps = { error: err.code === 1 ? (/iPhone|iPad|Macintosh/.test(navigator.userAgent) && 'ontouchend' in document ? 'Location is blocked. On iPhone/iPad: Settings → Privacy & Security → Location Services → turn it ON, then open Chrome (or Safari Websites) → While Using the App. Then close this app and open it again.' : 'Location is blocked. Allow location for this site in your browser settings (tap the lock icon next to the address), then reload.') : 'Could not get your location. Turn on GPS / Location and try again.' }; onUpdate();
   }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 30000 });
 }
 function stopGps() { if (S.gpsWatch != null && navigator.geolocation) navigator.geolocation.clearWatch(S.gpsWatch); S.gpsWatch = null; }
@@ -238,6 +238,17 @@ function getOnce() {
   });
 }
 function distM(a, b, c, d) { const R = 6371000, r = x => x * Math.PI / 180, x = Math.sin(r(c - a) / 2) ** 2 + Math.cos(r(a)) * Math.cos(r(c)) * Math.sin(r(d - b) / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(x)); }
+// Metres outside a mall outline ([[lng,lat],...]); 0 when inside. Same rule as the server.
+function areaOutside(lat, lng, area) {
+  const kx = 111320 * Math.cos(lat * Math.PI / 180), ky = 110540; let inside = false, best = Infinity;
+  for (let i = 0, j = area.length - 1; i < area.length; j = i++) {
+    const xi = (area[i][0] - lng) * kx, yi = (area[i][1] - lat) * ky, xj = (area[j][0] - lng) * kx, yj = (area[j][1] - lat) * ky;
+    if ((yi > 0) !== (yj > 0) && 0 < (xj - xi) * (0 - yi) / (yj - yi) + xi) inside = !inside;
+    const dx = xj - xi, dy = yj - yi, t = dx || dy ? Math.max(0, Math.min(1, -(xi * dx + yi * dy) / (dx * dx + dy * dy))) : 0;
+    best = Math.min(best, Math.hypot(xi + t * dx, yi + t * dy));
+  }
+  return inside ? 0 : best;
+}
 
 /* ============ AGENT: TODAY ============ */
 async function viewToday() {
@@ -298,7 +309,8 @@ async function viewCheckIn() {
     else if (g.waiting || !g.lat) el.innerHTML = `<b>📍 Finding your location…</b>Make sure GPS is on.`;
     else {
       let line = `Accuracy ±${Math.round(g.acc)} m`;
-      if (loc && loc.latitude != null) { const dd = Math.round(distM(g.lat, g.lng, loc.latitude, loc.longitude)); line += ` · ${dd <= loc.radius_m ? '<span style="color:var(--ok)">' : '<span style="color:var(--bad)">'}${dd} m from ${esc(loc.name)} (allowed ${loc.radius_m} m)</span>`; }
+      if (loc && loc.area) { const out = Math.round(areaOutside(g.lat, g.lng, loc.area)), ok = out <= (S.cfg.mall_edge_tolerance_m || 30); line += ` · ${ok ? `<span style="color:var(--ok)">✓ Inside <span data-notr>${esc(loc.name)}</span></span>` : `<span style="color:var(--bad)">✗ ${out} m outside <span data-notr>${esc(loc.name)}</span></span>`}`; }
+      else if (loc && loc.latitude != null) { const dd = Math.round(distM(g.lat, g.lng, loc.latitude, loc.longitude)); line += ` · ${dd <= loc.radius_m ? '<span style="color:var(--ok)">' : '<span style="color:var(--bad)">'}${dd} m from ${esc(loc.name)} (allowed ${loc.radius_m} m)</span>`; }
       el.innerHTML = `<b style="color:var(--ok)">📍 Location found</b>${line}`;
     }
   };
@@ -516,7 +528,7 @@ async function mgrReports(render) {
 async function mgrLocations(render) {
   const list = await api('api_admin_locations', T());
   render(`<div class="row" style="align-items:center;margin-bottom:12px"><h1 style="flex:2">Locations (${list.length})</h1><button class="btn sm" id="ln" style="flex:0 0 auto">+ Add location</button></div>
-  <div class="card"><div class="list">${list.map(l => `<div class="item"><div><div class="t">${esc(l.name)} ${l.active ? '' : '<span class="badge b-muted">Hidden</span>'}</div><div class="d">${esc(l.sales_type)}${l.city ? ' · ' + esc(l.city) : ''} · ${l.latitude != null ? `GPS ${(+l.latitude).toFixed(5)}, ${(+l.longitude).toFixed(5)} · ${l.radius_m} m` : 'No GPS check (any place)'}</div>${l.address ? `<div class="d" data-notr>${esc(l.address)}</div>` : ''}</div><button class="btn sm ghost" data-l="${l.id}">Edit</button></div>`).join('') || '<div class="muted center">No locations yet. Add the malls, branches and booths where agents check in.</div>'}</div></div>`);
+  <div class="card"><div class="list">${list.map(l => `<div class="item"><div><div class="t">${esc(l.name)} ${l.active ? '' : '<span class="badge b-muted">Hidden</span>'}</div><div class="d">${esc(l.sales_type)}${l.city ? ' · ' + esc(l.city) : ''} · ${l.area ? 'Mall outline ✓ (must be inside)' : l.latitude != null ? `GPS ${(+l.latitude).toFixed(5)}, ${(+l.longitude).toFixed(5)} · ${l.radius_m} m` : 'No GPS check (any place)'}</div>${l.address ? `<div class="d" data-notr>${esc(l.address)}</div>` : ''}</div><button class="btn sm ghost" data-l="${l.id}">Edit</button></div>`).join('') || '<div class="muted center">No locations yet. Add the malls, branches and booths where agents check in.</div>'}</div></div>`);
   $('#ln').onclick = () => editLocation({});
   document.querySelectorAll('[data-l]').forEach(b => b.onclick = () => editLocation(list.find(x => x.id === b.dataset.l)));
 }
@@ -552,7 +564,7 @@ function editLocation(l) {
 }
 async function mgrSettings(render) {
   const s = await api('api_admin_settings', T({ p_updates: null }));
-  const F = [['daily_target', 'Daily customer target per agent'], ['monthly_target', 'Monthly customer target per agent'], ['late_grace_minutes', 'Late after (minutes past shift start)'], ['max_gps_accuracy_m', 'Reject GPS weaker than (meters)'], ['permissions_per_month', 'Permissions allowed per month'], ['permission_max_hours', 'Max hours per permission'], ['annual_leave_days', 'Annual leave days for new agents'], ['session_days', 'Stay signed in (days)']];
+  const F = [['daily_target', 'Daily customer target per agent'], ['monthly_target', 'Monthly customer target per agent'], ['late_grace_minutes', 'Late after (minutes past shift start)'], ['max_gps_accuracy_m', 'Reject GPS weaker than (meters)'], ['mall_edge_tolerance_m', 'Extra meters allowed at the mall edge (GPS error)'], ['permissions_per_month', 'Permissions allowed per month'], ['permission_max_hours', 'Max hours per permission'], ['annual_leave_days', 'Annual leave days for new agents'], ['session_days', 'Stay signed in (days)']];
   const shifts = JSON.parse(s.shifts || '[]');
   render(`<h1>Settings</h1><div class="sub">Rules for the whole company</div><div class="card"><div id="xm" class="msg"></div>
   <div class="row">${F.map(([k, l]) => `<div style="min-width:220px"><label>${l}</label><input data-k="${k}" type="number" value="${esc(s[k])}"></div>`).join('')}</div>
