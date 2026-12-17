@@ -44,7 +44,7 @@ const AR_DICT = {
   'This browser does not support location.': 'المتصفح ده لا يدعم تحديد الموقع.',
   'Location permission is blocked. Allow location for this site in your browser settings, then reload.': 'إذن الموقع مقفول. اسمح بالموقع للموقع ده من إعدادات المتصفح وبعدين أعد التحميل.',
   'Could not get your location. Turn on GPS / Location and try again.': 'تعذّر تحديد موقعك. شغّل الـ GPS / الموقع وحاول مرة أخرى.',
-  'Could not get your location.': 'تعذّر تحديد موقعك.', 'Make sure GPS is on.': 'تأكد إن الـ GPS شغال.',
+  'Could not get your location.': 'تعذّر تحديد موقعك.', 'Make sure GPS is on.': 'تأكد إن الـ GPS شغال.', '🧪 Test account': '🧪 حساب تجريبي', 'Location check is off for this account.': 'التحقق من الموقع متوقف لهذا الحساب.',
   'Please select your sales type.': 'برجاء اختيار نوع البيع.', 'Please select your location.': 'برجاء اختيار الموقع.', 'Please select your shift.': 'برجاء اختيار الوردية.',
   'You must be at your location to check out.': 'لازم تكون في موقعك عشان تسجّل انصراف.',
   'Check out now? You cannot add customers after checking out.': 'تسجيل الانصراف الآن؟ مش هتقدر تضيف عملاء بعد الانصراف.',

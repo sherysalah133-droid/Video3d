@@ -3,7 +3,7 @@
 const API_URL = 'https://hsxjcmoocmbubjazoosz.supabase.co/rest/v1/rpc/';
 const API_KEY = 'sb_publishable_DPEti2Oza3YzbniP12G4nw_pKQURwC3';
 const TZ = 'Africa/Cairo';
-const APP_VERSION = '20261217215755';
+const APP_VERSION = '20261217220436';
 const LOCALE = typeof AR !== 'undefined' && AR ? 'ar-EG-u-nu-latn' : 'en-GB';
 if (typeof langBtn === 'undefined') window.langBtn = () => '';
 const APP = document.body.dataset.app || 'main';
@@ -305,6 +305,7 @@ async function viewCheckIn() {
   const drawGps = () => {
     const g = S.gps || {}, el = $('#gps'); if (!el) return;
     const loc = locs.find(l => l.id === locId);
+    if (S.me.skip_location) { el.innerHTML = `<b style="color:var(--ok)">🧪 Test account</b>Location check is off for this account.`; return; }
     if (g.error) el.innerHTML = `<b style="color:var(--bad)">📍 Location problem</b>${esc(g.error)}`;
     else if (g.waiting || !g.lat) el.innerHTML = `<b>📍 Finding your location…</b>Make sure GPS is on.`;
     else {
@@ -337,8 +338,9 @@ async function viewCheckIn() {
     const field = type === 'Direct Sales';
     if (!field && !locId) throw new Error('Please select your location.');
     if (!shift) throw new Error('Please select your shift.');
-    const g = S.gps && S.gps.lat ? S.gps : field ? null : await getOnce();
-    if (!field && (!g || !g.lat)) throw new Error((S.gps && S.gps.error) || 'Waiting for your location. Make sure GPS is on and location is allowed.');
+    const skip = !!S.me.skip_location; // test accounts skip the location rules
+    const g = S.gps && S.gps.lat ? S.gps : field || skip ? null : await getOnce();
+    if (!field && !skip && (!g || !g.lat)) throw new Error((S.gps && S.gps.error) || 'Waiting for your location. Make sure GPS is on and location is allowed.');
     const r = await api('api_check_in', T({ p_sales_type: type, p_location_id: type === 'Direct Sales' ? null : locId, p_shift: shift, p_lat: g && g.lat, p_lng: g && g.lng, p_accuracy: g && g.acc }));
     stopGps(); toast(r.attendance && r.attendance.late_minutes ? `Checked in · late ${r.attendance.late_minutes} min` : 'Checked in ✓', r.attendance && r.attendance.late_minutes);
     go('today');
