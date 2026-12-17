@@ -53,7 +53,9 @@ const AR_DICT = {
   'Hi,': 'أهلاً،', 'Welcome,': 'أهلاً بك،', 'Add customer': 'إضافة عميل', 'Customer name': 'اسم العميل', 'Customer name *': 'اسم العميل *', 'National ID': 'الرقم القومي',
   'Mobile number *': 'رقم الموبايل *', 'Status *': 'الحالة *', 'Refused': 'رفض العميل', 'Customer status': 'حالة العميل', 'Name, mobile, agent, status': 'الاسم، الموبايل، المندوب، الحالة',
   'Please enter the customer mobile number.': 'اكتب رقم موبايل العميل.', 'Please choose the customer status.': 'اختار حالة العميل.',
-  'Notes (optional)': 'ملاحظات (اختياري)', 'My shift': 'ورديتي', 'No decisions yet.': 'لا توجد قرارات بعد.', 'To change your password, ask the admin.': 'لتغيير كلمة المرور، اطلب من الأدمن.', 'Send this to the agent. Only you can change their password (Team → Edit).': 'ابعت ده للمندوب. أنتِ بس اللي تقدري تغيّري كلمة المرور (الفريق ← تعديل).',
+  'Notes (optional)': 'ملاحظات (اختياري)', 'Monthly target · achieved (approved)': 'التارجت الشهري · المحقق (الموافق عليه)', 'Customers this month': 'عملاء هذا الشهر',
+  'Target · achieved': 'التارجت · المحقق', 'Monthly target (approvals)': 'التارجت الشهري (موافقات)', 'Default monthly target per agent (approved customers)': 'التارجت الشهري الافتراضي لكل مندوب (عملاء موافق عليهم)',
+  'Target cannot be negative.': 'التارجت لا يمكن أن يكون بالسالب.', 'target': 'التارجت', 'achieved': 'المحقق', 'achieved pct': 'نسبة التحقيق %', 'My shift': 'ورديتي', 'No decisions yet.': 'لا توجد قرارات بعد.', 'To change your password, ask the admin.': 'لتغيير كلمة المرور، اطلب من الأدمن.', 'Send this to the agent. Only you can change their password (Team → Edit).': 'ابعت ده للمندوب. أنتِ بس اللي تقدري تغيّري كلمة المرور (الفريق ← تعديل).',
   'Your new password works only after the admin approves it.': 'كلمة المرور الجديدة تشتغل بعد موافقة الأدمن فقط.', 'Send to admin for approval': 'إرسال للأدمن للموافقة',
   'Request sent to admin. Keep using your current password until it is approved.': 'تم إرسال الطلب للأدمن. استخدم كلمة المرور الحالية لحد ما يوافق.',
   'Waiting for admin approval.': 'في انتظار موافقة الأدمن.', 'Your old password still works.': 'كلمة المرور القديمة لسه شغالة.',
@@ -160,7 +162,7 @@ const AR_DICT = {
 // Patterns for texts that mix words and numbers/names.
 const AR_PATTERNS = [
   [/^Team (.+) today$/, 'فريق $1 اليوم'], [/^Leave requests \((\d+)\)$/, 'طلبات الإجازات ($1)'], [/^New accounts \((\d+)\)$/, 'حسابات جديدة ($1)'],
-  [/^New devices \((\d+)\)$/, 'أجهزة جديدة ($1)'], [/^Password changes \((\d+)\)$/, 'تغيير كلمات المرور ($1)'], [/^Decided in the last 30 days \((\d+)\)$/, 'تم البت فيها آخر 30 يوم ($1)'], [/^by (.+?) · (.+)$/, (m, n, r) => `بواسطة ${n} · ${r}`], [/^Today's customers \((\d+)\)$/, 'عملاء اليوم ($1)'], [/^Locations \((\d+)\)$/, 'المواقع ($1)'], [/^Team \((\d+)\)$/, 'الفريق ($1)'],
+  [/^New devices \((\d+)\)$/, 'أجهزة جديدة ($1)'], [/^Password changes \((\d+)\)$/, 'تغيير كلمات المرور ($1)'], [/^(\d+)% achieved · (\d+) left$/, '$1% محقق · متبقي $2'], [/^(\d+)% achieved$/, '$1% محقق'], [/^(\d+) approved$/, '$1 موافق عليه'], [/^Default (\d+)$/, 'الافتراضي $1'], [/^Decided in the last 30 days \((\d+)\)$/, 'تم البت فيها آخر 30 يوم ($1)'], [/^by (.+?) · (.+)$/, (m, n, r) => `بواسطة ${n} · ${r}`], [/^Today's customers \((\d+)\)$/, 'عملاء اليوم ($1)'], [/^Locations \((\d+)\)$/, 'المواقع ($1)'], [/^Team \((\d+)\)$/, 'الفريق ($1)'],
   [/^(\d+) agents not checked in\.$/, '$1 مندوب لم يسجلوا حضور.'], [/^(\d+) rows$/, '$1 صف'], [/^Late (\d+) ?(m|min)$/, 'متأخر $1 د'], [/^(\d+)m$/, '$1 د'],
   [/^Use (.+)$/, 'استخدم $1'], [/^Open (TRU.*)$/, 'افتح $1'],
   [/^Your account \((.+)\) uses the (.+) app\.$/, (m, r, a) => `حسابك (${tr(r)}) يستخدم تطبيق ${a}.`],
