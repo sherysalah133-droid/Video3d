@@ -1,0 +1,196 @@
+"use strict";
+/* ============ LANGUAGE (English / Arabic) ============
+   The app is written in English. When Arabic is chosen, every text shown on the
+   screen (and confirm/prompt dialogs) is translated here, and the layout flips to RTL. */
+const LANG = (() => { try { return localStorage.getItem('TRU_LANG') === 'ar' ? 'ar' : 'en'; } catch (e) { return 'en'; } })();
+const AR = LANG === 'ar';
+function setLang(l) { try { localStorage.setItem('TRU_LANG', l); } catch (e) {} location.reload(); }
+const langBtn = () => `<button class="btn sm ghost langBtn" onclick="setLang('${AR ? 'en' : 'ar'}')">${AR ? 'English' : 'عربي'}</button>`;
+
+const AR_DICT = {
+  // brand / headers
+  'TRU Admin': 'TRU Admin', 'TRU Finance': 'TRU Finance', 'TRU Sales Managers': 'TRU Sales Managers', 'TRU Team Leaders': 'TRU Team Leaders',
+  'SALES OPERATIONS': 'عمليات المبيعات', 'MANAGEMENT': 'الإدارة', 'HEAD OF SALES · SALES MANAGER': 'رئيس المبيعات · مدير المبيعات', 'TEAM LEADERS': 'قادة الفرق',
+  'Employee Sales Portal': 'بوابة مبيعات الموظفين',
+  // nav
+  'Home': 'الرئيسية', 'Today': 'اليوم', 'Leaves': 'الإجازات', 'History': 'السجل', 'Profile': 'حسابي', 'Account': 'حسابي', 'Manager': 'الإدارة',
+  'Approvals': 'الموافقات', 'Team': 'الفريق', 'Customers': 'العملاء', 'More': 'المزيد', 'Reports': 'التقارير', 'Locations': 'المواقع', 'Settings': 'الإعدادات',
+  // auth
+  'Company Email': 'البريد الإلكتروني للشركة', 'Company email': 'البريد الإلكتروني للشركة', 'Password': 'كلمة المرور', 'Enter your password': 'اكتب كلمة المرور',
+  'Sign In': 'تسجيل الدخول', 'First time? Create an account': 'أول مرة؟ أنشئ حساب', 'Already have an account? Sign in': 'عندك حساب؟ سجّل الدخول',
+  'Create Account': 'إنشاء حساب', 'Create account': 'إنشاء حساب', 'Full name': 'الاسم بالكامل', 'Mobile': 'الموبايل', 'Employee ID': 'الرقم الوظيفي',
+  'Team / Area': 'الفريق / المنطقة', 'Password (8+ characters)': 'كلمة المرور (8 حروف أو أكثر)', 'Confirm password': 'تأكيد كلمة المرور',
+  'I have an admin setup code': 'معايا كود إعداد المسؤول', 'Admin setup code': 'كود إعداد المسؤول', 'Only for the first admin': 'للمسؤول الأول فقط',
+  'Your manager will approve it': 'مديرك هيوافق عليه', 'You signed out.': 'تم تسجيل الخروج.', 'Sign Out': 'تسجيل الخروج', 'Sign out': 'تسجيل الخروج',
+  'Try again': 'حاول مرة أخرى', 'Loading…': 'جارٍ التحميل…', 'Please wait…': 'برجاء الانتظار…',
+  // roles
+  'Agent': 'مندوب', 'Agents': 'المندوبين', 'Team Leader': 'قائد فريق', 'Sales Manager': 'مدير مبيعات', 'Admin': 'مسؤول',
+  'Sales Manager / Head of Sales': 'مدير مبيعات / رئيس المبيعات', 'Role': 'الوظيفة',
+  // check-in
+  'Check In': 'تسجيل الحضور', 'Check Out': 'تسجيل الانصراف', 'Check-in': 'الحضور', 'Check-out': 'الانصراف', 'Checked in': 'حاضر', 'Checked in at': 'سجّل حضور الساعة',
+  'Checked in ✓': 'تم تسجيل الحضور ✓', 'Checked out ✓': 'تم تسجيل الانصراف ✓', 'Complete your check-in to start your day': 'سجّل حضورك عشان تبدأ يومك',
+  'Sales type': 'نوع البيع', 'Booth': 'بوث', 'Merchant': 'تاجر', 'Direct Sales': 'بيع مباشر', 'Location': 'الموقع', 'Select location': 'اختر الموقع',
+  'Select sales type first': 'اختر نوع البيع الأول', 'Shift': 'الوردية', 'Select shift': 'اختر الوردية', 'No locations for this type yet': 'لا توجد مواقع لهذا النوع بعد',
+  'Morning': 'صباحي', 'Evening': 'مسائي', 'Night': 'ليلي', 'Afternoon': 'بعد الظهر',
+  '📍 Finding your location…': '📍 جارٍ تحديد موقعك…', '📍 Location found': '📍 تم تحديد موقعك', '📍 Location problem': '📍 مشكلة في الموقع', '📍 Use my current location': '📍 استخدم موقعي الحالي',
+  'Waiting for your location. Make sure GPS is on and location is allowed.': 'في انتظار موقعك. تأكد إن الـ GPS شغال والموقع مسموح.',
+  'This browser does not support location.': 'المتصفح ده لا يدعم تحديد الموقع.',
+  'Location permission is blocked. Allow location for this site in your browser settings, then reload.': 'إذن الموقع مقفول. اسمح بالموقع للموقع ده من إعدادات المتصفح وبعدين أعد التحميل.',
+  'Could not get your location. Turn on GPS / Location and try again.': 'تعذّر تحديد موقعك. شغّل الـ GPS / الموقع وحاول مرة أخرى.',
+  'Could not get your location.': 'تعذّر تحديد موقعك.', 'Make sure GPS is on.': 'تأكد إن الـ GPS شغال.',
+  'Please select your sales type.': 'برجاء اختيار نوع البيع.', 'Please select your location.': 'برجاء اختيار الموقع.', 'Please select your shift.': 'برجاء اختيار الوردية.',
+  'You must be at your location to check out.': 'لازم تكون في موقعك عشان تسجّل انصراف.',
+  'Check out now? You cannot add customers after checking out.': 'تسجيل الانصراف الآن؟ مش هتقدر تضيف عملاء بعد الانصراف.',
+  'End of shift': 'نهاية الوردية',
+  // today
+  'Hi,': 'أهلاً،', 'Welcome,': 'أهلاً بك،', 'Add customer': 'إضافة عميل', 'Customer name': 'اسم العميل', 'Customer name *': 'اسم العميل *', 'National ID': 'الرقم القومي',
+  'Product': 'المنتج', 'Amount': 'المبلغ', 'Amount (EGP)': 'المبلغ (جنيه)', 'Notes': 'ملاحظات', 'Optional': 'اختياري', 'Save Customer': 'حفظ العميل',
+  'Customer saved ✓': 'تم حفظ العميل ✓', "Today's customers": 'عملاء اليوم', 'No customers yet today.': 'لا يوجد عملاء اليوم بعد.', 'This month': 'هذا الشهر',
+  'Customer': 'العميل', 'Max': 'الحد',
+  // leaves
+  'New request': 'طلب جديد', 'Type': 'النوع', 'Annual': 'سنوية', 'Casual': 'عارضة', 'Sick': 'مرضية', 'Permission': 'إذن',
+  'Annual leave': 'إجازة سنوية', 'Casual leave': 'إجازة عارضة', 'Sick leave': 'إجازة مرضية', 'Permission (hours)': 'إذن (ساعات)',
+  'From': 'من', 'To': 'إلى', 'From time': 'من الساعة', 'To time': 'إلى الساعة', 'Reason': 'السبب', 'Medical report': 'التقرير الطبي',
+  'Medical report (photo or PDF) *': 'التقرير الطبي (صورة أو PDF) *', 'Submit Request': 'إرسال الطلب', 'Request sent ✓': 'تم إرسال الطلب ✓',
+  'My requests': 'طلباتي', 'No requests yet.': 'لا توجد طلبات بعد.', 'No requests.': 'لا توجد طلبات.', 'Annual leave left': 'رصيد الإجازات السنوية',
+  'Annual balance:': 'الرصيد السنوي:', 'Leaves & Permissions': 'الإجازات والأذونات', 'Leaves & permissions': 'الإجازات والأذونات',
+  'Could not read the file.': 'تعذّرت قراءة الملف.', 'Could not read the photo.': 'تعذّرت قراءة الصورة.', 'The file is too large (max 3 MB).': 'الملف كبير جداً (الحد الأقصى 3 ميجا).',
+  'pending': 'قيد المراجعة', 'approved': 'مقبول', 'rejected': 'مرفوض', 'Pending': 'قيد المراجعة', 'Approved': 'مقبول', 'Rejected': 'مرفوض',
+  'Active': 'نشط', 'Disabled': 'موقوف', 'Blocked': 'محظور', 'Hidden': 'مخفي',
+  // history
+  'My attendance': 'حضوري', 'No attendance this month.': 'لا يوجد حضور هذا الشهر.', 'Date': 'التاريخ', 'In': 'حضور', 'Out': 'انصراف', 'Late': 'متأخر',
+  'On time': 'في الميعاد', 'Not in': 'لم يحضر', 'On leave': 'في إجازة', 'Days worked': 'أيام العمل', 'Late days': 'أيام التأخير', 'Late minutes': 'دقائق التأخير',
+  'Days worked · late': 'أيام العمل · التأخير', 'Applications': 'الطلبات', 'No customers this month.': 'لا يوجد عملاء هذا الشهر.',
+  // profile
+  'Mobile number': 'رقم الموبايل', 'This device': 'هذا الجهاز', 'Change password': 'تغيير كلمة المرور', 'Current password': 'كلمة المرور الحالية',
+  'New password': 'كلمة المرور الجديدة', 'Update Password': 'تحديث كلمة المرور', 'Password updated.': 'تم تحديث كلمة المرور.', 'Language': 'اللغة',
+  'Password must be at least 8 characters.': 'كلمة المرور لازم تكون 8 حروف على الأقل.', 'Passwords do not match.': 'كلمتا المرور غير متطابقتين.',
+  'Please enter your email and password.': 'برجاء كتابة البريد الإلكتروني وكلمة المرور.', 'Unknown device': 'جهاز غير معروف', 'Device': 'جهاز', 'Browser': 'متصفح',
+  // manager / admin
+  'Team today': 'الفريق اليوم', 'Search name or team': 'ابحث بالاسم أو الفريق', 'No active agents yet.': 'لا يوجد مندوبين نشطين بعد.', 'Status': 'الحالة',
+  'Leave approvals': 'موافقات الإجازات', 'Annual, sick (medical) and permission requests from your team': 'طلبات الإجازات السنوية والمرضية والأذونات من فريقك',
+  'New accounts, new devices and leave requests': 'حسابات جديدة وأجهزة جديدة وطلبات إجازات', 'Approve': 'موافقة', 'Reject': 'رفض', 'Nothing waiting.': 'لا يوجد شيء في الانتظار.',
+  'View medical report': 'عرض التقرير الطبي', 'Reason for rejecting (optional):': 'سبب الرفض (اختياري):', 'Approved ✓': 'تمت الموافقة ✓',
+  'Open': 'فتح', 'Edit': 'تعديل', 'Save': 'حفظ', 'Cancel': 'إلغاء', 'Close': 'إغلاق', 'Delete': 'حذف', 'Remove': 'إزالة', 'Block': 'حظر', 'Change': 'تغيير', 'Done': 'تم',
+  'Done ✓': 'تم ✓', 'Saved ✓': 'تم الحفظ ✓', 'Deleted': 'تم الحذف', 'Added': 'تمت الإضافة', 'Copy': 'نسخ', 'Copied ✓': 'تم النسخ ✓', 'Show': 'عرض', 'Download': 'تحميل',
+  'Search': 'بحث', 'Use': 'استخدم', 'Name': 'الاسم', 'Report': 'التقرير', 'Note to agent': 'ملاحظة للمندوب', '← Back': '→ رجوع', '← Back to team': '→ رجوع للفريق',
+  '+ Add agent': '+ إضافة موظف', 'Add agent': 'إضافة موظف', '+ Add day': '+ إضافة يوم', '+ Add location': '+ إضافة موقع', '+ Add shift': '+ إضافة وردية',
+  'Edit profile': 'تعديل البيانات', 'Annual leave balance (days)': 'رصيد الإجازات السنوية (أيام)', 'Set new password (optional)': 'كلمة مرور جديدة (اختياري)',
+  'Leave empty to keep': 'اتركها فاضية للإبقاء عليها', 'Remove all approved devices (agent must get new approval)': 'إزالة كل الأجهزة المعتمدة (المندوب يحتاج موافقة جديدة)',
+  'Delete account': 'حذف الحساب', 'Account deleted': 'تم حذف الحساب', 'Account created ✓': 'تم إنشاء الحساب ✓', 'Temporary password (8+)': 'كلمة مرور مؤقتة (8+)',
+  'The account is active right away. Their first phone still needs your approval.': 'الحساب يعمل فوراً. أول موبايل له ما زال يحتاج موافقتك.',
+  'Send this to the agent. They can change the password from Profile.': 'ابعت ده للموظف. يقدر يغيّر كلمة المرور من صفحة حسابي.', 'Select the text and copy it': 'حدد النص وانسخه',
+  'Attendance': 'الحضور', 'Devices': 'الأجهزة', 'Approved device': 'جهاز معتمد', 'No devices yet.': 'لا توجد أجهزة بعد.', 'Phones': 'الموبايلات',
+  'Remove this device? The agent will need approval again to use it.': 'إزالة هذا الجهاز؟ المندوب هيحتاج موافقة تاني لاستخدامه.',
+  'Fix attendance': 'تعديل الحضور', 'Add attendance day': 'إضافة يوم حضور', 'Empty = calculate from check-in time': 'فاضي = يُحسب من وقت الحضور',
+  'Delete this day': 'حذف هذا اليوم', 'Delete this attendance day? Customers stay saved.': 'حذف يوم الحضور ده؟ العملاء هيفضلوا محفوظين.',
+  'Edit customer': 'تعديل العميل', 'Delete customer': 'حذف العميل', 'Delete this customer?': 'حذف هذا العميل؟', 'Delete request': 'حذف الطلب', 'Delete this request?': 'حذف هذا الطلب؟',
+  'Annual leave balance is adjusted automatically.': 'رصيد الإجازات السنوية يتعدّل تلقائياً.', 'No customers found.': 'لا يوجد عملاء.',
+  'Search, fix or delete any customer record': 'ابحث أو عدّل أو احذف أي عميل', 'Name, mobile, ID, agent, product': 'الاسم، الموبايل، الرقم القومي، المندوب، المنتج',
+  'Activity log': 'سجل التغييرات', 'Who changed what': 'مين غيّر إيه', 'Last 200 changes made by managers': 'آخر 200 تغيير من المديرين', 'No changes yet.': 'لا توجد تغييرات بعد.',
+  'Added account': 'أضاف حساب', 'Deleted account': 'حذف حساب', 'Blocked device': 'حظر جهاز', 'Removed device': 'أزال جهاز', 'Added attendance': 'أضاف حضور',
+  'Fixed attendance': 'عدّل حضور', 'Deleted attendance': 'حذف حضور', 'Edited customer': 'عدّل عميل', 'Deleted customer': 'حذف عميل', 'Approved leave': 'وافق على إجازة',
+  'Rejected leave': 'رفض إجازة', 'Reset leave to pending': 'أعاد الإجازة للمراجعة', 'Deleted leave': 'حذف إجازة', 'Deleted location': 'حذف موقع',
+  'Apps': 'التطبيقات', 'Agents use the TRU Finance app:': 'المندوبين يستخدمون تطبيق TRU Finance:', 'Malls, booths and branches with GPS': 'المولات والبوثات والفروع بالـ GPS',
+  'Targets, shifts, late rule, permission limits': 'الأهداف والورديات وقاعدة التأخير وحدود الأذونات', 'Performance, attendance, customers, leaves · download for Excel': 'الأداء والحضور والعملاء والإجازات · تحميل لإكسل',
+  'View or download as Excel (CSV)': 'عرض أو تحميل كملف إكسل (CSV)', 'Performance by agent': 'الأداء لكل مندوب', 'Late arrivals': 'التأخيرات', 'Customers / sales': 'العملاء / المبيعات',
+  'Download CSV': 'تحميل CSV', 'No data for these dates.': 'لا توجد بيانات لهذه التواريخ.', 'Showing first 500 rows. Download CSV for all.': 'عرض أول 500 صف. حمّل CSV للكل.',
+  'New location': 'موقع جديد', 'Edit location': 'تعديل الموقع', 'Latitude': 'خط العرض', 'Longitude': 'خط الطول', 'Allowed distance (meters)': 'المسافة المسموحة (متر)',
+  'Show to agents': 'إظهار للمندوبين', 'No GPS check (any place)': 'بدون فحص GPS (أي مكان)', 'Delete location': 'حذف الموقع',
+  'No locations yet. Add the malls, branches and booths where agents check in.': 'لا توجد مواقع بعد. أضف المولات والفروع والبوثات اللي المندوبين بيسجلوا حضور فيها.',
+  'Tip: in Google Maps, long-press the place and copy the numbers. Leave both empty for no GPS check.': 'نصيحة: في خرائط جوجل اضغط مطولاً على المكان وانسخ الأرقام. اتركهم فاضيين لإلغاء فحص الـ GPS.',
+  'Delete this location? Past attendance keeps its name. To just hide it from agents, untick "Show to agents".': 'حذف هذا الموقع؟ الحضور السابق هيحتفظ باسمه. لإخفائه فقط عن المندوبين، شيل علامة "إظهار للمندوبين".',
+  'Rules for the whole company': 'قواعد الشركة كلها', 'Daily customer target per agent': 'التارجت اليومي للعملاء لكل مندوب', 'Monthly customer target per agent': 'التارجت الشهري للعملاء لكل مندوب',
+  'Late after (minutes past shift start)': 'يُحسب تأخير بعد (دقائق من بداية الوردية)', 'Reject GPS weaker than (meters)': 'رفض الـ GPS الأضعف من (متر)',
+  'Permissions allowed per month': 'عدد الأذونات المسموحة في الشهر', 'Max hours per permission': 'أقصى ساعات للإذن', 'Annual leave days for new agents': 'أيام الإجازة السنوية للمندوبين الجدد',
+  'Stay signed in (days)': 'البقاء مسجلاً (أيام)', 'Shifts': 'الورديات', 'Save Settings': 'حفظ الإعدادات', 'Settings saved.': 'تم حفظ الإعدادات.',
+  'Add at least one shift.': 'أضف وردية واحدة على الأقل.', 'Please fill all numbers.': 'برجاء ملء كل الأرقام.', 'e.g. City Stars Mall': 'مثلاً: سيتي ستارز مول', 'e.g. Cairo, Giza, Alex': 'مثلاً: القاهرة، الجيزة، إسكندرية',
+  'Leave bal.': 'رصيد الإجازة', 'My account': 'حسابي', 'Change password, sign out': 'تغيير كلمة المرور، تسجيل الخروج', 'open it': 'افتحه',
+  'Agents must be at their location to check out': 'المندوبين لازم يكونوا في موقعهم لتسجيل الانصراف', 'Medical report': 'التقرير الطبي',
+  // report column headers
+  'date': 'التاريخ', 'agent': 'المندوب', 'team': 'الفريق', 'shift': 'الوردية', 'shift start': 'بداية الوردية', 'check in': 'الحضور', 'check out': 'الانصراف',
+  'late minutes': 'دقائق التأخير', 'late days': 'أيام التأخير', 'days worked': 'أيام العمل', 'applications': 'الطلبات', 'location': 'الموقع', 'sales type': 'نوع البيع',
+  'type': 'النوع', 'from': 'من', 'to': 'إلى', 'days': 'الأيام', 'status': 'الحالة', 'reason': 'السبب', 'customer': 'العميل', 'phone': 'الموبايل', 'amount': 'المبلغ',
+  'product': 'المنتج', 'national id': 'الرقم القومي', 'notes': 'ملاحظات', 'from time': 'من الساعة', 'to time': 'إلى الساعة', 'reviewed by': 'راجعها', 'note': 'ملاحظة',
+  'customers': 'العملاء', 'time': 'الوقت', 'leave type': 'نوع الإجازة', 'start date': 'من تاريخ', 'end date': 'إلى تاريخ',
+  // errors
+  'No internet connection. Please try again.': 'لا يوجد اتصال بالإنترنت. حاول مرة أخرى.', 'Something went wrong. Please try again.': 'حدث خطأ. حاول مرة أخرى.',
+  'Account not found.': 'الحساب غير موجود.', 'Admin setup code is not valid.': 'كود إعداد المسؤول غير صحيح.', 'Check in first, then add customers.': 'سجّل حضورك الأول وبعدين أضف العملاء.',
+  'Check-out must be after check-in.': 'الانصراف لازم يكون بعد الحضور.', 'Choose a valid shift.': 'اختر وردية صحيحة.', 'Current password is incorrect.': 'كلمة المرور الحالية غير صحيحة.',
+  'Customer not found.': 'العميل غير موجود.', 'Device not found.': 'الجهاز غير موجود.', 'Device not recognised. Please reload the page.': 'الجهاز غير معروف. أعد تحميل الصفحة.',
+  'Email or password is incorrect.': 'البريد الإلكتروني أو كلمة المرور غير صحيحة.', 'End date must be on or after the start date.': 'تاريخ النهاية لازم يكون في أو بعد تاريخ البداية.',
+  'Enter both latitude and longitude, or neither.': 'اكتب خط العرض وخط الطول معاً، أو اتركهم فاضيين.', 'Enter the check-in time.': 'اكتب وقت الحضور.',
+  'Enter the customer name.': 'اكتب اسم العميل.', 'National ID must be 14 digits.': 'الرقم القومي لازم يكون 14 رقم.', 'New password must be at least 8 characters.': 'كلمة المرور الجديدة لازم تكون 8 حروف على الأقل.',
+  'Only admins can change role, team or leave balance.': 'المسؤول فقط يقدر يغيّر الوظيفة أو الفريق أو رصيد الإجازات.', 'Only admins can change roles.': 'المسؤول فقط يقدر يغيّر الوظائف.',
+  'Only admins can change settings.': 'المسؤول فقط يقدر يغيّر الإعدادات.', 'Only admins can do this.': 'المسؤول فقط يقدر يعمل ده.', 'Only admins can edit locations.': 'المسؤول فقط يقدر يعدّل المواقع.',
+  'Only managers can do this.': 'المديرين فقط يقدروا يعملوا ده.', 'Phone number looks wrong.': 'رقم الموبايل غير صحيح.', 'Please attach the medical report.': 'برجاء إرفاق التقرير الطبي.',
+  'Please choose a valid time range.': 'اختر وقت صحيح.', 'Please choose the date.': 'اختر التاريخ.', 'Please choose the request type.': 'اختر نوع الطلب.',
+  'Please choose up to 3 months at a time.': 'اختر 3 شهور كحد أقصى في المرة.', 'Please enter the customer name.': 'اكتب اسم العميل.', 'Please enter the full name.': 'اكتب الاسم بالكامل.',
+  'Please enter the location name.': 'اكتب اسم الموقع.', 'Please enter your full name.': 'اكتب اسمك بالكامل.', 'Record not found.': 'السجل غير موجود.', 'Request not found.': 'الطلب غير موجود.',
+  'Please sign in again.': 'برجاء تسجيل الدخول مرة أخرى.', 'This device is no longer approved.': 'هذا الجهاز لم يعد معتمداً.', 'Your account is not active.': 'حسابك غير نشط.',
+  'The file is too large (max about 3 MB).': 'الملف كبير جداً (الحد الأقصى حوالي 3 ميجا).', 'This agent already has attendance on that day. Edit it instead.': 'المندوب ده عنده حضور في اليوم ده بالفعل. عدّله بدلاً من ذلك.',
+  'This agent is not in your team.': 'المندوب ده مش في فريقك.', 'This person is not in your team.': 'الشخص ده مش في فريقك.',
+  'This device was rejected. Use your approved device or contact your manager.': 'تم رفض هذا الجهاز. استخدم جهازك المعتمد أو تواصل مع مديرك.',
+  'This email already has an account.': 'هذا البريد له حساب بالفعل.', 'This email already has an account. Please sign in.': 'هذا البريد له حساب بالفعل. سجّل الدخول.',
+  'This is a new device. Your manager must approve it, then sign in again.': 'هذا جهاز جديد. لازم مديرك يوافق عليه، وبعدين سجّل الدخول تاني.',
+  'This request was already reviewed.': 'تمت مراجعة هذا الطلب بالفعل.', 'Unknown action.': 'إجراء غير معروف.', 'Unknown report.': 'تقرير غير معروف.', 'Unknown status.': 'حالة غير معروفة.',
+  'You already added a customer with this phone today.': 'أضفت عميل بنفس الموبايل النهارده بالفعل.', 'You already checked out today.': 'سجّلت انصراف النهارده بالفعل.',
+  'You already have a leave request on these dates.': 'عندك طلب إجازة في التواريخ دي بالفعل.', 'You cannot delete your own account.': 'لا يمكنك حذف حسابك.',
+  'You cannot disable your own account.': 'لا يمكنك إيقاف حسابك.', 'You have not checked in today.': 'لم تسجّل حضور النهارده.',
+  'Your account is disabled. Contact your manager.': 'حسابك موقوف. تواصل مع مديرك.', 'Your account is waiting for manager approval.': 'حسابك في انتظار موافقة المدير.',
+  'Your live location is required to check out.': 'موقعك الحالي مطلوب لتسجيل الانصراف.', 'Your live location is required. Turn on GPS and allow location access.': 'موقعك الحالي مطلوب. شغّل الـ GPS واسمح بالوصول للموقع.'
+};
+// Patterns for texts that mix words and numbers/names.
+const AR_PATTERNS = [
+  [/^Team (.+) today$/, 'فريق $1 اليوم'], [/^Leave requests \((\d+)\)$/, 'طلبات الإجازات ($1)'], [/^New accounts \((\d+)\)$/, 'حسابات جديدة ($1)'],
+  [/^New devices \((\d+)\)$/, 'أجهزة جديدة ($1)'], [/^Today's customers \((\d+)\)$/, 'عملاء اليوم ($1)'], [/^Locations \((\d+)\)$/, 'المواقع ($1)'], [/^Team \((\d+)\)$/, 'الفريق ($1)'],
+  [/^(\d+) agents not checked in\.$/, '$1 مندوب لم يسجلوا حضور.'], [/^(\d+) rows$/, '$1 صف'], [/^Late (\d+) ?(m|min)$/, 'متأخر $1 د'], [/^(\d+)m$/, '$1 د'],
+  [/^Use (.+)$/, 'استخدم $1'], [/^Open (TRU.*)$/, 'افتح $1'],
+  [/^Your account \((.+)\) uses the (.+) app\.$/, (m, r, a) => `حسابك (${tr(r)}) يستخدم تطبيق ${a}.`],
+  [/^A permission can be at most (.+) hours\.$/, 'الإذن بحد أقصى $1 ساعات.'], [/^GPS signal is weak \(±(.+) m\)\. Move to an open area and try again\.$/, 'إشارة الـ GPS ضعيفة (±$1 م). انتقل لمكان مفتوح وحاول مرة أخرى.'],
+  [/^Please use your @(.+) company email\.$/, 'استخدم بريد الشركة @$1.'], [/^Use an @(.+) company email\.$/, 'استخدم بريد الشركة @$1.'],
+  [/^This location is not for (.+) sales\.$/, (m, t) => `هذا الموقع ليس لبيع ${tr(t)}.`], [/^You already used (\d+) permissions this month\.$/, 'استخدمت $1 أذونات هذا الشهر بالفعل.'],
+  [/^You are (\d+) m away from (.+)\. Check out from your location\.$/, 'أنت على بعد $1 م من $2. سجّل الانصراف من موقعك.'],
+  [/^You are (\d+) m away from (.+)\. You must be within (\d+) m to check in\.$/, 'أنت على بعد $1 م من $2. لازم تكون في حدود $3 م لتسجيل الحضور.'],
+  [/^You only have (\d+) annual leave days left\.$/, 'رصيدك $1 أيام إجازة سنوية فقط.']
+];
+// Phrases replaced inside longer mixed texts (longest first).
+const AR_PHRASES = [
+  ['⏳ Waiting for you:', '⏳ في انتظارك:'], ['leave requests → Review', 'طلبات إجازة ← مراجعة'], ['accounts ·', 'حسابات ·'], ['devices ·', 'أجهزة ·'],
+  ['agents not checked in.', 'مندوب لم يسجلوا حضور.'], ['approved device(s)', 'جهاز معتمد'], ['already has', 'لديه بالفعل'], ['Leave balance', 'رصيد الإجازة'],
+  ['Permissions this month:', 'أذونات هذا الشهر:'], ['Annual balance:', 'الرصيد السنوي:'], ['Checked in at', 'سجّل حضور الساعة'], ['Accuracy', 'الدقة'],
+  ['Hi,', 'أهلاً،'], ['Welcome,', 'أهلاً بك،'], ['no mobile', 'بدون موبايل'], ['Team', 'فريق'], ['per month', 'في الشهر'], ['hours', 'ساعات'], ['days', 'أيام'],
+  ['day', 'يوم'], ['min', 'د'], ['customers', 'عملاء'], ['medical report', 'تقرير طبي'], ['request', 'طلب'], ['late', 'تأخير'], ['now', 'الآن'],
+  ['Max', 'الحد'], ['balance', 'الرصيد'], ['total', 'الإجمالي'], ['EGP', 'جنيه'], ['Added', 'أُضيف'], ['Device', 'جهاز'], ['Morning', 'صباحي'], ['Evening', 'مسائي'], ['Night', 'ليلي'], ['Annual', 'سنوية'], ['Casual', 'عارضة'], ['Sick', 'مرضية'], ['Permission', 'إذن'], ['Booth', 'بوث'], ['Merchant', 'تاجر'], ['Direct Sales', 'بيع مباشر'],
+  ['Agent', 'مندوب'], ['Team Leader', 'قائد فريق'], ['Sales Manager', 'مدير مبيعات'], ['Admin', 'مسؤول'], ['Active', 'نشط'], ['Disabled', 'موقوف'],
+  ['In', 'حضور'], ['Out', 'انصراف'], ['ID', 'الرقم']
+].sort((a, b) => b[0].length - a[0].length).map(([e, a]) => [new RegExp('(^|[^A-Za-z])' + e.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![A-Za-z])', 'g'), a]);
+
+function tr(text) {
+  if (!AR || text == null) return text;
+  const s = String(text), t = s.trim(); if (!t || !/[A-Za-z]/.test(t)) return s;
+  const pre = s.slice(0, s.indexOf(t)), post = s.slice(s.indexOf(t) + t.length);
+  const key = t.replace(/^SESSION_EXPIRED:\s*/, '');
+  if (AR_DICT[key] != null) return pre + AR_DICT[key] + post;
+  for (const [re, rep] of AR_PATTERNS) if (re.test(key)) return pre + key.replace(re, rep) + post;
+  let out = key; for (const [re, a] of AR_PHRASES) out = out.replace(re, (m, p) => p + a);
+  return pre + out + post;
+}
+if (AR) {
+  document.documentElement.lang = 'ar'; document.documentElement.dir = 'rtl';
+  const done = new WeakMap();
+  const fixText = n => { if (done.get(n) === n.nodeValue) return; const v = tr(n.nodeValue); if (v !== n.nodeValue) n.nodeValue = v; done.set(n, n.nodeValue); };
+  const fixEl = el => { if (el.placeholder && /[A-Za-z]/.test(el.placeholder)) el.placeholder = tr(el.placeholder); if (el.title && /[A-Za-z]/.test(el.title)) el.title = tr(el.title); };
+  const walk = root => {
+    if (root.nodeType === 3) return fixText(root);
+    if (root.nodeType !== 1 || root.closest('input,textarea,[data-notr]')) return;
+    fixEl(root); root.querySelectorAll('[placeholder],[title]').forEach(fixEl);
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n => n.parentElement && n.parentElement.closest('script,style,textarea,[data-notr]') ? 2 : 1 });
+    let n; while ((n = w.nextNode())) fixText(n);
+  };
+  new MutationObserver(ms => ms.forEach(m => { if (m.type === 'characterData') fixText(m.target); else m.addedNodes.forEach(walk); }))
+    .observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+  document.addEventListener('DOMContentLoaded', () => walk(document.body));
+  const oc = window.confirm.bind(window), op = window.prompt.bind(window), oa = window.alert.bind(window);
+  window.confirm = m => oc(tr(m)); window.prompt = (m, d) => op(tr(m), d); window.alert = m => oa(tr(m));
+}

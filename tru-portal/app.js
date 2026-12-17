@@ -3,6 +3,8 @@
 const API_URL = 'https://hsxjcmoocmbubjazoosz.supabase.co/rest/v1/rpc/';
 const API_KEY = 'sb_publishable_DPEti2Oza3YzbniP12G4nw_pKQURwC3';
 const TZ = 'Africa/Cairo';
+const LOCALE = typeof AR !== 'undefined' && AR ? 'ar-EG-u-nu-latn' : 'en-GB';
+if (typeof langBtn === 'undefined') window.langBtn = () => '';
 const APP = document.body.dataset.app || 'main';
 const ADMIN_APP = APP === 'admin', VIEW_APP = APP === 'managers' || APP === 'leaders', PANEL = ADMIN_APP || VIEW_APP;
 const APP_INFO = {
@@ -59,9 +61,9 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 /* ============ HELPERS ============ */
 const $ = s => document.querySelector(s);
 const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const tm = v => v ? new Date(v).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: TZ }) : '—';
-const dt = v => v ? new Date(String(v).length <= 10 ? v + 'T12:00:00' : v).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: TZ }) : '—';
-const dayName = v => new Date(v + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'short', timeZone: TZ });
+const tm = v => v ? new Date(v).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: TZ }) : '—';
+const dt = v => v ? new Date(String(v).length <= 10 ? v + 'T12:00:00' : v).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short', timeZone: TZ }) : '—';
+const dayName = v => new Date(v + 'T12:00:00').toLocaleDateString(LOCALE, { weekday: 'short', timeZone: TZ });
 const money = v => Number(v || 0).toLocaleString('en-US');
 const hm = v => v ? String(v).slice(0, 5) : '';
 function todayStr() { return new Date().toLocaleDateString('en-CA', { timeZone: TZ }); }
@@ -98,7 +100,7 @@ function showLogin(note, kind) {
   <label>Company Email</label><input id="em" type="email" autocomplete="username" placeholder="name@trufinance.app" value="${esc(store('TRU_LOGIN_EMAIL') || '')}">
   <label>Password</label><input id="pw" type="password" autocomplete="current-password" placeholder="Enter your password">
   <button class="btn" id="lb">Sign In</button>
-  <button class="link" id="toSignup">First time? Create an account</button></div></div></div>`;
+  <button class="link" id="toSignup">First time? Create an account</button></div><div class="center" style="margin-top:14px">${langBtn()}</div></div></div>`;
   if (note) msg('lm', note, kind || 'info');
   const go = () => guard($('#lb'), 'lm', async () => {
     const email = $('#em').value.trim().toLowerCase(), pass = $('#pw').value;
@@ -334,7 +336,7 @@ async function viewHistory(month) {
   const late = h.attendance.filter(a => a.late_minutes > 0), sales = h.attendance.reduce((s, a) => s + a.sales, 0);
   const months = []; const now = new Date(todayStr() + 'T12:00:00'); for (let i = 0; i < 6; i++) { const m = new Date(now.getFullYear(), now.getMonth() - i, 1); months.push(m.toLocaleDateString('en-CA').slice(0, 7)); }
   $('#app').innerHTML = `<div class="wrap">${header()}<h1>My attendance</h1>
-  <select id="hm" style="margin:8px 0 14px">${months.map(m => `<option value="${m}" ${m === month ? 'selected' : ''}>${new Date(m + '-01T12:00:00').toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}</option>`).join('')}</select>
+  <select id="hm" style="margin:8px 0 14px">${months.map(m => `<option value="${m}" ${m === month ? 'selected' : ''}>${new Date(m + '-01T12:00:00').toLocaleDateString(LOCALE, { month: 'long', year: 'numeric' })}</option>`).join('')}</select>
   <div class="grid"><div class="stat y"><small>Days worked</small><b>${h.attendance.length}</b></div><div class="stat"><small>Late days</small><b>${late.length}</b></div><div class="stat"><small>Late minutes</small><b>${late.reduce((s, a) => s + a.late_minutes, 0)}</b></div><div class="stat"><small>Customers</small><b>${sales}</b></div></div>
   <div class="card"><div class="list">${h.attendance.length ? h.attendance.map(a => `<div class="item"><div><div class="t">${dayName(a.work_date)} ${dt(a.work_date)} · ${esc(a.shift)}</div><div class="d">${esc(a.location_name || a.sales_type)} · In ${tm(a.check_in_at)} · Out ${tm(a.check_out_at)} · ${a.sales} customers</div></div>${a.late_minutes ? `<span class="badge b-late">Late ${a.late_minutes}m</span>` : '<span class="badge b-ok">On time</span>'}</div>`).join('') : '<div class="muted center">No attendance this month.</div>'}</div></div></div>`;
   $('#hm').onchange = e => go('history', e.target.value);
@@ -349,7 +351,8 @@ function viewProfile() {
    <div class="item"><span class="muted">Team</span><b>${esc(m.team || '—')}</b></div>
    <div class="item"><span class="muted">Mobile</span><b>${esc(m.phone || '—')}</b></div>
    <div class="item"><span class="muted">Employee ID</span><b>${esc(m.employee_code || '—')}</b></div>
-   <div class="item"><span class="muted">This device</span><b>${esc(deviceLabel())}</b></div></div></div>
+   <div class="item"><span class="muted">This device</span><b>${esc(deviceLabel())}</b></div>
+   <div class="item"><span class="muted">Language</span>${langBtn()}</div></div></div>
   <div class="card"><h2>Change password</h2><div id="pm" class="msg"></div>
    <label>Current password</label><input id="p0" type="password" autocomplete="current-password">
    <label>New password</label><input id="p1" type="password" autocomplete="new-password">
@@ -570,7 +573,7 @@ async function adminAgent(render, id, month) {
   const lv = d.leaves.map(l => `<div class="item"><div><div class="t">${esc(l.leave_type)} ${l.leave_type === 'Permission' ? `· ${hm(l.from_time)}–${hm(l.to_time)}` : `· ${l.days} days`}</div><div class="d">${dt(l.start_date)}${l.end_date !== l.start_date ? ' → ' + dt(l.end_date) : ''}${l.reason ? ' · “' + esc(l.reason) + '”' : ''}${l.has_report ? ` · <button class="link" style="width:auto;margin:0" data-rep="${l.id}">medical report</button>` : ''}</div></div><div class="row" style="flex:0 0 auto;min-width:0;gap:6px;align-items:center">${badge(l.status)}${d.can_edit ? `<button class="btn sm ghost" data-el="${l.id}">Change</button>` : ''}</div></div>`).join('');
   const dev = d.devices.map(v => `<div class="item"><div><div class="t">${esc(v.label || 'Device')}</div><div class="d">Added ${dt(v.created_at)}</div></div><div class="row" style="flex:0 0 auto;min-width:0;gap:6px;align-items:center">${badge(v.status)}${v.status !== 'approved' ? `<button class="btn sm green" data-dv="${v.id}" data-act="approve">Approve</button>` : `<button class="btn sm ghost" data-dv="${v.id}" data-act="block">Block</button>`}<button class="btn sm ghost" data-dv="${v.id}" data-act="remove">Remove</button></div></div>`).join('');
   render(`<div class="card"><div class="row" style="align-items:center"><div style="flex:3"><h1>${esc(e.full_name)}</h1><div class="sub" style="margin:0">${esc(e.email)} · ${esc(e.phone || 'no mobile')} · ID ${esc(e.employee_code || '—')}<br>${esc(ROLE_NAME[e.role] || e.role)} · Team ${esc(e.team || '—')} · ${e.status === 'active' ? '<span class="badge b-ok">Active</span>' : '<span class="badge b-bad">Disabled</span>'} · Leave balance ${esc(e.annual_balance)}</div></div>${d.can_edit ? '<button class="btn sm ghost" id="aEdit" style="flex:0 0 auto">Edit profile</button>' : ''}</div></div>
-  <select id="aMonth" style="margin-bottom:12px">${months.map(m => `<option value="${m}" ${m === month ? 'selected' : ''}>${new Date(m + '-01T12:00:00').toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}</option>`).join('')}</select>
+  <select id="aMonth" style="margin-bottom:12px">${months.map(m => `<option value="${m}" ${m === month ? 'selected' : ''}>${new Date(m + '-01T12:00:00').toLocaleDateString(LOCALE, { month: 'long', year: 'numeric' })}</option>`).join('')}</select>
   <div class="grid"><div class="stat y"><small>Days worked</small><b>${t.days}</b></div><div class="stat"><small>Late days</small><b>${t.late_days} <span class="muted" style="font-size:14px">· ${t.late_minutes} min</span></b></div><div class="stat"><small>Applications</small><b>${t.sales}</b></div>${t.amount != null ? `<div class="stat"><small>Amount (EGP)</small><b>${money(t.amount)}</b></div>` : ''}</div>
   <div class="tabs">${(d.can_edit ? [['att', 'Attendance'], ['cus', 'Customers'], ['lv', 'Leaves'], ['dev', 'Devices']] : [['att', 'Attendance'], ['lv', 'Leaves']]).map(([k, l]) => `<button data-at="${k}" class="${k === tab ? 'on' : ''}">${l}</button>`).join('')}</div>
   <div class="card ${tab === 'att' ? '' : 'hide'}"><div class="row" style="align-items:center"><h2 style="flex:2;margin:0">Attendance</h2>${d.can_edit ? '<button class="btn sm" id="aAdd" style="flex:0 0 auto">+ Add day</button>' : ''}</div><div class="tbl" style="margin-top:10px"><table><thead><tr><th>Date</th><th>Shift</th><th>Location</th><th>In</th><th>Out</th><th>Status</th><th>Apps</th><th></th></tr></thead><tbody>${att || '<tr><td colspan="8" class="muted center">No attendance this month.</td></tr>'}</tbody></table></div></div>
