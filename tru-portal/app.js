@@ -3,7 +3,7 @@
 const API_URL = 'https://hsxjcmoocmbubjazoosz.supabase.co/rest/v1/rpc/';
 const API_KEY = 'sb_publishable_DPEti2Oza3YzbniP12G4nw_pKQURwC3';
 const TZ = 'Africa/Cairo';
-const APP_VERSION = '20261217231243';
+const APP_VERSION = '20261217231458';
 const LOCALE = typeof AR !== 'undefined' && AR ? 'ar-EG-u-nu-latn' : 'en-GB';
 if (typeof langBtn === 'undefined') window.langBtn = () => '';
 const APP = document.body.dataset.app || 'main';
@@ -436,15 +436,15 @@ function statusBoxes(c, title) {
   return `<div class="card"><div class="row" style="align-items:center"><h2 style="flex:2;margin:0">${title}</h2><b style="flex:0 0 auto;font-size:15px">Total ${total}</b></div>
     <div class="sgrid">${box('approved', 'Approved')}${box('rejected', 'Rejected')}${box('refused', 'Refused')}${box('pending', 'Pending')}</div></div>`;
 }
-function dayReportHtml(r) {
+function dayReportHtml(r, own) {
   const a = r.attendance, cus = r.customers, n = st => cus.filter(c => c.status === st).length, ap = n('approved');
   const pct = r.target ? Math.round(r.month_approved / r.target * 100) : 0;
   const worked = a && a.check_in_at ? Math.max(0, Math.round(((a.check_out_at ? new Date(a.check_out_at) : r.date === r.today ? new Date() : new Date(a.check_in_at)) - new Date(a.check_in_at)) / 60000)) : 0;
   const status = a ? (a.late_minutes ? `<span class="badge b-late">Late ${a.late_minutes} min</span>` : '<span class="badge b-ok">On time</span>') + (a.check_out_at ? ' <span class="badge b-muted">Checked out</span>' : r.date === r.today ? ' <span class="badge b-approved">Working now</span>' : ' <span class="badge b-pending">No check-out</span>')
     : r.leave ? `<span class="badge b-muted">On leave</span> <span>${esc(r.leave.leave_type)}</span>` : '<span class="badge b-bad">Not checked in</span>';
   const row = (k, v) => `<div class="item"><span class="muted">${k}</span><b>${v}</b></div>`;
-  return `<div class="card"><h2 style="margin-bottom:4px"><span data-notr>${esc(r.employee.full_name)}</span></h2><div class="sub" style="margin:0 0 10px">${dayName(r.date)} ${dt(r.date)} · Team ${esc(r.employee.team || '—')}</div><div>${status}</div>
-    ${a ? `<div class="list" style="margin-top:12px">${row('Sales type', esc(a.sales_type))}${row('Location', `<span data-notr>${esc(a.location_name || '—')}</span>`)}${row('Shift', `${esc(a.shift)} (${esc(a.shift_start || '')})`)}${row('Check in', tm(a.check_in_at))}${row('Check out', a.check_out_at ? tm(a.check_out_at) : '—')}${row('Hours worked', `${Math.floor(worked / 60)}h ${worked % 60}m`)}</div>` : ''}</div>
+  return `${own ? '' : `<div class="card"><h2 style="margin-bottom:4px"><span data-notr>${esc(r.employee.full_name)}</span></h2><div class="sub" style="margin:0 0 10px">${dayName(r.date)} ${dt(r.date)} · Team ${esc(r.employee.team || '—')}</div><div>${status}</div>
+    ${a ? `<div class="list" style="margin-top:12px">${row('Sales type', esc(a.sales_type))}${row('Location', `<span data-notr>${esc(a.location_name || '—')}</span>`)}${row('Shift', `${esc(a.shift)} (${esc(a.shift_start || '')})`)}${row('Check in', tm(a.check_in_at))}${row('Check out', a.check_out_at ? tm(a.check_out_at) : '—')}${row('Hours worked', `${Math.floor(worked / 60)}h ${worked % 60}m`)}</div>` : ''}</div>`}
   <div class="grid">
     <div class="stat y"><small>Daily target</small><b>${cus.length} <span class="muted" style="font-size:14px">/ ${r.daily_target}</span></b><div class="bar"><i style="width:${Math.min(100, Math.round(cus.length / Math.max(1, r.daily_target) * 100))}%"></i></div></div>
     <div class="stat"><small>Monthly target · achieved (approved)</small><b>${r.month_approved} <span class="muted" style="font-size:14px">/ ${r.target}</span></b><div class="bar"><i style="width:${Math.min(100, pct)}%"></i></div><div class="muted" style="font-size:12px;margin-top:6px">${pct}% achieved · ${Math.max(0, r.target - r.month_approved)} left</div></div>
@@ -458,7 +458,7 @@ async function dayReport(boxId, empId, date) {
   try {
     const r = await api('api_day_report', T({ p_employee_id: empId || null, p_date: date || null }));
     if (!$('#' + boxId)) return;
-    box.innerHTML = `<input type="date" id="${boxId}d" value="${r.date}" max="${r.today}" style="margin-bottom:12px">` + dayReportHtml(r);
+    box.innerHTML = `<input type="date" id="${boxId}d" value="${r.date}" max="${r.today}" style="margin-bottom:12px">` + dayReportHtml(r, !empId);
     $('#' + boxId + 'd').onchange = e => { S.cache.dayDate = e.target.value; dayReport(boxId, empId, e.target.value); };
   } catch (e) { if (e.message !== '__handled__') box.innerHTML = `<div class="card center">${esc(e.message)}</div>`; }
 }
