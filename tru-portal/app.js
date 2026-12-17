@@ -3,7 +3,7 @@
 const API_URL = 'https://hsxjcmoocmbubjazoosz.supabase.co/rest/v1/rpc/';
 const API_KEY = 'sb_publishable_DPEti2Oza3YzbniP12G4nw_pKQURwC3';
 const TZ = 'Africa/Cairo';
-const APP_VERSION = '20261217225400';
+const APP_VERSION = '20261217225816';
 const LOCALE = typeof AR !== 'undefined' && AR ? 'ar-EG-u-nu-latn' : 'en-GB';
 if (typeof langBtn === 'undefined') window.langBtn = () => '';
 const APP = document.body.dataset.app || 'main';
@@ -398,7 +398,7 @@ async function readFile(f) {
 
 /* ============ AGENT: HISTORY ============ */
 async function viewHistory(month, tab) {
-  month = month || todayStr().slice(0, 7); tab = tab || S.cache.histTab || 'cus'; S.cache.histTab = tab;
+  month = month || todayStr().slice(0, 7); tab = tab || S.cache.histTab || 'day'; S.cache.histTab = tab;
   const h = await api('api_my_history', T({ p_month: month + '-01' }));
   const late = h.attendance.filter(a => a.late_minutes > 0), cus = h.customers || [], cnt = st => cus.filter(c => c.status === st).length;
   const ach = cnt('approved'), tgt = h.target || 0, pct = tgt ? Math.round(ach / tgt * 100) : 0;
@@ -410,10 +410,12 @@ async function viewHistory(month, tab) {
     <div class="stat"><small>Customers</small><b>${cus.length}</b><div class="muted" style="font-size:12px;margin-top:6px">${cnt('pending')} pending · ${cnt('rejected')} rejected · ${cnt('refused')} refused</div></div>
     <div class="stat"><small>Days worked · late</small><b>${h.attendance.length} <span class="muted" style="font-size:14px">· ${late.length} late</span></b><div class="muted" style="font-size:12px;margin-top:6px">${late.reduce((s, a) => s + a.late_minutes, 0)} late minutes</div></div>
   </div>
-  <div class="tabs"><button data-ht="cus" class="${tab === 'cus' ? 'on' : ''}">Customers</button><button data-ht="att" class="${tab === 'att' ? 'on' : ''}">Attendance</button></div>
+  <div class="tabs"><button data-ht="day" class="${tab === 'day' ? 'on' : ''}">Day report</button><button data-ht="cus" class="${tab === 'cus' ? 'on' : ''}">Customers</button><button data-ht="att" class="${tab === 'att' ? 'on' : ''}">Attendance</button></div>
+  <div id="dayBox" class="${tab === 'day' ? '' : 'hide'}"></div>
   <div class="card ${tab === 'cus' ? '' : 'hide'}"><div class="list">${cus.length ? cus.map(c => `<div class="item"><div><div class="t" data-notr>${esc(c.customer_name)}</div><div class="d">${esc(c.phone || '')} · ${dt(c.sale_date)} ${tm(c.created_at)}${c.notes ? ' · “' + esc(c.notes) + '”' : ''}</div></div>${badge(c.status)}</div>`).join('') : '<div class="muted center">No customers this month.</div>'}</div></div>
   <div class="card ${tab === 'att' ? '' : 'hide'}"><div class="list">${h.attendance.length ? h.attendance.map(a => `<div class="item"><div><div class="t">${dayName(a.work_date)} ${dt(a.work_date)} · ${esc(a.shift)}</div><div class="d">${esc(a.location_name || a.sales_type)} · In ${tm(a.check_in_at)} · Out ${tm(a.check_out_at)} · ${a.sales} customers</div></div>${a.late_minutes ? `<span class="badge b-late">Late ${a.late_minutes}m</span>` : '<span class="badge b-ok">On time</span>'}</div>`).join('') : '<div class="muted center">No attendance this month.</div>'}</div></div>
-  <button class="btn ghost" id="hdl">Download Excel (CSV)</button></div>`;
+  <button class="btn ghost ${tab === 'day' ? 'hide' : ''}" id="hdl">Download Excel (CSV)</button></div>`;
+  if (tab === 'day') dayReport('dayBox', null, S.cache.dayDate);
   $('#hm').onchange = e => go('history', e.target.value);
   document.querySelectorAll('[data-ht]').forEach(b => b.onclick = () => viewHistory(month, b.dataset.ht).catch(err => toast(err.message, 1)));
   $('#hdl').onclick = () => {
@@ -424,6 +426,34 @@ async function viewHistory(month, tab) {
     const csv = '\ufeff' + rows.map(r => r.map(q).join(',')).join('\r\n');
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = `TRU-my-${tab === 'cus' ? 'customers' : 'attendance'}-${month}.csv`; document.body.appendChild(a); a.click(); a.remove();
   };
+}
+
+/* ============ DAILY REPORT (one person, one day) ============ */
+function dayReportHtml(r) {
+  const a = r.attendance, cus = r.customers, n = st => cus.filter(c => c.status === st).length, ap = n('approved');
+  const pct = r.target ? Math.round(r.month_approved / r.target * 100) : 0;
+  const worked = a && a.check_in_at ? Math.max(0, Math.round(((a.check_out_at ? new Date(a.check_out_at) : r.date === r.today ? new Date() : new Date(a.check_in_at)) - new Date(a.check_in_at)) / 60000)) : 0;
+  const status = a ? (a.late_minutes ? `<span class="badge b-late">Late ${a.late_minutes} min</span>` : '<span class="badge b-ok">On time</span>') + (a.check_out_at ? ' <span class="badge b-muted">Checked out</span>' : r.date === r.today ? ' <span class="badge b-approved">Working now</span>' : ' <span class="badge b-pending">No check-out</span>')
+    : r.leave ? `<span class="badge b-muted">On leave</span> <span>${esc(r.leave.leave_type)}</span>` : '<span class="badge b-bad">Not checked in</span>';
+  const row = (k, v) => `<div class="item"><span class="muted">${k}</span><b>${v}</b></div>`;
+  return `<div class="card"><h2 style="margin-bottom:4px"><span data-notr>${esc(r.employee.full_name)}</span></h2><div class="sub" style="margin:0 0 10px">${dayName(r.date)} ${dt(r.date)} · Team ${esc(r.employee.team || '—')}</div><div>${status}</div>
+    ${a ? `<div class="list" style="margin-top:12px">${row('Sales type', esc(a.sales_type))}${row('Location', `<span data-notr>${esc(a.location_name || '—')}</span>`)}${row('Shift', `${esc(a.shift)} (${esc(a.shift_start || '')})`)}${row('Check in', tm(a.check_in_at))}${row('Check out', a.check_out_at ? tm(a.check_out_at) : '—')}${row('Hours worked', `${Math.floor(worked / 60)}h ${worked % 60}m`)}</div>` : ''}</div>
+  <div class="grid">
+    <div class="stat y"><small>Customers this day</small><b>${cus.length} <span class="muted" style="font-size:14px">/ ${r.daily_target}</span></b><div class="bar"><i style="width:${Math.min(100, Math.round(cus.length / Math.max(1, r.daily_target) * 100))}%"></i></div></div>
+    <div class="stat"><small>Approved this day</small><b>${ap}</b><div class="muted" style="font-size:12px;margin-top:6px">${n('pending')} pending · ${n('rejected')} rejected · ${n('refused')} refused</div></div>
+    <div class="stat" style="grid-column:1/-1"><small>Monthly target · achieved (approved)</small><b>${r.month_approved} <span class="muted" style="font-size:14px">/ ${r.target}</span></b><div class="bar"><i style="width:${Math.min(100, pct)}%"></i></div><div class="muted" style="font-size:12px;margin-top:6px">${pct}% achieved · ${Math.max(0, r.target - r.month_approved)} left</div></div>
+  </div>
+  <div class="card"><h2>Customers (${cus.length})</h2><div class="list">${cus.length ? cus.map(c => `<div class="item"><div><div class="t" data-notr>${esc(c.customer_name)}</div><div class="d">${esc(c.phone || '')} · ${tm(c.created_at)}${c.notes ? ' · “' + esc(c.notes) + '”' : ''}</div></div>${badge(c.status)}</div>`).join('') : '<div class="muted center">No customers this day.</div>'}</div></div>`;
+}
+async function dayReport(boxId, empId, date) {
+  const box = $('#' + boxId); if (!box) return;
+  box.innerHTML = '<div class="loading"><span class="spin"></span></div>';
+  try {
+    const r = await api('api_day_report', T({ p_employee_id: empId || null, p_date: date || null }));
+    if (!$('#' + boxId)) return;
+    box.innerHTML = `<input type="date" id="${boxId}d" value="${r.date}" max="${r.today}" style="margin-bottom:12px">` + dayReportHtml(r);
+    $('#' + boxId + 'd').onchange = e => { S.cache.dayDate = e.target.value; dayReport(boxId, empId, e.target.value); };
+  } catch (e) { if (e.message !== '__handled__') box.innerHTML = `<div class="card center">${esc(e.message)}</div>`; }
 }
 
 /* ============ PROFILE ============ */
@@ -471,12 +501,12 @@ async function mgrOverview(render, date) {
   <div class="grid"><div class="stat y"><small>Checked in</small><b>${o.checked_in} <span class="muted" style="font-size:14px">/ ${o.active_agents}</span></b></div><div class="stat"><small>Late</small><b>${o.late}</b></div><div class="stat"><small>Applications</small><b>${o.sales}</b></div><div class="stat"><small>Approved</small><b>${o.approved ?? 0}</b></div></div>
   <div class="card"><div class="row" style="align-items:center"><h2 style="flex:2;margin:0">Agents</h2><input id="oq" placeholder="Search name or team" style="flex:2"></div>
   <div class="tbl" style="margin-top:10px"><table><thead><tr><th>#</th><th>Agent</th><th>Team</th><th>Status</th><th>In</th><th>Out</th><th>Location</th><th>Applications</th></tr></thead><tbody id="ob">
-  ${o.agents.map((a, i) => `<tr data-s="${esc((a.full_name + ' ' + (a.team || '')).toLowerCase())}"><td class="muted">${i + 1}</td><td><button class="link" style="width:auto;margin:0;font-weight:700" data-ag="${a.id}">${esc(a.full_name)}</button></td><td>${esc(a.team || '—')}</td><td>${a.on_leave ? '<span class="badge b-muted">On leave</span>' : !a.check_in_at ? '<span class="badge b-bad">Not in</span>' : a.late_minutes ? `<span class="badge b-late">Late ${a.late_minutes}m</span>` : '<span class="badge b-ok">On time</span>'}</td><td>${tm(a.check_in_at)}</td><td>${tm(a.check_out_at)}</td><td>${esc(a.location_name || '—')}${a.shift ? ' · ' + esc(a.shift) : ''}</td><td class="y"><b>${a.sales}</b></td></tr>`).join('') || '<tr><td colspan="8" class="muted center">No active agents yet.</td></tr>'}
+  ${o.agents.map((a, i) => `<tr data-s="${esc((a.full_name + ' ' + (a.team || '')).toLowerCase())}"><td class="muted">${i + 1}</td><td><button class="link" style="width:auto;margin:0;font-weight:700" data-ag="${a.id}" data-notr>${esc(a.full_name)}</button></td><td>${esc(a.team || '—')}</td><td>${a.on_leave ? '<span class="badge b-muted">On leave</span>' : !a.check_in_at ? '<span class="badge b-bad">Not in</span>' : a.late_minutes ? `<span class="badge b-late">Late ${a.late_minutes}m</span>` : '<span class="badge b-ok">On time</span>'}</td><td>${tm(a.check_in_at)}</td><td>${tm(a.check_out_at)}</td><td>${esc(a.location_name || '—')}${a.shift ? ' · ' + esc(a.shift) : ''}</td><td class="y"><b>${a.sales}</b></td></tr>`).join('') || '<tr><td colspan="8" class="muted center">No active agents yet.</td></tr>'}
   </tbody></table></div><div class="sub" style="margin:10px 0 0">${notIn.length} agents not checked in.</div></div>`);
   $('#od').onchange = e => mgrOverview(render, e.target.value).catch(err => toast(err.message, 1));
   $('#oq').oninput = e => { const q = e.target.value.toLowerCase(); document.querySelectorAll('#ob tr[data-s]').forEach(r => r.classList.toggle('hide', !r.dataset.s.includes(q))); };
   if ($('#pend')) $('#pend').onclick = () => goMgr('approvals');
-  document.querySelectorAll('[data-ag]').forEach(b => b.onclick = () => PANEL ? go('a_agent', b.dataset.ag) : go('mgr', 'agent:' + b.dataset.ag));
+  document.querySelectorAll('[data-ag]').forEach(b => b.onclick = () => { S.cache.agentTab = 'day'; S.cache.dayDate = date; PANEL ? go('a_agent', b.dataset.ag) : go('mgr', 'agent:' + b.dataset.ag); });
 }
 async function mgrApprovals(render) {
   const p = await api('api_admin_pending', T());
@@ -512,11 +542,11 @@ async function mgrTeam(render) {
   const list = await api('api_admin_employees', T());
   render(`<div class="row" style="align-items:center;margin-bottom:12px"><h1 style="flex:2">Team (${list.length})</h1><input id="tq" placeholder="Search" style="flex:2">${S.me.role === 'admin' ? '<button class="btn sm" id="tAdd" style="flex:0 0 auto">+ Add agent</button>' : ''}</div>
   <div class="card"><div class="tbl"><table><thead><tr><th>Name</th><th>Team</th><th>Role</th><th>Status</th><th>Phones</th><th>Leave bal.</th><th></th></tr></thead><tbody id="tb">
-  ${list.map(e => `<tr data-s="${esc((e.full_name + ' ' + e.email + ' ' + (e.team || '')).toLowerCase())}"><td><b>${esc(e.full_name)}</b><div class="muted" style="font-size:11px">${esc(e.email)}</div></td><td>${esc(e.team || '—')}</td><td>${esc(ROLE_NAME[e.role] || e.role)}</td><td>${e.status === 'active' ? '<span class="badge b-ok">Active</span>' : '<span class="badge b-bad">Disabled</span>'}</td><td>${e.devices}</td><td>${e.annual_balance}</td><td style="display:flex;gap:6px"><button class="btn sm" data-v="${e.id}">Open</button>${isAdmin() ? `<button class="btn sm ghost" data-e="${e.id}">Edit</button>` : ''}</td></tr>`).join('')}
+  ${list.map(e => `<tr data-s="${esc((e.full_name + ' ' + e.email + ' ' + (e.team || '')).toLowerCase())}"><td><b data-notr>${esc(e.full_name)}</b><div class="muted" style="font-size:11px">${esc(e.email)}</div></td><td>${esc(e.team || '—')}</td><td>${esc(ROLE_NAME[e.role] || e.role)}</td><td>${e.status === 'active' ? '<span class="badge b-ok">Active</span>' : '<span class="badge b-bad">Disabled</span>'}</td><td>${e.devices}</td><td>${e.annual_balance}</td><td style="display:flex;gap:6px"><button class="btn sm" data-v="${e.id}">Open</button>${isAdmin() ? `<button class="btn sm ghost" data-e="${e.id}">Edit</button>` : ''}</td></tr>`).join('')}
   </tbody></table></div></div>`);
   $('#tq').oninput = ev => { const q = ev.target.value.toLowerCase(); document.querySelectorAll('#tb tr').forEach(r => r.classList.toggle('hide', !r.dataset.s.includes(q))); };
   document.querySelectorAll('[data-e]').forEach(b => b.onclick = () => editEmployee(list.find(x => x.id === b.dataset.e)));
-  document.querySelectorAll('[data-v]').forEach(b => b.onclick = () => PANEL ? go('a_agent', b.dataset.v) : go('mgr', 'agent:' + b.dataset.v));
+  document.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { S.cache.agentTab = 'day'; S.cache.dayDate = null; PANEL ? go('a_agent', b.dataset.v) : go('mgr', 'agent:' + b.dataset.v); });
   if ($('#tAdd')) $('#tAdd').onclick = createEmployee;
 }
 function editEmployee(e) {
@@ -667,16 +697,17 @@ function createEmployee() {
 async function adminAgent(render, id, month) {
   month = month || S.cache.agentMonth || todayStr().slice(0, 7);
   const d = await api('api_admin_agent', T({ p_id: id, p_month: month + '-01' }));
-  const e = d.employee, t = d.totals, tab = (d.can_edit || ['att', 'cus', 'lv'].includes(S.cache.agentTab)) && S.cache.agentTab || 'att';
+  const e = d.employee, t = d.totals, tab = (d.can_edit || ['day', 'att', 'cus', 'lv'].includes(S.cache.agentTab)) && S.cache.agentTab || 'day';
   const months = []; const now = new Date(todayStr() + 'T12:00:00'); for (let i = 0; i < 12; i++) { const m = new Date(now.getFullYear(), now.getMonth() - i, 1); months.push(m.toLocaleDateString('en-CA').slice(0, 7)); }
   const att = d.attendance.map(a => `<tr><td>${dayName(a.work_date)} ${dt(a.work_date)}</td><td>${esc(a.shift)}</td><td>${esc(a.location_name || '—')}</td><td>${tm(a.check_in_at)}</td><td>${tm(a.check_out_at)}</td><td>${a.late_minutes ? `<span class="badge b-late">${a.late_minutes}m</span>` : '<span class="badge b-ok">On time</span>'}</td><td class="y">${a.sales}</td><td>${d.can_edit ? `<button class="btn sm ghost" data-ea="${a.id}">Edit</button>` : ''}</td></tr>`).join('');
   const cus = d.customers.map(c => `<tr><td>${dt(c.sale_date)} ${tm(c.created_at)}</td><td><b>${esc(c.customer_name)}</b></td><td>${esc(c.phone || '')}</td><td>${badge(c.status)}</td><td>${esc(c.notes || '')}</td><td>${d.can_edit ? `<button class="btn sm ghost" data-ec="${c.id}">Edit</button>` : ''}</td></tr>`).join('');
   const lv = d.leaves.map(l => `<div class="item"><div><div class="t">${esc(l.leave_type)} ${l.leave_type === 'Permission' ? `· ${hm(l.from_time)}–${hm(l.to_time)}` : `· ${l.days} days`}</div><div class="d">${dt(l.start_date)}${l.end_date !== l.start_date ? ' → ' + dt(l.end_date) : ''}${l.reason ? ' · “' + esc(l.reason) + '”' : ''}${l.has_report ? ` · <button class="link" style="width:auto;margin:0" data-rep="${l.id}">medical report</button>` : ''}</div></div><div class="row" style="flex:0 0 auto;min-width:0;gap:6px;align-items:center">${badge(l.status)}${d.can_edit ? `<button class="btn sm ghost" data-el="${l.id}">Change</button>` : ''}</div></div>`).join('');
   const dev = d.devices.map(v => `<div class="item"><div><div class="t">${esc(v.label || 'Device')}</div><div class="d">Added ${dt(v.created_at)}</div></div><div class="row" style="flex:0 0 auto;min-width:0;gap:6px;align-items:center">${badge(v.status)}${v.status !== 'approved' ? `<button class="btn sm green" data-dv="${v.id}" data-act="approve">Approve</button>` : `<button class="btn sm ghost" data-dv="${v.id}" data-act="block">Block</button>`}<button class="btn sm ghost" data-dv="${v.id}" data-act="remove">Remove</button></div></div>`).join('');
-  render(`<div class="card"><div class="row" style="align-items:center"><div style="flex:3"><h1>${esc(e.full_name)}</h1><div class="sub" style="margin:0">${esc(e.email)} · ${esc(e.phone || 'no mobile')} · ID ${esc(e.employee_code || '—')}<br>${esc(ROLE_NAME[e.role] || e.role)} · Team ${esc(e.team || '—')} · ${e.status === 'active' ? '<span class="badge b-ok">Active</span>' : '<span class="badge b-bad">Disabled</span>'} · Leave balance ${esc(e.annual_balance)}</div></div>${d.can_edit ? '<button class="btn sm ghost" id="aEdit" style="flex:0 0 auto">Edit profile</button>' : ''}</div></div>
+  render(`<div class="card"><div class="row" style="align-items:center"><div style="flex:3"><h1 data-notr>${esc(e.full_name)}</h1><div class="sub" style="margin:0">${esc(e.email)} · ${esc(e.phone || 'no mobile')} · ID ${esc(e.employee_code || '—')}<br>${esc(ROLE_NAME[e.role] || e.role)} · Team ${esc(e.team || '—')} · ${e.status === 'active' ? '<span class="badge b-ok">Active</span>' : '<span class="badge b-bad">Disabled</span>'} · Leave balance ${esc(e.annual_balance)}</div></div>${d.can_edit ? '<button class="btn sm ghost" id="aEdit" style="flex:0 0 auto">Edit profile</button>' : ''}</div></div>
   <select id="aMonth" style="margin-bottom:12px">${months.map(m => `<option value="${m}" ${m === month ? 'selected' : ''}>${new Date(m + '-01T12:00:00').toLocaleDateString(LOCALE, { month: 'long', year: 'numeric' })}</option>`).join('')}</select>
   <div class="grid"><div class="stat y"><small>Days worked</small><b>${t.days}</b></div><div class="stat"><small>Late days</small><b>${t.late_days} <span class="muted" style="font-size:14px">· ${t.late_minutes} min</span></b></div><div class="stat"><small>Applications</small><b>${t.sales}</b></div>${t.approved != null ? `<div class="stat"><small>Target · achieved</small><b>${t.approved} <span class="muted" style="font-size:14px">/ ${t.target ?? '—'}</span></b>${t.target ? `<div class="bar"><i style="width:${Math.min(100, Math.round(t.approved / t.target * 100))}%"></i></div><div class="muted" style="font-size:12px;margin-top:6px">${Math.round(t.approved / t.target * 100)}% achieved</div>` : ''}</div>` : ''}</div>
-  <div class="tabs">${(d.can_edit ? [['att', 'Attendance'], ['cus', 'Customers'], ['lv', 'Leaves'], ['dev', 'Devices']] : [['att', 'Attendance'], ['cus', 'Customers'], ['lv', 'Leaves']]).map(([k, l]) => `<button data-at="${k}" class="${k === tab ? 'on' : ''}">${l}</button>`).join('')}</div>
+  <div class="tabs">${(d.can_edit ? [['day', 'Day report'], ['att', 'Attendance'], ['cus', 'Customers'], ['lv', 'Leaves'], ['dev', 'Devices']] : [['day', 'Day report'], ['att', 'Attendance'], ['cus', 'Customers'], ['lv', 'Leaves']]).map(([k, l]) => `<button data-at="${k}" class="${k === tab ? 'on' : ''}">${l}</button>`).join('')}</div>
+  <div id="agDay" class="${tab === 'day' ? '' : 'hide'}"></div>
   <div class="card ${tab === 'att' ? '' : 'hide'}"><div class="row" style="align-items:center"><h2 style="flex:2;margin:0">Attendance</h2>${d.can_edit ? '<button class="btn sm" id="aAdd" style="flex:0 0 auto">+ Add day</button>' : ''}</div><div class="tbl" style="margin-top:10px"><table><thead><tr><th>Date</th><th>Shift</th><th>Location</th><th>In</th><th>Out</th><th>Status</th><th>Apps</th><th></th></tr></thead><tbody>${att || '<tr><td colspan="8" class="muted center">No attendance this month.</td></tr>'}</tbody></table></div></div>
   <div class="card ${tab === 'cus' ? '' : 'hide'}"><h2>Customers</h2><div class="tbl"><table><thead><tr><th>Date</th><th>Name</th><th>Mobile</th><th>Status</th><th>Notes</th><th></th></tr></thead><tbody>${cus || '<tr><td colspan="6" class="muted center">No customers this month.</td></tr>'}</tbody></table></div></div>
   <div class="card ${tab === 'lv' ? '' : 'hide'}"><h2>Leaves & permissions</h2><div class="list">${lv || '<div class="muted center">No requests.</div>'}</div></div>
@@ -684,6 +715,7 @@ async function adminAgent(render, id, month) {
   const again = () => S.view === 'a_agent' ? go('a_agent', id) : go('mgr', 'agent:' + id);
   $('#aMonth').onchange = ev => { S.cache.agentMonth = ev.target.value; again(); };
   document.querySelectorAll('[data-at]').forEach(b => b.onclick = () => { S.cache.agentTab = b.dataset.at; again(); });
+  if (tab === 'day') dayReport('agDay', id, S.cache.dayDate);
   if ($('#aEdit')) $('#aEdit').onclick = () => editEmployee(Object.assign({}, e, { devices: d.devices.filter(v => v.status === 'approved').length }));
   if ($('#aAdd')) $('#aAdd').onclick = () => editAttendance({ employee_id: id }, again);
   document.querySelectorAll('[data-ea]').forEach(b => b.onclick = () => editAttendance(d.attendance.find(a => a.id === b.dataset.ea), again));
