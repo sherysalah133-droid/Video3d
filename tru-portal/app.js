@@ -3,7 +3,7 @@
 const API_URL = 'https://hsxjcmoocmbubjazoosz.supabase.co/rest/v1/rpc/';
 const API_KEY = 'sb_publishable_DPEti2Oza3YzbniP12G4nw_pKQURwC3';
 const TZ = 'Africa/Cairo';
-const APP_VERSION = '20261217230652';
+const APP_VERSION = '20261217231243';
 const LOCALE = typeof AR !== 'undefined' && AR ? 'ar-EG-u-nu-latn' : 'en-GB';
 if (typeof langBtn === 'undefined') window.langBtn = () => '';
 const APP = document.body.dataset.app || 'main';
@@ -506,6 +506,8 @@ async function mgrOverview(render, date) {
   render(`<div class="row" style="align-items:center;margin-bottom:12px"><h1 style="flex:2">${o.team ? 'Team ' + esc(o.team) + ' today' : 'Team today'}</h1><input id="od" type="date" value="${date}" style="flex:1"></div>
   ${(o.pending_accounts + o.pending_devices + (o.pending_passwords || 0) + o.pending_leaves) ? `<div class="msg show info" style="cursor:pointer" id="pend">⏳ Waiting for you: ${isAdmin() ? `${o.pending_accounts} accounts · ${o.pending_devices} devices · ${o.pending_passwords || 0} passwords · ` : ''}${o.pending_leaves} leave requests → Review</div>` : ''}
   <div class="grid"><div class="stat y"><small>Checked in</small><b>${o.checked_in} <span class="muted" style="font-size:14px">/ ${o.active_agents}</span></b></div><div class="stat"><small>Late</small><b>${o.late}</b></div><div class="stat"><small>Applications</small><b>${o.sales}</b></div><div class="stat"><small>Approved</small><b>${o.approved ?? 0}</b></div></div>
+  ${o.day_status ? statusBoxes(o.day_status, date === todayStr() ? 'Customers today' : `Customers on ${dt(date)}`) : ''}
+  ${o.month_status ? statusBoxes(o.month_status, `Customers this month (to ${dt(date)})`) : ''}
   <div class="card"><div class="row" style="align-items:center"><h2 style="flex:2;margin:0">Agents</h2><input id="oq" placeholder="Search name or team" style="flex:2"></div>
   <div class="tbl" style="margin-top:10px"><table><thead><tr><th>#</th><th>Agent</th><th>Team</th><th>Status</th><th>In</th><th>Out</th><th>Location</th><th>Applications</th></tr></thead><tbody id="ob">
   ${o.agents.map((a, i) => `<tr data-s="${esc((a.full_name + ' ' + (a.team || '')).toLowerCase())}"><td class="muted">${i + 1}</td><td><button class="link" style="width:auto;margin:0;font-weight:700" data-ag="${a.id}" data-notr>${esc(a.full_name)}</button></td><td>${esc(a.team || '—')}</td><td>${a.on_leave ? '<span class="badge b-muted">On leave</span>' : !a.check_in_at ? '<span class="badge b-bad">Not in</span>' : a.late_minutes ? `<span class="badge b-late">Late ${a.late_minutes}m</span>` : '<span class="badge b-ok">On time</span>'}</td><td>${tm(a.check_in_at)}</td><td>${tm(a.check_out_at)}</td><td>${esc(a.location_name || '—')}${a.shift ? ' · ' + esc(a.shift) : ''}</td><td class="y"><b>${a.sales}</b></td></tr>`).join('') || '<tr><td colspan="8" class="muted center">No active agents yet.</td></tr>'}
