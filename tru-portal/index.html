@@ -202,12 +202,15 @@ function showSignup() {
   <label>Team / Area</label><input id="tm" placeholder="e.g. Cairo, Giza, Alex">
   <label>Password (8+ characters)</label><input id="pw" type="password" autocomplete="new-password">
   <label>Confirm password</label><input id="pw2" type="password" autocomplete="new-password">
+  <div id="scBox" class="hide"><label>Admin setup code</label><input id="sc" autocomplete="off" placeholder="Only for the first admin"></div>
   <button class="btn" id="sb">Create Account</button>
-  <button class="link" id="toLogin">Already have an account? Sign in</button></div></div></div>`;
+  <button class="link" id="toLogin">Already have an account? Sign in</button>
+  <button class="link" id="toAdmin" style="font-size:11px;color:var(--muted);font-weight:400">I have an admin setup code</button></div></div></div>`;
   $('#toLogin').onclick = () => showLogin();
+  $('#toAdmin').onclick = () => { $('#scBox').classList.remove('hide'); $('#toAdmin').remove(); };
   $('#sb').onclick = () => guard($('#sb'), 'sm', async () => {
     if ($('#pw').value !== $('#pw2').value) throw new Error('Passwords do not match.');
-    const r = await api('api_signup', { p_email: $('#em').value, p_password: $('#pw').value, p_full_name: $('#fn').value, p_phone: $('#ph').value, p_employee_code: $('#ec').value, p_team: $('#tm').value });
+    const r = await api('api_signup', { p_email: $('#em').value, p_password: $('#pw').value, p_full_name: $('#fn').value, p_phone: $('#ph').value, p_employee_code: $('#ec').value, p_team: $('#tm').value, p_setup_code: ($('#sc').value || '').trim() || null });
     store('TRU_LOGIN_EMAIL', $('#em').value.trim().toLowerCase());
     showLogin(r.message, 'ok');
   });
