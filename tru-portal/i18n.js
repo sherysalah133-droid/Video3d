@@ -53,7 +53,12 @@ const AR_DICT = {
   'Hi,': 'أهلاً،', 'Welcome,': 'أهلاً بك،', 'Add customer': 'إضافة عميل', 'Customer name': 'اسم العميل', 'Customer name *': 'اسم العميل *', 'National ID': 'الرقم القومي',
   'Mobile number *': 'رقم الموبايل *', 'Status *': 'الحالة *', 'Refused': 'رفض العميل', 'Customer status': 'حالة العميل', 'Name, mobile, agent, status': 'الاسم، الموبايل، المندوب، الحالة',
   'Please enter the customer mobile number.': 'اكتب رقم موبايل العميل.', 'Please choose the customer status.': 'اختار حالة العميل.',
-  'Notes (optional)': 'ملاحظات (اختياري)', 'Refusal reason *': 'سبب الرفض *', 'Please write why the customer refused in Notes.': 'اكتب سبب رفض العميل في الملاحظات.',
+  'Notes (optional)': 'ملاحظات (اختياري)',
+  'Your new password works only after the admin approves it.': 'كلمة المرور الجديدة تشتغل بعد موافقة الأدمن فقط.', 'Send to admin for approval': 'إرسال للأدمن للموافقة',
+  'Request sent to admin. Keep using your current password until it is approved.': 'تم إرسال الطلب للأدمن. استخدم كلمة المرور الحالية لحد ما يوافق.',
+  'Waiting for admin approval.': 'في انتظار موافقة الأدمن.', 'Your old password still works.': 'كلمة المرور القديمة لسه شغالة.',
+  'This request was already handled.': 'الطلب ده اتراجع قبل كده.', 'New accounts, new devices, password changes and leave requests': 'حسابات جديدة، أجهزة جديدة، تغيير كلمات مرور وطلبات إجازة',
+  'Send this to the agent. If they change it from Profile, you approve it in Approvals.': 'ابعت ده للمندوب. لو غيّرها من حسابه، توافقي عليها من الموافقات.', 'Refusal reason *': 'سبب الرفض *', 'Please write why the customer refused in Notes.': 'اكتب سبب رفض العميل في الملاحظات.',
   'Product': 'المنتج', 'Amount': 'المبلغ', 'Amount (EGP)': 'المبلغ (جنيه)', 'Notes': 'ملاحظات', 'Optional': 'اختياري', 'Save Customer': 'حفظ العميل',
   'Customer saved ✓': 'تم حفظ العميل ✓', "Today's customers": 'عملاء اليوم', 'No customers yet today.': 'لا يوجد عملاء اليوم بعد.', 'This month': 'هذا الشهر',
   'Customer': 'العميل', 'Max': 'الحد',
@@ -155,7 +160,7 @@ const AR_DICT = {
 // Patterns for texts that mix words and numbers/names.
 const AR_PATTERNS = [
   [/^Team (.+) today$/, 'فريق $1 اليوم'], [/^Leave requests \((\d+)\)$/, 'طلبات الإجازات ($1)'], [/^New accounts \((\d+)\)$/, 'حسابات جديدة ($1)'],
-  [/^New devices \((\d+)\)$/, 'أجهزة جديدة ($1)'], [/^Today's customers \((\d+)\)$/, 'عملاء اليوم ($1)'], [/^Locations \((\d+)\)$/, 'المواقع ($1)'], [/^Team \((\d+)\)$/, 'الفريق ($1)'],
+  [/^New devices \((\d+)\)$/, 'أجهزة جديدة ($1)'], [/^Password changes \((\d+)\)$/, 'تغيير كلمات المرور ($1)'], [/^Today's customers \((\d+)\)$/, 'عملاء اليوم ($1)'], [/^Locations \((\d+)\)$/, 'المواقع ($1)'], [/^Team \((\d+)\)$/, 'الفريق ($1)'],
   [/^(\d+) agents not checked in\.$/, '$1 مندوب لم يسجلوا حضور.'], [/^(\d+) rows$/, '$1 صف'], [/^Late (\d+) ?(m|min)$/, 'متأخر $1 د'], [/^(\d+)m$/, '$1 د'],
   [/^Use (.+)$/, 'استخدم $1'], [/^Open (TRU.*)$/, 'افتح $1'],
   [/^Your account \((.+)\) uses the (.+) app\.$/, (m, r, a) => `حسابك (${tr(r)}) يستخدم تطبيق ${a}.`],
@@ -169,7 +174,7 @@ const AR_PATTERNS = [
 ];
 // Phrases replaced inside longer mixed texts (longest first).
 const AR_PHRASES = [
-  ['⏳ Waiting for you:', '⏳ في انتظارك:'], ['leave requests → Review', 'طلبات إجازة ← مراجعة'], ['accounts ·', 'حسابات ·'], ['devices ·', 'أجهزة ·'],
+  ['⏳ Waiting for you:', '⏳ في انتظارك:'], ['leave requests → Review', 'طلبات إجازة ← مراجعة'], ['accounts ·', 'حسابات ·'], ['devices ·', 'أجهزة ·'], ['passwords ·', 'كلمات مرور ·'], ['Password change sent', 'تم إرسال طلب تغيير كلمة المرور'], ['Your password change from', 'طلب تغيير كلمة المرور بتاريخ'], ['was approved.', 'اتوافق عليه.'], ['was rejected.', 'اترفض.'],
   ['agents not checked in.', 'مندوب لم يسجلوا حضور.'], ['approved device(s)', 'جهاز معتمد'], ['already has', 'لديه بالفعل'], ['Leave balance', 'رصيد الإجازة'],
   ['Permissions this month:', 'أذونات هذا الشهر:'], ['Annual balance:', 'الرصيد السنوي:'], ['Checked in at', 'سجّل حضور الساعة'], ['Accuracy', 'الدقة'],
   ['Hi,', 'أهلاً،'], ['Welcome,', 'أهلاً بك،'], ['no mobile', 'بدون موبايل'], ['Team', 'فريق'], ['per month', 'في الشهر'], ['hours', 'ساعات'], ['days', 'أيام'],
