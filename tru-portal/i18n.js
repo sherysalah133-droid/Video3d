@@ -14,7 +14,7 @@ const AR_DICT = {
   'DAILY SALES': 'المبيعات اليومية', 'PERFORMANCE': 'الأداء', 'LEAVES': 'الإجازات', 'REQUESTS': 'الطلبات', 'Sales Team Structure': 'هيكل فريق المبيعات',
   'Head of Sales': 'رئيس المبيعات', 'Sales Operations Manager': 'مدير عمليات المبيعات', 'Sales Support Manager': 'مدير دعم المبيعات', 'Sales Support': 'دعم المبيعات',
   'Senior': 'سينيور', 'Direct Sales Team': 'فريق البيع المباشر', 'Continue to Login →': 'متابعة لتسجيل الدخول ←',
-  'Alex': 'الإسكندرية', 'Tanta': 'طنطا', 'Cairo': 'القاهرة', 'Giza': 'الجيزة',
+  'Alex': 'الإسكندرية', 'Alexandria': 'الإسكندرية', 'Port Said': 'بورسعيد', 'Hurghada': 'الغردقة', 'City': 'المدينة', 'Working hours': 'مواعيد العمل', 'Address': 'العنوان', 'e.g. Cairo': 'مثلاً: القاهرة', 'Tanta': 'طنطا', 'Cairo': 'القاهرة', 'Giza': 'الجيزة',
   'TRU Admin': 'TRU Admin', 'TRU Finance': 'TRU Finance', 'TRU Sales Managers': 'TRU Sales Managers', 'TRU Team Leaders': 'TRU Team Leaders',
   'SALES OPERATIONS': 'عمليات المبيعات', 'MANAGEMENT': 'الإدارة', 'HEAD OF SALES · SALES MANAGER': 'رئيس المبيعات · مدير المبيعات', 'TEAM LEADERS': 'قادة الفرق',
   'Employee Sales Portal': 'بوابة مبيعات الموظفين',
@@ -168,7 +168,7 @@ const AR_PHRASES = [
   ['Permissions this month:', 'أذونات هذا الشهر:'], ['Annual balance:', 'الرصيد السنوي:'], ['Checked in at', 'سجّل حضور الساعة'], ['Accuracy', 'الدقة'],
   ['Hi,', 'أهلاً،'], ['Welcome,', 'أهلاً بك،'], ['no mobile', 'بدون موبايل'], ['Team', 'فريق'], ['per month', 'في الشهر'], ['hours', 'ساعات'], ['days', 'أيام'],
   ['day', 'يوم'], ['min', 'د'], ['customers', 'عملاء'], ['medical report', 'تقرير طبي'], ['request', 'طلب'], ['late', 'تأخير'], ['now', 'الآن'],
-  ['Max', 'الحد'], ['balance', 'الرصيد'], ['total', 'الإجمالي'], ['EGP', 'جنيه'], ['Added', 'أُضيف'], ['Device', 'جهاز'], ['Morning', 'صباحي'], ['Evening', 'مسائي'], ['Night', 'ليلي'], ['Annual', 'سنوية'], ['Casual', 'عارضة'], ['Sick', 'مرضية'], ['Permission', 'إذن'], ['Booth', 'بوث'], ['Merchant', 'تاجر'], ['Direct Sales', 'بيع مباشر'],
+  ['No GPS check (any place)', 'بدون فحص GPS (أي مكان)'], ['Max', 'الحد'], ['Weekends', 'الويك إند'], ['Daily', 'يومياً'], ['midnight', 'منتصف الليل'], ['AM', 'ص'], ['PM', 'م'], ['balance', 'الرصيد'], ['total', 'الإجمالي'], ['EGP', 'جنيه'], ['Added', 'أُضيف'], ['Device', 'جهاز'], ['Morning', 'صباحي'], ['Evening', 'مسائي'], ['Night', 'ليلي'], ['Annual', 'سنوية'], ['Casual', 'عارضة'], ['Sick', 'مرضية'], ['Permission', 'إذن'], 
   ['Agent', 'مندوب'], ['Team Leader', 'قائد فريق'], ['Sales Manager', 'مدير مبيعات'], ['Admin', 'مسؤول'], ['Active', 'نشط'], ['Disabled', 'موقوف'],
   ['In', 'حضور'], ['Out', 'انصراف'], ['ID', 'الرقم']
 ].sort((a, b) => b[0].length - a[0].length).map(([e, a]) => [new RegExp('(^|[^A-Za-z])' + e.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![A-Za-z])', 'g'), a]);
@@ -180,7 +180,8 @@ function tr(text) {
   const key = t.replace(/^SESSION_EXPIRED:\s*/, '');
   if (AR_DICT[key] != null) return pre + AR_DICT[key] + post;
   for (const [re, rep] of AR_PATTERNS) if (re.test(key)) return pre + key.replace(re, rep) + post;
-  let out = key; for (const [re, a] of AR_PHRASES) out = out.replace(re, (m, p) => p + a);
+  let out = key.replace(/(^|· )(Booth|Merchant|Direct Sales)(?= ·|$)/g, (m, p, w) => p + ({ Booth: 'بوث', Merchant: 'تاجر', 'Direct Sales': 'بيع مباشر' })[w]);
+  for (const [re, a] of AR_PHRASES) out = out.replace(re, (m, p) => p + a);
   return pre + out + post;
 }
 if (AR) {

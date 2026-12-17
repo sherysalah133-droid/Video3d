@@ -285,7 +285,7 @@ async function viewCheckIn() {
   <h1>Welcome, ${esc(S.me.full_name.split(' ')[0])}</h1><div class="sub">Complete your check-in to start your day</div>
   <div class="card"><div id="km" class="msg"></div>
   <label>Sales type</label><div class="types">${['Merchant', 'Booth', 'Direct Sales'].map(t => `<div class="type" data-t="${t}">${t}</div>`).join('')}</div>
-  <div id="klw"><label>Location</label><select id="kl"><option value="">Select sales type first</option></select></div>
+  <div id="klw"><label>Location</label><select id="kl"><option value="">Select sales type first</option></select><div id="kli" class="sub" style="margin:6px 0 0;line-height:1.7"></div></div>
 
   <label>Shift</label><select id="ks"><option value="">Select shift</option>${shifts.map(s => `<option value="${esc(s.name)}">${esc(s.name)} (${esc(s.start)})</option>`).join('')}</select>
   <div class="gps" id="gps"></div>
@@ -306,15 +306,17 @@ async function viewCheckIn() {
     type = t; store('TRU_LAST_TYPE', t);
     document.querySelectorAll('.type').forEach(x => x.classList.toggle('on', x.dataset.t === t));
     const field = t === 'Direct Sales'; $('#klw').classList.toggle('hide', field); $('#gps').classList.toggle('hide', field);
-    if (field) { locs = []; locId = ''; drawGps(); return; }
+    if (field) { locs = []; locId = ''; $('#kli').innerHTML = ''; drawGps(); return; }
     $('#kl').innerHTML = '<option value="">Loading…</option>';
     locs = await api('api_locations', T({ p_sales_type: t }));
-    $('#kl').innerHTML = `<option value="">${locs.length ? 'Select location' : 'No locations for this type yet'}</option>` + locs.map(l => `<option value="${l.id}">${esc(l.name)}</option>`).join('');
+    const trc = c => typeof tr === 'function' ? tr(c) : c, cities = [...new Set(locs.map(l => l.city || ''))];
+    $('#kl').innerHTML = `<option value="">${locs.length ? 'Select location' : 'No locations for this type yet'}</option>` + cities.map(c => { const o = locs.filter(l => (l.city || '') === c).map(l => `<option value="${l.id}" data-notr>${esc(l.name)}</option>`).join(''); return c ? `<optgroup label="${esc(trc(c))}">${o}</optgroup>` : o; }).join('');
     const last = store('TRU_LAST_LOC'); if (last && locs.some(l => l.id === last)) { $('#kl').value = last; locId = last; } else locId = '';
-    drawGps();
+    locInfo(); drawGps();
   };
   document.querySelectorAll('.type').forEach(x => x.onclick = () => pickType(x.dataset.t).catch(e => msg('km', e.message)));
-  $('#kl').onchange = e => { locId = e.target.value; store('TRU_LAST_LOC', locId); drawGps(); };
+  const locInfo = () => { const l = locs.find(x => x.id === locId); $('#kli').innerHTML = l && (l.address || l.hours) ? `${l.address ? `<div data-notr>📍 ${esc(l.address)}</div>` : ''}${l.hours ? `<div>🕑 ${esc(l.hours)}</div>` : ''}` : ''; };
+  $('#kl').onchange = e => { locId = e.target.value; store('TRU_LAST_LOC', locId); locInfo(); drawGps(); };
   $('#ks').onchange = e => shift = e.target.value;
   if (type) pickType(type).catch(() => {});
   $('#kb').onclick = () => guard($('#kb'), 'km', async () => {
@@ -513,14 +515,16 @@ async function mgrReports(render) {
 async function mgrLocations(render) {
   const list = await api('api_admin_locations', T());
   render(`<div class="row" style="align-items:center;margin-bottom:12px"><h1 style="flex:2">Locations (${list.length})</h1><button class="btn sm" id="ln" style="flex:0 0 auto">+ Add location</button></div>
-  <div class="card"><div class="list">${list.map(l => `<div class="item"><div><div class="t">${esc(l.name)} ${l.active ? '' : '<span class="badge b-muted">Hidden</span>'}</div><div class="d">${esc(l.sales_type)} · ${l.latitude != null ? `GPS ${(+l.latitude).toFixed(5)}, ${(+l.longitude).toFixed(5)} · ${l.radius_m} m` : 'No GPS check (any place)'}</div></div><button class="btn sm ghost" data-l="${l.id}">Edit</button></div>`).join('') || '<div class="muted center">No locations yet. Add the malls, branches and booths where agents check in.</div>'}</div></div>`);
+  <div class="card"><div class="list">${list.map(l => `<div class="item"><div><div class="t">${esc(l.name)} ${l.active ? '' : '<span class="badge b-muted">Hidden</span>'}</div><div class="d">${esc(l.sales_type)}${l.city ? ' · ' + esc(l.city) : ''} · ${l.latitude != null ? `GPS ${(+l.latitude).toFixed(5)}, ${(+l.longitude).toFixed(5)} · ${l.radius_m} m` : 'No GPS check (any place)'}</div>${l.address ? `<div class="d" data-notr>${esc(l.address)}</div>` : ''}</div><button class="btn sm ghost" data-l="${l.id}">Edit</button></div>`).join('') || '<div class="muted center">No locations yet. Add the malls, branches and booths where agents check in.</div>'}</div></div>`);
   $('#ln').onclick = () => editLocation({});
   document.querySelectorAll('[data-l]').forEach(b => b.onclick = () => editLocation(list.find(x => x.id === b.dataset.l)));
 }
 function editLocation(l) {
   modal(`<h2>${l.id ? 'Edit location' : 'New location'}</h2><div id="lm2" class="msg"></div>
   <label>Name</label><input id="lname" value="${esc(l.name || '')}" placeholder="e.g. City Stars Mall">
-  <label>Sales type</label><select id="ltype">${['Merchant', 'Booth', 'Direct Sales'].map(t => `<option ${t === l.sales_type ? 'selected' : ''}>${t}</option>`).join('')}</select>
+  <div class="row"><div><label>City</label><input id="lcity" value="${esc(l.city || '')}" placeholder="e.g. Cairo"></div><div><label>Working hours</label><input id="lhours" value="${esc(l.hours || '')}"></div></div>
+  <label>Address</label><input id="laddr" value="${esc(l.address || '')}">
+  <label>Sales type</label><select id="ltype">${['Merchant', 'Booth'].map(t => `<option ${t === l.sales_type ? 'selected' : ''}>${t}</option>`).join('')}</select>
   <div class="row"><div><label>Latitude</label><input id="llat" inputmode="decimal" value="${l.latitude ?? ''}"></div><div><label>Longitude</label><input id="llng" inputmode="decimal" value="${l.longitude ?? ''}"></div></div>
   <button class="btn ghost" id="lhere">📍 Use my current location</button>
   <div class="sub" style="margin:8px 0 0">Tip: in Google Maps, long-press the place and copy the numbers. Leave both empty for no GPS check.</div>
@@ -532,7 +536,7 @@ function editLocation(l) {
   $('#llat').addEventListener('input', e => { const m = e.target.value.match(/^\s*(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)\s*$/); if (m) { $('#llat').value = m[1]; $('#llng').value = m[2]; } });
   $('#lsave').onclick = () => guard($('#lsave'), 'lm2', async () => {
     const lat = $('#llat').value.trim(), lng = $('#llng').value.trim();
-    await api('api_admin_save_location', T({ p_id: l.id || null, p_name: $('#lname').value, p_sales_type: $('#ltype').value, p_lat: lat === '' ? null : Number(lat), p_lng: lng === '' ? null : Number(lng), p_radius: Number($('#lrad').value) || 200, p_active: $('#lact').checked }));
+    await api('api_admin_save_location', T({ p_id: l.id || null, p_name: $('#lname').value, p_sales_type: $('#ltype').value, p_lat: lat === '' ? null : Number(lat), p_lng: lng === '' ? null : Number(lng), p_radius: Number($('#lrad').value) || 200, p_active: $('#lact').checked, p_city: $('#lcity').value, p_address: $('#laddr').value, p_hours: $('#lhours').value }));
     closeModal(); toast('Saved ✓'); goMgr('locations');
   });
 }
