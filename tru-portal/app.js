@@ -3,7 +3,7 @@
 const API_URL = 'https://hsxjcmoocmbubjazoosz.supabase.co/rest/v1/rpc/';
 const API_KEY = 'sb_publishable_DPEti2Oza3YzbniP12G4nw_pKQURwC3';
 const TZ = 'Africa/Cairo';
-const APP_VERSION = '20261217215336';
+const APP_VERSION = '20261217215755';
 const LOCALE = typeof AR !== 'undefined' && AR ? 'ar-EG-u-nu-latn' : 'en-GB';
 if (typeof langBtn === 'undefined') window.langBtn = () => '';
 const APP = document.body.dataset.app || 'main';
@@ -297,7 +297,7 @@ async function viewCheckIn() {
   <h1>Welcome, ${esc(S.me.full_name.split(' ')[0])}</h1><div class="sub">Complete your check-in to start your day</div>
   <div class="card"><div id="km" class="msg"></div>
   <label>Sales type</label><div class="types">${['Merchant', 'Booth', 'Direct Sales'].map(t => `<div class="type" data-t="${t}">${t}</div>`).join('')}</div>
-  <div id="klw"><label>Location</label><select id="kl"><option value="">Select sales type first</option></select><div id="kli" class="sub" style="margin:6px 0 0;line-height:1.7"></div></div>
+  <div id="klw"><label>Location</label><select id="kl"><option value="">Select sales type first</option></select><div id="kli" class="hide"></div></div>
 
   <label>Shift</label><select id="ks"><option value="">Select shift</option>${shifts.map(s => `<option value="${esc(s.name)}">${esc(s.name)} (${esc(s.start)})</option>`).join('')}</select>
   <div class="gps" id="gps"></div>
