@@ -106,3 +106,11 @@ th{color:var(--muted);font-weight:600;font-size:12px}
 .sbx b{display:block;font-size:30px;line-height:1.1}.sbx small{display:block;margin-top:4px;font-size:13px;font-weight:600}
 .sbx-approved{background:rgba(34,197,94,.14);color:var(--ok)}.sbx-pending{background:rgba(251,191,36,.14);color:var(--warn)}
 .sbx-rejected{background:rgba(248,113,113,.14);color:var(--bad)}.sbx-refused{background:rgba(244,114,182,.14);color:#f472b6}
+/* simple reports + review cards */
+.repk{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin:6px 0 12px}
+.repk button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 8px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid var(--line);color:var(--muted);font-weight:600;font-size:13px;cursor:pointer}
+.repk button span{font-size:22px}.repk button.on{background:var(--yellow);color:var(--navy);border-color:var(--yellow)}
+.rv .rvn{width:auto;margin:0;font-size:17px;font-weight:700;text-align:start}
+.rvb{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:12px}
+.rvb>div{background:rgba(255,255,255,.05);border-radius:12px;padding:10px 12px}.rvb small{display:block;color:var(--muted);font-size:12px}.rvb b{font-size:15px}
+.rvr{margin-top:10px;padding:10px 12px;border-radius:12px;background:rgba(255,210,28,.08);font-style:italic}
