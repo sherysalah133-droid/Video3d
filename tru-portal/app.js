@@ -432,7 +432,8 @@ async function viewHistory(month, tab) {
 // Customer totals by status as 4 big numbers
 function statusBoxes(c, title) {
   const total = (c.approved || 0) + (c.pending || 0) + (c.rejected || 0) + (c.refused || 0);
-  const box = (k, l) => `<div class="sbx sbx-${k}"><b>${c[k] || 0}</b><small>${l}</small></div>`;
+  const box = (k, l) => { const v = c[k] || 0, pc = total ? Math.round(v / total * 100) : 0;
+    return `<div class="sbx sbx-${k}"><div class="ring" style="--p:${pc}"><b>${v}</b></div><small>${l}</small><span class="pc">${pc}%</span></div>`; };
   return `<div class="card"><div class="row" style="align-items:center"><h2 style="flex:2;margin:0">${title}</h2><b style="flex:0 0 auto;font-size:15px">Total ${total}</b></div>
     <div class="sgrid">${box('approved', 'Approved')}${box('rejected', 'Rejected')}${box('refused', 'Refused')}${box('pending', 'Pending')}</div></div>`;
 }
@@ -526,12 +527,14 @@ async function mgrApprovals(render) {
   ${adm ? `<div class="card"><h2>New accounts (${p.accounts.length})</h2><div class="list">${p.accounts.map(a => `<div class="item"><div><div class="t">${esc(a.full_name)}</div><div class="d">${esc(a.email)} · ${esc(a.phone || '')} · ID ${esc(a.employee_code || '—')} · Team ${esc(a.team || '—')}</div></div>${yn('acc', a.id)}</div>`).join('') || '<div class="muted center">Nothing waiting.</div>'}</div></div>
   <div class="card"><h2>New devices (${p.devices.length})</h2><div class="list">${p.devices.map(d => `<div class="item"><div><div class="t">${esc(d.full_name)}</div><div class="d">${esc(d.label || 'Unknown device')} · ${dt(d.created_at)} ${tm(d.created_at)}${d.other_devices ? ` · <span style="color:var(--warn)">already has ${d.other_devices} approved device(s)</span>` : ''}</div></div>${yn('dev', d.id)}</div>`).join('') || '<div class="muted center">Nothing waiting.</div>'}</div></div>
 ${(p.passwords || []).length ? `  <div class="card"><h2>Password changes (${(p.passwords || []).length})</h2><div class="list">${(p.passwords || []).map(r => `<div class="item"><div><div class="t">${esc(r.full_name)}</div><div class="d">${esc(r.email)} · Team ${esc(r.team || '—')} · ${dt(r.created_at)} ${tm(r.created_at)}</div></div>${yn('pw', r.id)}</div>`).join('') || '<div class="muted center">Nothing waiting.</div>'}</div></div>` : ''}</div></div>` : ''}
-  <div class="card"><h2>Leave requests (${p.leaves.length})</h2>${p.leaves.length ? '' : '<div class="muted center">Nothing waiting. 🎉</div>'}</div>
+  <div class="card"><h2>Leave requests (${p.leaves.length})</h2>${p.leaves.length ? '' : '<div class="muted center">Nothing waiting.</div>'}</div>
   ${p.leaves.map(l => { const perm = l.leave_type === 'Permission', ann = l.leave_type === 'Annual';
-    return `<div class="card rv"><div class="row" style="align-items:center"><div style="flex:3"><button class="link rvn" data-ag="${l.employee_id}" data-notr>${esc(l.full_name)}</button><div class="sub" style="margin:2px 0 0">Team ${esc(l.team || '—')}${l.phone ? ' · ' + esc(l.phone) : ''}</div></div><span class="badge b-pending" style="flex:0 0 auto;min-width:0;width:auto">${esc(l.leave_type)}</span></div>
-    <div class="rvb"><div><small>When</small><b>${dt(l.start_date)}${l.end_date !== l.start_date ? ' → ' + dt(l.end_date) : ''}</b></div><div><small>${perm ? 'Hours' : 'Days'}</small><b>${perm ? `${hm(l.from_time)}–${hm(l.to_time)}` : l.days}</b></div>${ann ? `<div><small>Balance after approval</small><b>${l.annual_balance} → ${l.annual_balance - l.days}</b></div>` : ''}</div>
-    ${l.reason ? `<div class="rvr">“${esc(l.reason)}”</div>` : ''}${l.has_report ? `<button class="btn ghost sm" style="margin-top:10px" data-rep="${l.id}">📄 View medical report</button>` : ''}
-    <div class="row" style="margin-top:12px;gap:10px"><button class="btn green" data-a="lv" data-id="${l.id}" data-y="1" style="margin:0">✓ Approve</button><button class="btn ghost" data-a="lv" data-id="${l.id}" data-y="0" style="margin:0;color:var(--bad);border-color:var(--bad)">✕ Reject</button></div></div>`; }).join('')}
+    const ini = l.full_name.split(' ').filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase(), left = ann ? l.annual_balance - l.days : 0;
+    return `<div class="card rv rv-${esc(l.leave_type.toLowerCase())}"><div class="rvh"><div class="av" data-notr>${esc(ini)}</div><div style="flex:1;min-width:0"><button class="link rvn" data-ag="${l.employee_id}" data-notr>${esc(l.full_name)}</button><div class="sub" style="margin:2px 0 0">Team ${esc(l.team || '—')}${l.phone ? ' · ' + esc(l.phone) : ''}</div></div><span class="rvt">${esc(l.leave_type)}</span></div>
+    <div class="rvb"><div><small>When</small><b>${dt(l.start_date)}${l.end_date !== l.start_date ? ' → ' + dt(l.end_date) : ''}</b></div><div><small>${perm ? 'Hours' : 'Days'}</small><b>${perm ? `${hm(l.from_time)}–${hm(l.to_time)}` : l.days}</b></div></div>
+    ${ann ? `<div class="bal"><div class="row" style="justify-content:space-between;align-items:baseline;margin:0"><small>Balance after approval</small><b>${l.annual_balance} → <span class="${left < 0 ? 'neg' : ''}">${left}</span> days</b></div><div class="balbar"><i style="width:${Math.max(0, Math.min(100, left / Math.max(1, l.annual_balance) * 100))}%"></i><i class="use" style="width:${Math.min(100, l.days / Math.max(1, l.annual_balance) * 100)}%"></i></div></div>` : ''}
+    ${l.reason ? `<div class="rvr">“${esc(l.reason)}”</div>` : ''}${l.has_report ? `<button class="link" style="width:auto;margin-top:10px" data-rep="${l.id}">View medical report</button>` : ''}
+    <div class="rva"><button class="btn ghost" data-a="lv" data-id="${l.id}" data-y="0">Reject</button><button class="btn" data-a="lv" data-id="${l.id}" data-y="1">Approve</button></div></div>`; }).join('')}
   <div class="card"><h2>Decided in the last 30 days (${(p.decided || []).length})</h2><div class="list">${(p.decided || []).map(l => `<div class="item"><div><div class="t">${esc(l.full_name)} · ${esc(l.leave_type)}</div><div class="d">Team ${esc(l.team || '—')} · ${dt(l.start_date)}${l.end_date !== l.start_date ? ' → ' + dt(l.end_date) : ''} ${l.leave_type === 'Permission' ? `· ${hm(l.from_time)}–${hm(l.to_time)}` : `· ${l.days} days`}${l.reason ? ' · “' + esc(l.reason) + '”' : ''}</div><div class="d">by ${esc(l.reviewed_by || '—')} · ${dt(l.reviewed_at)} ${tm(l.reviewed_at)}${l.review_note ? ' · “' + esc(l.review_note) + '”' : ''}</div></div>${badge(l.status)}</div>`).join('') || '<div class="muted center">No decisions yet.</div>'}</div></div>`);
   document.querySelectorAll('[data-ag]').forEach(b => b.onclick = () => PANEL ? go('a_agent', b.dataset.ag) : go('mgr', 'agent:' + b.dataset.ag));
   document.querySelectorAll('[data-a]').forEach(b => b.onclick = () => busy(b, async () => {
@@ -589,7 +592,7 @@ function editEmployee(e) {
   });
 }
 // Reports: pick a report and a period, it shows straight away
-const REP_KINDS = () => [['performance', 'Performance', '🏆'], ['sales', 'Customers', '👥'], ['attendance', 'Attendance', '🕘'], ['late', 'Late arrivals', '⏰'], ['leaves', 'Leaves', '🌴']].filter(k => k[0] !== 'sales' || isAdmin());
+const REP_KINDS = () => [['performance', 'Performance'], ['sales', 'Customers'], ['attendance', 'Attendance'], ['late', 'Late arrivals'], ['leaves', 'Leaves']].filter(k => k[0] !== 'sales' || isAdmin());
 const REP_COLS = { date: 'Date', time: 'Time', agent: 'Agent', team: 'Team', sales_type: 'Sales type', location: 'Location', shift: 'Shift', shift_start: 'Shift start',
   check_in: 'Check in', check_out: 'Check out', late_minutes: 'Late (min)', applications: 'Customers', days_worked: 'Days worked', late_days: 'Late days',
   target: 'Target', achieved: 'Achieved', achieved_pct: 'Achieved %', pending: 'Pending', rejected_refused: 'Rejected / Refused', customer: 'Customer',
@@ -608,8 +611,8 @@ async function mgrReports(render) {
   if (st.period !== 'custom') [st.from, st.to] = repPeriod(st.period);
   const periods = [['today', 'Today'], ['yesterday', 'Yesterday'], ['week', 'Last 7 days'], ['month', 'This month'], ['lastmonth', 'Last month'], ['custom', 'Choose dates']];
   render(`<h1>Reports</h1>
-  <div class="repk">${REP_KINDS().map(([k, l, i]) => `<button data-rk="${k}" class="${k === st.kind ? 'on' : ''}"><span>${i}</span>${l}</button>`).join('')}</div>
-  <div class="tabs">${periods.map(([k, l]) => `<button data-rp="${k}" class="${k === st.period ? 'on' : ''}">${l}</button>`).join('')}</div>
+  <div class="repk">${REP_KINDS().map(([k, l]) => `<button data-rk="${k}" class="${k === st.kind ? 'on' : ''}">${l}</button>`).join('')}</div>
+  <div class="perk">${periods.map(([k, l]) => `<button data-rp="${k}" class="${k === st.period ? 'on' : ''}">${l}</button>`).join('')}</div>
   <div class="row ${st.period === 'custom' ? '' : 'hide'}" id="rcus"><div><label>From</label><input id="rf" type="date" value="${st.from}"></div><div><label>To</label><input id="rt2" type="date" value="${st.to}"></div></div>
   <div id="rm" class="msg"></div><div id="rout"><div class="loading"><span class="spin"></span></div></div>`);
   document.querySelectorAll('[data-rk]').forEach(b => b.onclick = () => { st.kind = b.dataset.rk; mgrReports(render); });
@@ -629,7 +632,7 @@ async function mgrReports(render) {
   const tot = nums.length ? `<div class="grid" style="margin-bottom:12px">${nums.slice(0, 4).map(c => `<div class="stat"><small>${REP_COLS[c] || c}</small><b>${rows.reduce((a, r) => a + Number(r[c] || 0), 0)}</b></div>`).join('')}</div>` : '';
   const stat = st.kind === 'sales' ? statusBoxes({ approved: rows.filter(r => r.status === 'approved').length, pending: rows.filter(r => r.status === 'pending').length, rejected: rows.filter(r => r.status === 'rejected').length, refused: rows.filter(r => r.status === 'refused').length }, 'Customers') : '';
   $('#rout').innerHTML = `${tot}${stat}<div class="card"><div class="row" style="align-items:center;margin-bottom:10px"><div style="flex:2"><h2 style="margin:0">${title}</h2><div class="sub" style="margin:2px 0 0">${range} · ${rows.length} rows</div></div>
-    <button class="btn sm" id="rd" style="flex:0 0 auto">⬇ Download Excel</button></div>
+    <button class="btn sm ghost" id="rd" style="flex:0 0 auto">Download Excel</button></div>
     <input id="rq" placeholder="Search in this report" style="margin-bottom:10px">
     <div class="tbl"><table><thead><tr>${cols.map(c => `<th>${REP_COLS[c] || esc(c.replace(/_/g, ' '))}</th>`).join('')}</tr></thead><tbody id="rtb">${rows.slice(0, 500).map(r => `<tr data-s="${esc(Object.values(r).join(' ').toLowerCase())}">${cols.map(c => `<td>${cell(c, r[c])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
     ${rows.length > 500 ? '<div class="sub">Showing first 500 rows. Download Excel for all.</div>' : ''}</div>`;
