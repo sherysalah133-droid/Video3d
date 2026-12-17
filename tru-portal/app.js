@@ -3,7 +3,7 @@
 const API_URL = 'https://hsxjcmoocmbubjazoosz.supabase.co/rest/v1/rpc/';
 const API_KEY = 'sb_publishable_DPEti2Oza3YzbniP12G4nw_pKQURwC3';
 const TZ = 'Africa/Cairo';
-const APP_VERSION = '20261217225046';
+const APP_VERSION = '20261217225400';
 const LOCALE = typeof AR !== 'undefined' && AR ? 'ar-EG-u-nu-latn' : 'en-GB';
 if (typeof langBtn === 'undefined') window.langBtn = () => '';
 const APP = document.body.dataset.app || 'main';
@@ -198,7 +198,7 @@ function navItems() {
   const r = S.me.role, items = [];
   if (VIEW_APP) return [['a_home', 'Home', 'home'], ...(r === 'leader' ? [['today', 'My shift', 'hist']] : []), ['a_appr', 'Leaves', 'check'], ['a_team', 'Team', 'team'], ['a_reports', 'Reports', 'list'], ['profile', 'Account', 'user']];
   if (ADMIN_APP) return [['a_home', 'Home', 'home'], ['a_appr', 'Approvals', 'check'], ['a_team', 'Team', 'team'], ['a_data', 'Customers', 'list'], ['a_more', 'More', 'menu']];
-  if (r !== 'admin') items.push(['today', 'Today', 'home'], ['leaves', 'Leaves', 'leave'], ['history', 'History', 'hist']);
+  if (r !== 'admin') items.push(['today', 'Today', 'home'], ['leaves', 'Leaves', 'leave'], ['history', 'My report', 'hist']);
   if (r === 'admin') items.push(['mgr', 'Manager', 'team']);
   items.push(['profile', 'Profile', 'user']);
   return items;
@@ -397,16 +397,33 @@ async function readFile(f) {
 }
 
 /* ============ AGENT: HISTORY ============ */
-async function viewHistory(month) {
-  month = month || todayStr().slice(0, 7);
+async function viewHistory(month, tab) {
+  month = month || todayStr().slice(0, 7); tab = tab || S.cache.histTab || 'cus'; S.cache.histTab = tab;
   const h = await api('api_my_history', T({ p_month: month + '-01' }));
-  const late = h.attendance.filter(a => a.late_minutes > 0), sales = h.attendance.reduce((s, a) => s + a.sales, 0);
+  const late = h.attendance.filter(a => a.late_minutes > 0), cus = h.customers || [], cnt = st => cus.filter(c => c.status === st).length;
+  const ach = cnt('approved'), tgt = h.target || 0, pct = tgt ? Math.round(ach / tgt * 100) : 0;
   const months = []; const now = new Date(todayStr() + 'T12:00:00'); for (let i = 0; i < 6; i++) { const m = new Date(now.getFullYear(), now.getMonth() - i, 1); months.push(m.toLocaleDateString('en-CA').slice(0, 7)); }
-  $('#app').innerHTML = `<div class="wrap">${header()}<h1>My attendance</h1>
+  $('#app').innerHTML = `<div class="wrap">${header()}<h1>My report</h1>
   <select id="hm" style="margin:8px 0 14px">${months.map(m => `<option value="${m}" ${m === month ? 'selected' : ''}>${new Date(m + '-01T12:00:00').toLocaleDateString(LOCALE, { month: 'long', year: 'numeric' })}</option>`).join('')}</select>
-  <div class="grid"><div class="stat y"><small>Days worked</small><b>${h.attendance.length}</b></div><div class="stat"><small>Late days</small><b>${late.length}</b></div><div class="stat"><small>Late minutes</small><b>${late.reduce((s, a) => s + a.late_minutes, 0)}</b></div><div class="stat"><small>Customers</small><b>${sales}</b></div></div>
-  <div class="card"><div class="list">${h.attendance.length ? h.attendance.map(a => `<div class="item"><div><div class="t">${dayName(a.work_date)} ${dt(a.work_date)} · ${esc(a.shift)}</div><div class="d">${esc(a.location_name || a.sales_type)} · In ${tm(a.check_in_at)} · Out ${tm(a.check_out_at)} · ${a.sales} customers</div></div>${a.late_minutes ? `<span class="badge b-late">Late ${a.late_minutes}m</span>` : '<span class="badge b-ok">On time</span>'}</div>`).join('') : '<div class="muted center">No attendance this month.</div>'}</div></div></div>`;
+  <div class="grid">
+    <div class="stat y" style="grid-column:1/-1"><small>Monthly target · achieved (approved)</small><b>${ach} <span class="muted" style="font-size:14px">/ ${tgt}</span></b><div class="bar"><i style="width:${Math.min(100, pct)}%"></i></div><div class="muted" style="font-size:12px;margin-top:6px">${pct}% achieved · ${Math.max(0, tgt - ach)} left</div></div>
+    <div class="stat"><small>Customers</small><b>${cus.length}</b><div class="muted" style="font-size:12px;margin-top:6px">${cnt('pending')} pending · ${cnt('rejected')} rejected · ${cnt('refused')} refused</div></div>
+    <div class="stat"><small>Days worked · late</small><b>${h.attendance.length} <span class="muted" style="font-size:14px">· ${late.length} late</span></b><div class="muted" style="font-size:12px;margin-top:6px">${late.reduce((s, a) => s + a.late_minutes, 0)} late minutes</div></div>
+  </div>
+  <div class="tabs"><button data-ht="cus" class="${tab === 'cus' ? 'on' : ''}">Customers</button><button data-ht="att" class="${tab === 'att' ? 'on' : ''}">Attendance</button></div>
+  <div class="card ${tab === 'cus' ? '' : 'hide'}"><div class="list">${cus.length ? cus.map(c => `<div class="item"><div><div class="t" data-notr>${esc(c.customer_name)}</div><div class="d">${esc(c.phone || '')} · ${dt(c.sale_date)} ${tm(c.created_at)}${c.notes ? ' · “' + esc(c.notes) + '”' : ''}</div></div>${badge(c.status)}</div>`).join('') : '<div class="muted center">No customers this month.</div>'}</div></div>
+  <div class="card ${tab === 'att' ? '' : 'hide'}"><div class="list">${h.attendance.length ? h.attendance.map(a => `<div class="item"><div><div class="t">${dayName(a.work_date)} ${dt(a.work_date)} · ${esc(a.shift)}</div><div class="d">${esc(a.location_name || a.sales_type)} · In ${tm(a.check_in_at)} · Out ${tm(a.check_out_at)} · ${a.sales} customers</div></div>${a.late_minutes ? `<span class="badge b-late">Late ${a.late_minutes}m</span>` : '<span class="badge b-ok">On time</span>'}</div>`).join('') : '<div class="muted center">No attendance this month.</div>'}</div></div>
+  <button class="btn ghost" id="hdl">Download Excel (CSV)</button></div>`;
   $('#hm').onchange = e => go('history', e.target.value);
+  document.querySelectorAll('[data-ht]').forEach(b => b.onclick = () => viewHistory(month, b.dataset.ht).catch(err => toast(err.message, 1)));
+  $('#hdl').onclick = () => {
+    const q = v => { v = v == null ? '' : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+    const rows = tab === 'cus'
+      ? [['Date', 'Time', 'Customer', 'Mobile', 'Status', 'Notes'], ...cus.map(c => [c.sale_date, tm(c.created_at), c.customer_name, c.phone, c.status, c.notes])]
+      : [['Date', 'Shift', 'Location', 'Check in', 'Check out', 'Late minutes', 'Customers'], ...h.attendance.map(a => [a.work_date, a.shift, a.location_name || a.sales_type, tm(a.check_in_at), tm(a.check_out_at), a.late_minutes, a.sales])];
+    const csv = '\ufeff' + rows.map(r => r.map(q).join(',')).join('\r\n');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = `TRU-my-${tab === 'cus' ? 'customers' : 'attendance'}-${month}.csv`; document.body.appendChild(a); a.click(); a.remove();
+  };
 }
 
 /* ============ PROFILE ============ */
