@@ -111,7 +111,8 @@ const AR_DICT = {
   'Permissions allowed per month': 'عدد الأذونات المسموحة في الشهر', 'Max hours per permission': 'أقصى ساعات للإذن', 'Annual leave days for new agents': 'أيام الإجازة السنوية للمندوبين الجدد',
   'Stay signed in (days)': 'البقاء مسجلاً (أيام)', 'Shifts': 'الورديات', 'Save Settings': 'حفظ الإعدادات', 'Settings saved.': 'تم حفظ الإعدادات.',
   'Add at least one shift.': 'أضف وردية واحدة على الأقل.', 'Please fill all numbers.': 'برجاء ملء كل الأرقام.', 'e.g. City Stars Mall': 'مثلاً: سيتي ستارز مول', 'e.g. Cairo, Giza, Alex': 'مثلاً: القاهرة، الجيزة، إسكندرية',
-  'Leave bal.': 'رصيد الإجازة', 'My account': 'حسابي', 'Change password, sign out': 'تغيير كلمة المرور، تسجيل الخروج', 'open it': 'افتحه',
+  'Leave bal.': 'رصيد الإجازة', 'Area you are working in today': 'المنطقة اللي شغال فيها النهارده', 'e.g. Nasr City': 'مثلاً: مدينة نصر',
+  'Please enter the area you are working in today.': 'اكتب المنطقة اللي شغال فيها النهارده.', 'My account': 'حسابي', 'Change password, sign out': 'تغيير كلمة المرور، تسجيل الخروج', 'open it': 'افتحه',
   'Agents must be at their location to check out': 'المندوبين لازم يكونوا في موقعهم لتسجيل الانصراف', 'Medical report': 'التقرير الطبي',
   // report column headers
   'date': 'التاريخ', 'agent': 'المندوب', 'team': 'الفريق', 'shift': 'الوردية', 'shift start': 'بداية الوردية', 'check in': 'الحضور', 'check out': 'الانصراف',

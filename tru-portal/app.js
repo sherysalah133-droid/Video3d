@@ -285,7 +285,8 @@ async function viewCheckIn() {
   <h1>Welcome, ${esc(S.me.full_name.split(' ')[0])}</h1><div class="sub">Complete your check-in to start your day</div>
   <div class="card"><div id="km" class="msg"></div>
   <label>Sales type</label><div class="types">${['Merchant', 'Booth', 'Direct Sales'].map(t => `<div class="type" data-t="${t}">${t}</div>`).join('')}</div>
-  <label>Location</label><select id="kl"><option value="">Select sales type first</option></select>
+  <div id="klw"><label>Location</label><select id="kl"><option value="">Select sales type first</option></select></div>
+  <div id="kaw" class="hide"><label>Area you are working in today</label><input id="ka" maxlength="80" placeholder="e.g. Nasr City" value="${esc(store('TRU_LAST_AREA') || '')}"></div>
   <label>Shift</label><select id="ks"><option value="">Select shift</option>${shifts.map(s => `<option value="${esc(s.name)}">${esc(s.name)} (${esc(s.start)})</option>`).join('')}</select>
   <div class="gps" id="gps"></div>
   <button class="btn" id="kb">Check In</button></div></div>`;
@@ -304,6 +305,8 @@ async function viewCheckIn() {
   const pickType = async t => {
     type = t; store('TRU_LAST_TYPE', t);
     document.querySelectorAll('.type').forEach(x => x.classList.toggle('on', x.dataset.t === t));
+    const field = t === 'Direct Sales'; $('#klw').classList.toggle('hide', field); $('#kaw').classList.toggle('hide', !field);
+    if (field) { locs = []; locId = ''; drawGps(); return; }
     $('#kl').innerHTML = '<option value="">Loading…</option>';
     locs = await api('api_locations', T({ p_sales_type: t }));
     $('#kl').innerHTML = `<option value="">${locs.length ? 'Select location' : 'No locations for this type yet'}</option>` + locs.map(l => `<option value="${l.id}">${esc(l.name)}</option>`).join('');
@@ -316,11 +319,13 @@ async function viewCheckIn() {
   if (type) pickType(type).catch(() => {});
   $('#kb').onclick = () => guard($('#kb'), 'km', async () => {
     if (!type) throw new Error('Please select your sales type.');
-    if (!locId) throw new Error('Please select your location.');
+    const area = ($('#ka').value || '').trim();
+    if (type === 'Direct Sales') { if (!area) throw new Error('Please enter the area you are working in today.'); store('TRU_LAST_AREA', area); }
+    else if (!locId) throw new Error('Please select your location.');
     if (!shift) throw new Error('Please select your shift.');
     const g = S.gps && S.gps.lat ? S.gps : await getOnce();
     if (!g || !g.lat) throw new Error((S.gps && S.gps.error) || 'Waiting for your location. Make sure GPS is on and location is allowed.');
-    const r = await api('api_check_in', T({ p_sales_type: type, p_location_id: locId, p_shift: shift, p_lat: g.lat, p_lng: g.lng, p_accuracy: g.acc }));
+    const r = await api('api_check_in', T({ p_sales_type: type, p_location_id: type === 'Direct Sales' ? null : locId, p_shift: shift, p_lat: g.lat, p_lng: g.lng, p_accuracy: g.acc, p_area: type === 'Direct Sales' ? area : null }));
     stopGps(); toast(r.attendance && r.attendance.late_minutes ? `Checked in · late ${r.attendance.late_minutes} min` : 'Checked in ✓', r.attendance && r.attendance.late_minutes);
     go('today');
   });
