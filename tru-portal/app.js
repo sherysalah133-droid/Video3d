@@ -3,7 +3,7 @@
 const API_URL = 'https://hsxjcmoocmbubjazoosz.supabase.co/rest/v1/rpc/';
 const API_KEY = 'sb_publishable_DPEti2Oza3YzbniP12G4nw_pKQURwC3';
 const TZ = 'Africa/Cairo';
-const APP_VERSION = '20261217221335';
+const APP_VERSION = '20261217221710';
 const LOCALE = typeof AR !== 'undefined' && AR ? 'ar-EG-u-nu-latn' : 'en-GB';
 if (typeof langBtn === 'undefined') window.langBtn = () => '';
 const APP = document.body.dataset.app || 'main';
@@ -77,7 +77,10 @@ async function busy(btn, fn) {
 function guard(btn, msgId, fn) { return busy(btn, async () => { msg(msgId, ''); try { await fn(); } catch (e) { if (e.message !== '__handled__') msg(msgId, e.message); } }); }
 const CUST_ST = ['pending', 'approved', 'rejected', 'refused'];
 const stPick = (name, cur) => `<div class="stl">${CUST_ST.map(x => `<label class="st st-${x}"><input type="radio" name="${name}" value="${x}" ${x === cur ? 'checked' : ''}><span>${x[0].toUpperCase() + x.slice(1)}</span></label>`).join('')}</div>`;
-const stVal = name => { const r = document.querySelector(`input[name="${name}"]:checked`); if (!r) throw new Error('Please choose the customer status.'); return r.value; };
+const stVal = (name, noteId) => { const r = document.querySelector(`input[name="${name}"]:checked`); if (!r) throw new Error('Please choose the customer status.');
+  if (r.value === 'refused' && $('#' + noteId).value.trim().length < 3) { $('#' + noteId).focus(); throw new Error('Please write why the customer refused in Notes.'); } return r.value; };
+// Notes label turns required when Refused is ticked
+const stWatch = (name, labelId) => { const f = () => { const r = document.querySelector(`input[name="${name}"]:checked`), l = $('#' + labelId); if (l) l.textContent = r && r.value === 'refused' ? 'Refusal reason *' : 'Notes (optional)'; }; document.querySelectorAll(`input[name="${name}"]`).forEach(i => i.onchange = f); f(); };
 function badge(status) { return `<span class="badge b-${esc(status)}">${esc(status[0].toUpperCase() + status.slice(1))}</span>`; }
 function closeModal() { const m = $('.modalBg'); if (m) m.remove(); }
 function modal(html) { closeModal(); const bg = document.createElement('div'); bg.className = 'modalBg'; bg.innerHTML = `<div class="modal">${html}</div>`; bg.addEventListener('click', e => { if (e.target === bg) closeModal(); }); document.body.appendChild(bg); return bg; }
@@ -272,7 +275,7 @@ async function viewToday() {
     <label>Customer name *</label><input id="cn" autocomplete="off">
     <label>Mobile number *</label><input id="cp" type="tel" inputmode="tel" autocomplete="off">
     <label>Status *</label>${stPick('cs', '')}
-    <label>Notes (optional)</label><textarea id="cx" rows="2"></textarea>
+    <label id="cxl">Notes (optional)</label><textarea id="cx" rows="2"></textarea>
     <button class="btn" id="cb">Save Customer</button></div>`}
   <div class="card"><h2>Today's customers (${d.today_sales})</h2><div class="list">${d.recent_customers.length ? d.recent_customers.map(c => `<div class="item"><div><div class="t">${esc(c.customer_name)}</div><div class="d">${esc(c.phone || '')} · ${tm(c.created_at)}${c.notes ? ' · “' + esc(c.notes) + '”' : ''}</div></div><div class="row" style="flex:0 0 auto;min-width:0;gap:6px;align-items:center">${badge(c.status)}<button class="btn sm ghost" style="width:auto;flex:0 0 auto" data-cst="${c.id}">Change</button></div></div>`).join('') : '<div class="muted center">No customers yet today.</div>'}</div></div>
   ${a.check_out_at ? '' : `<div class="card"><h2>End of shift</h2><div id="om" class="msg"></div><div class="sub" style="margin:0">You must be at your location to check out.</div><button class="btn ghost" id="ob">Check Out</button></div>`}
@@ -280,13 +283,15 @@ async function viewToday() {
   document.querySelectorAll('[data-cst]').forEach(b => b.onclick = () => {
     const c = d.recent_customers.find(x => x.id === b.dataset.cst);
     modal(`<h2>Customer status</h2><div class="sub"><span data-notr>${esc(c.customer_name)}</span> · ${esc(c.phone || '')}</div><div id="sm2" class="msg"></div>
-    <label>Status</label>${stPick('ss2', c.status)}<label>Notes (optional)</label><textarea id="sx2" rows="2">${esc(c.notes || '')}</textarea>
+    <label>Status</label>${stPick('ss2', c.status)}<label id="sx2l">Notes (optional)</label><textarea id="sx2" rows="2">${esc(c.notes || '')}</textarea>
     <button class="btn" id="ssv">Save</button><button class="btn ghost" onclick="closeModal()">Cancel</button>`);
-    $('#ssv').onclick = () => guard($('#ssv'), 'sm2', async () => { await api('api_set_customer_status', T({ p_id: c.id, p_status: stVal('ss2'), p_notes: $('#sx2').value })); closeModal(); toast('Saved ✓'); go('today'); });
+    stWatch('ss2', 'sx2l');
+    $('#ssv').onclick = () => guard($('#ssv'), 'sm2', async () => { await api('api_set_customer_status', T({ p_id: c.id, p_status: stVal('ss2', 'sx2'), p_notes: $('#sx2').value })); closeModal(); toast('Saved ✓'); go('today'); });
   });
   if (!a.check_out_at) {
+    stWatch('cs', 'cxl');
     $('#cb').onclick = () => guard($('#cb'), 'cm', async () => {
-      await api('api_add_customer', T({ p_name: $('#cn').value, p_phone: $('#cp').value, p_status: stVal('cs'), p_notes: $('#cx').value }));
+      await api('api_add_customer', T({ p_name: $('#cn').value, p_phone: $('#cp').value, p_status: stVal('cs', 'cx'), p_notes: $('#cx').value }));
       toast('Customer saved ✓'); go('today');
     });
     $('#ob').onclick = () => guard($('#ob'), 'om', async () => {
@@ -694,10 +699,11 @@ function editCustomer(c, done) {
   <label>Customer name</label><input id="xn" value="${esc(c.customer_name)}">
   <label>Mobile</label><input id="xp" value="${esc(c.phone || '')}">
   <label>Status</label>${stPick('xs', c.status)}
-  <label>Notes (optional)</label><input id="xx" value="${esc(c.notes || '')}">
+  <label id="xxl">Notes (optional)</label><input id="xx" value="${esc(c.notes || '')}">
   <button class="btn" id="xsave">Save</button><button class="btn red" id="xdel">Delete customer</button><button class="btn ghost" onclick="closeModal()">Cancel</button>`);
+  stWatch('xs', 'xxl');
   $('#xsave').onclick = () => guard($('#xsave'), 'xm2', async () => {
-    await api('api_admin_save_customer', T({ p_id: c.id, p_name: $('#xn').value, p_phone: $('#xp').value, p_status: stVal('xs'), p_notes: $('#xx').value}));
+    await api('api_admin_save_customer', T({ p_id: c.id, p_name: $('#xn').value, p_phone: $('#xp').value, p_status: stVal('xs', 'xx'), p_notes: $('#xx').value}));
     closeModal(); toast('Saved ✓'); done();
   });
   $('#xdel').onclick = () => guard($('#xdel'), 'xm2', async () => { if (!confirm('Delete this customer?')) return; await api('api_admin_delete_customer', T({ p_id: c.id })); closeModal(); toast('Deleted'); done(); });

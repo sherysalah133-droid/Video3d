@@ -53,7 +53,7 @@ const AR_DICT = {
   'Hi,': 'أهلاً،', 'Welcome,': 'أهلاً بك،', 'Add customer': 'إضافة عميل', 'Customer name': 'اسم العميل', 'Customer name *': 'اسم العميل *', 'National ID': 'الرقم القومي',
   'Mobile number *': 'رقم الموبايل *', 'Status *': 'الحالة *', 'Refused': 'رفض العميل', 'Customer status': 'حالة العميل', 'Name, mobile, agent, status': 'الاسم، الموبايل، المندوب، الحالة',
   'Please enter the customer mobile number.': 'اكتب رقم موبايل العميل.', 'Please choose the customer status.': 'اختار حالة العميل.',
-  'Notes (optional)': 'ملاحظات (اختياري)',
+  'Notes (optional)': 'ملاحظات (اختياري)', 'Refusal reason *': 'سبب الرفض *', 'Please write why the customer refused in Notes.': 'اكتب سبب رفض العميل في الملاحظات.',
   'Product': 'المنتج', 'Amount': 'المبلغ', 'Amount (EGP)': 'المبلغ (جنيه)', 'Notes': 'ملاحظات', 'Optional': 'اختياري', 'Save Customer': 'حفظ العميل',
   'Customer saved ✓': 'تم حفظ العميل ✓', "Today's customers": 'عملاء اليوم', 'No customers yet today.': 'لا يوجد عملاء اليوم بعد.', 'This month': 'هذا الشهر',
   'Customer': 'العميل', 'Max': 'الحد',
