@@ -3,6 +3,7 @@
 const API_URL = 'https://hsxjcmoocmbubjazoosz.supabase.co/rest/v1/rpc/';
 const API_KEY = 'sb_publishable_DPEti2Oza3YzbniP12G4nw_pKQURwC3';
 const TZ = 'Africa/Cairo';
+const APP_VERSION = '20261217214519';
 const LOCALE = typeof AR !== 'undefined' && AR ? 'ar-EG-u-nu-latn' : 'en-GB';
 if (typeof langBtn === 'undefined') window.langBtn = () => '';
 const APP = document.body.dataset.app || 'main';
@@ -315,7 +316,7 @@ async function viewCheckIn() {
     locInfo(); drawGps();
   };
   document.querySelectorAll('.type').forEach(x => x.onclick = () => pickType(x.dataset.t).catch(e => msg('km', e.message)));
-  const locInfo = () => { const l = locs.find(x => x.id === locId); $('#kli').innerHTML = l && (l.address || l.hours) ? `${l.address ? `<div data-notr>📍 ${esc(l.address)}</div>` : ''}${l.hours ? `<div>🕑 ${esc(l.hours)}</div>` : ''}` : ''; };
+  const locInfo = () => { const l = locs.find(x => x.id === locId); $('#kli').innerHTML = l && (l.address || l.hours) ? `${l.address ? `<div data-notr>📍 ${esc(l.address)}</div>` : ''}${l.hours ? `<div>🕑 ${esc(l.hours)}</div>` : ''}<a class="y" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(l.latitude != null ? l.latitude + ',' + l.longitude : l.name + ' ' + (l.address || l.city || ''))}">🗺️ Open in Google Maps</a>` : ''; };
   $('#kl').onchange = e => { locId = e.target.value; store('TRU_LAST_LOC', locId); locInfo(); drawGps(); };
   $('#ks').onchange = e => shift = e.target.value;
   if (type) pickType(type).catch(() => {});
@@ -519,12 +520,18 @@ async function mgrLocations(render) {
   $('#ln').onclick = () => editLocation({});
   document.querySelectorAll('[data-l]').forEach(b => b.onclick = () => editLocation(list.find(x => x.id === b.dataset.l)));
 }
+function parseMapLink(v) {
+  const pats = [/!3d(-?\d{1,3}\.\d+)!4d(-?\d{1,3}\.\d+)/, /@(-?\d{1,3}\.\d+),\s*(-?\d{1,3}\.\d+)/, /[?&](?:q|query|ll|center|destination)=(-?\d{1,3}\.\d+)(?:,|%2C)\s*(-?\d{1,3}\.\d+)/i, /^\s*(-?\d{1,3}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)\s*$/];
+  for (const re of pats) { const m = v.match(re); if (m) return [(+m[1]).toFixed(6), (+m[2]).toFixed(6)]; }
+  return null;
+}
 function editLocation(l) {
   modal(`<h2>${l.id ? 'Edit location' : 'New location'}</h2><div id="lm2" class="msg"></div>
   <label>Name</label><input id="lname" value="${esc(l.name || '')}" placeholder="e.g. City Stars Mall">
   <div class="row"><div><label>City</label><input id="lcity" value="${esc(l.city || '')}" placeholder="e.g. Cairo"></div><div><label>Working hours</label><input id="lhours" value="${esc(l.hours || '')}"></div></div>
   <label>Address</label><input id="laddr" value="${esc(l.address || '')}">
   <label>Sales type</label><select id="ltype">${['Merchant', 'Booth'].map(t => `<option ${t === l.sales_type ? 'selected' : ''}>${t}</option>`).join('')}</select>
+  <label>Google Maps link or coordinates</label><input id="lgm" placeholder="Paste a Google Maps link or 30.0733, 31.3459">
   <div class="row"><div><label>Latitude</label><input id="llat" inputmode="decimal" value="${l.latitude ?? ''}"></div><div><label>Longitude</label><input id="llng" inputmode="decimal" value="${l.longitude ?? ''}"></div></div>
   <button class="btn ghost" id="lhere">📍 Use my current location</button>
   <div class="sub" style="margin:8px 0 0">Tip: in Google Maps, long-press the place and copy the numbers. Leave both empty for no GPS check.</div>
@@ -533,6 +540,9 @@ function editLocation(l) {
   <button class="btn" id="lsave">Save</button>${l.id ? '<button class="btn red" id="ldel">Delete location</button>' : ''}<button class="btn ghost" onclick="closeModal()">Cancel</button>`);
   if ($('#ldel')) $('#ldel').onclick = () => guard($('#ldel'), 'lm2', async () => { if (!confirm('Delete this location? Past attendance keeps its name. To just hide it from agents, untick "Show to agents".')) return; await api('api_admin_delete_location', T({ p_id: l.id })); closeModal(); toast('Deleted'); goMgr('locations'); });
   $('#lhere').onclick = () => busy($('#lhere'), async () => { const p = await getOnce(); if (!p) return msg('lm2', 'Could not get your location.'); $('#llat').value = p.lat.toFixed(6); $('#llng').value = p.lng.toFixed(6); msg('lm2', `Location set (accuracy ±${Math.round(p.acc || 0)} m).`, 'ok'); });
+  $('#lgm').addEventListener('input', e => { const v = e.target.value.trim(); if (!v) return msg('lm2', ''); const c = parseMapLink(v);
+    if (c) { $('#llat').value = c[0]; $('#llng').value = c[1]; msg('lm2', `Location set: ${c[0]}, ${c[1]}`, 'ok'); }
+    else msg('lm2', /goo\.gl|maps\.app/.test(v) ? 'Short links cannot be read. In Google Maps, long-press the place, then copy the numbers shown at the top and paste them here.' : 'Could not find coordinates in this link.'); });
   $('#llat').addEventListener('input', e => { const m = e.target.value.match(/^\s*(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)\s*$/); if (m) { $('#llat').value = m[1]; $('#llng').value = m[2]; } });
   $('#lsave').onclick = () => guard($('#lsave'), 'lm2', async () => {
     const lat = $('#llat').value.trim(), lng = $('#llng').value.trim();
@@ -697,6 +707,20 @@ async function adminActivity(render) {
   const names = { create_employee: 'Added account', delete_employee: 'Deleted account', device_approve: 'Approved device', device_block: 'Blocked device', device_remove: 'Removed device', add_attendance: 'Added attendance', edit_attendance: 'Fixed attendance', delete_attendance: 'Deleted attendance', edit_customer: 'Edited customer', delete_customer: 'Deleted customer', leave_approved: 'Approved leave', leave_rejected: 'Rejected leave', leave_pending: 'Reset leave to pending', delete_leave: 'Deleted leave', delete_location: 'Deleted location' };
   render(`<h1>Activity log</h1><div class="sub">Last 200 changes made by managers</div><div class="card"><div class="list">${rows.map(r => `<div class="item"><div><div class="t">${esc(names[r.action] || r.action)}</div><div class="d">by ${esc(r.by || '—')} · ${dt(r.at)} ${tm(r.at)}${r.details ? ' · ' + esc(Object.entries(r.details).map(([k, v]) => k + ': ' + v).join(', ')) : ''}</div></div></div>`).join('') || '<div class="muted center">No changes yet.</div>'}</div></div>`);
 }
+
+/* ============ AUTO UPDATE ============ */
+// When a new version is published, phones that still run an old copy refresh themselves.
+async function checkUpdate() {
+  try {
+    const r = await fetch(BASE + 'version.json?t=' + Date.now(), { cache: 'no-store' }); const v = (await r.json()).v;
+    if (v && v !== APP_VERSION && sessionStorage.getItem('TRU_UPD') !== v) {
+      sessionStorage.setItem('TRU_UPD', v);
+      await Promise.all(['app.js', 'i18n.js', 'app.css', ''].map(f => fetch(BASE + f, { cache: 'reload' }).catch(() => {})));
+      location.reload();
+    }
+  } catch (e) {}
+}
+checkUpdate(); document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(); });
 
 /* ============ START ============ */
 window.addEventListener('pageshow', e => { if (e.persisted && S.token) go(S.view || 'today'); });
