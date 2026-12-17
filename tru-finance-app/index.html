@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TRU Finance</title>
+<meta name="theme-color" content="#0b1b3d">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="TRU Finance">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+  html,body{margin:0;height:100%;background:#0b1b3d;overflow:hidden;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif}
+  #app{position:fixed;inset:0;width:100%;height:100%;border:0;background:#fff;
+       padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);box-sizing:border-box}
+  #splash{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;
+          background:#0b1b3d;color:#e5e7eb;transition:opacity .35s;z-index:2}
+  #splash img{width:96px;height:96px;border-radius:22px;box-shadow:0 8px 30px rgba(0,0,0,.3)}
+  .spin{width:28px;height:28px;border:3px solid rgba(255,255,255,.25);border-top-color:#fcd116;border-radius:50%;animation:s 0.9s linear infinite}
+  @keyframes s{to{transform:rotate(360deg)}}
+  #offline{display:none;position:fixed;inset:0;z-index:3;background:#0b1b3d;color:#fff;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px}
+  #offline button{font:inherit;padding:10px 22px;border:0;border-radius:10px;background:#fcd116;color:#0b1b3d;font-weight:700}
+</style>
+</head>
+<body>
+<div id="splash"><img src="icons/icon-192.png" alt=""><div class="spin"></div><div>جاري التحميل…</div></div>
+<div id="offline"><div style="font-size:20px;font-weight:700">مفيش اتصال بالإنترنت</div><div>TRU Finance محتاج إنترنت عشان يشتغل.</div><button onclick="location.reload()">حاول تاني</button></div>
+<iframe id="app" title="TRU Finance" allow="clipboard-read; clipboard-write; geolocation; camera; microphone"
+  src="https://script.google.com/macros/s/AKfycbziw2kwxHmTK3mdovRISjv3cx-13rcvT7u9AlNrUv4fVJOGgSaJDl_P4O6_1MbGs8PC/exec"></iframe>
+<script>
+  const splash = document.getElementById('splash');
+  document.getElementById('app').addEventListener('load', () => { splash.style.opacity = 0; setTimeout(() => splash.remove(), 400); });
+  setTimeout(() => { if (splash.isConnected) { splash.style.opacity = 0; setTimeout(() => splash.remove(), 400); } }, 12000);
+  const off = document.getElementById('offline');
+  const net = () => off.style.display = navigator.onLine ? 'none' : 'flex';
+  addEventListener('online', () => location.reload()); addEventListener('offline', net); net();
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
