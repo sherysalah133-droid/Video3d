@@ -99,3 +99,10 @@ th{color:var(--muted);font-weight:600;font-size:12px}
 .st-approved:has(input:checked){color:var(--ok);background:rgba(34,197,94,.12)}
 .st-pending:has(input:checked){color:var(--warn);background:rgba(251,191,36,.12)}
 .st-rejected:has(input:checked),.st-refused:has(input:checked){color:var(--bad);background:rgba(248,113,113,.12)}
+/* customer totals by status */
+.sgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}
+@media (max-width:480px){.sgrid{grid-template-columns:repeat(2,1fr)}}
+.sbx{border-radius:14px;padding:14px 12px;text-align:center;border:1px solid rgba(255,255,255,.08)}
+.sbx b{display:block;font-size:30px;line-height:1.1}.sbx small{display:block;margin-top:4px;font-size:13px;font-weight:600}
+.sbx-approved{background:rgba(34,197,94,.14);color:var(--ok)}.sbx-pending{background:rgba(251,191,36,.14);color:var(--warn)}
+.sbx-rejected{background:rgba(248,113,113,.14);color:var(--bad)}.sbx-refused{background:rgba(244,114,182,.14);color:#f472b6}

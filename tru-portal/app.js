@@ -3,7 +3,7 @@
 const API_URL = 'https://hsxjcmoocmbubjazoosz.supabase.co/rest/v1/rpc/';
 const API_KEY = 'sb_publishable_DPEti2Oza3YzbniP12G4nw_pKQURwC3';
 const TZ = 'Africa/Cairo';
-const APP_VERSION = '20261217225816';
+const APP_VERSION = '20261217230652';
 const LOCALE = typeof AR !== 'undefined' && AR ? 'ar-EG-u-nu-latn' : 'en-GB';
 if (typeof langBtn === 'undefined') window.langBtn = () => '';
 const APP = document.body.dataset.app || 'main';
@@ -407,9 +407,9 @@ async function viewHistory(month, tab) {
   <select id="hm" style="margin:8px 0 14px">${months.map(m => `<option value="${m}" ${m === month ? 'selected' : ''}>${new Date(m + '-01T12:00:00').toLocaleDateString(LOCALE, { month: 'long', year: 'numeric' })}</option>`).join('')}</select>
   <div class="grid">
     <div class="stat y" style="grid-column:1/-1"><small>Monthly target · achieved (approved)</small><b>${ach} <span class="muted" style="font-size:14px">/ ${tgt}</span></b><div class="bar"><i style="width:${Math.min(100, pct)}%"></i></div><div class="muted" style="font-size:12px;margin-top:6px">${pct}% achieved · ${Math.max(0, tgt - ach)} left</div></div>
-    <div class="stat"><small>Customers</small><b>${cus.length}</b><div class="muted" style="font-size:12px;margin-top:6px">${cnt('pending')} pending · ${cnt('rejected')} rejected · ${cnt('refused')} refused</div></div>
-    <div class="stat"><small>Days worked · late</small><b>${h.attendance.length} <span class="muted" style="font-size:14px">· ${late.length} late</span></b><div class="muted" style="font-size:12px;margin-top:6px">${late.reduce((s, a) => s + a.late_minutes, 0)} late minutes</div></div>
+    <div class="stat" style="grid-column:1/-1"><small>Days worked · late</small><b>${h.attendance.length} <span class="muted" style="font-size:14px">· ${late.length} late</span></b><div class="muted" style="font-size:12px;margin-top:6px">${late.reduce((s, a) => s + a.late_minutes, 0)} late minutes</div></div>
   </div>
+  ${statusBoxes({ approved: ach, pending: cnt('pending'), rejected: cnt('rejected'), refused: cnt('refused') }, 'Customers this month')}
   <div class="tabs"><button data-ht="day" class="${tab === 'day' ? 'on' : ''}">Day report</button><button data-ht="cus" class="${tab === 'cus' ? 'on' : ''}">Customers</button><button data-ht="att" class="${tab === 'att' ? 'on' : ''}">Attendance</button></div>
   <div id="dayBox" class="${tab === 'day' ? '' : 'hide'}"></div>
   <div class="card ${tab === 'cus' ? '' : 'hide'}"><div class="list">${cus.length ? cus.map(c => `<div class="item"><div><div class="t" data-notr>${esc(c.customer_name)}</div><div class="d">${esc(c.phone || '')} · ${dt(c.sale_date)} ${tm(c.created_at)}${c.notes ? ' · “' + esc(c.notes) + '”' : ''}</div></div>${badge(c.status)}</div>`).join('') : '<div class="muted center">No customers this month.</div>'}</div></div>
@@ -429,6 +429,13 @@ async function viewHistory(month, tab) {
 }
 
 /* ============ DAILY REPORT (one person, one day) ============ */
+// Customer totals by status as 4 big numbers
+function statusBoxes(c, title) {
+  const total = (c.approved || 0) + (c.pending || 0) + (c.rejected || 0) + (c.refused || 0);
+  const box = (k, l) => `<div class="sbx sbx-${k}"><b>${c[k] || 0}</b><small>${l}</small></div>`;
+  return `<div class="card"><div class="row" style="align-items:center"><h2 style="flex:2;margin:0">${title}</h2><b style="flex:0 0 auto;font-size:15px">Total ${total}</b></div>
+    <div class="sgrid">${box('approved', 'Approved')}${box('rejected', 'Rejected')}${box('refused', 'Refused')}${box('pending', 'Pending')}</div></div>`;
+}
 function dayReportHtml(r) {
   const a = r.attendance, cus = r.customers, n = st => cus.filter(c => c.status === st).length, ap = n('approved');
   const pct = r.target ? Math.round(r.month_approved / r.target * 100) : 0;
@@ -439,10 +446,10 @@ function dayReportHtml(r) {
   return `<div class="card"><h2 style="margin-bottom:4px"><span data-notr>${esc(r.employee.full_name)}</span></h2><div class="sub" style="margin:0 0 10px">${dayName(r.date)} ${dt(r.date)} · Team ${esc(r.employee.team || '—')}</div><div>${status}</div>
     ${a ? `<div class="list" style="margin-top:12px">${row('Sales type', esc(a.sales_type))}${row('Location', `<span data-notr>${esc(a.location_name || '—')}</span>`)}${row('Shift', `${esc(a.shift)} (${esc(a.shift_start || '')})`)}${row('Check in', tm(a.check_in_at))}${row('Check out', a.check_out_at ? tm(a.check_out_at) : '—')}${row('Hours worked', `${Math.floor(worked / 60)}h ${worked % 60}m`)}</div>` : ''}</div>
   <div class="grid">
-    <div class="stat y"><small>Customers this day</small><b>${cus.length} <span class="muted" style="font-size:14px">/ ${r.daily_target}</span></b><div class="bar"><i style="width:${Math.min(100, Math.round(cus.length / Math.max(1, r.daily_target) * 100))}%"></i></div></div>
-    <div class="stat"><small>Approved this day</small><b>${ap}</b><div class="muted" style="font-size:12px;margin-top:6px">${n('pending')} pending · ${n('rejected')} rejected · ${n('refused')} refused</div></div>
-    <div class="stat" style="grid-column:1/-1"><small>Monthly target · achieved (approved)</small><b>${r.month_approved} <span class="muted" style="font-size:14px">/ ${r.target}</span></b><div class="bar"><i style="width:${Math.min(100, pct)}%"></i></div><div class="muted" style="font-size:12px;margin-top:6px">${pct}% achieved · ${Math.max(0, r.target - r.month_approved)} left</div></div>
+    <div class="stat y"><small>Daily target</small><b>${cus.length} <span class="muted" style="font-size:14px">/ ${r.daily_target}</span></b><div class="bar"><i style="width:${Math.min(100, Math.round(cus.length / Math.max(1, r.daily_target) * 100))}%"></i></div></div>
+    <div class="stat"><small>Monthly target · achieved (approved)</small><b>${r.month_approved} <span class="muted" style="font-size:14px">/ ${r.target}</span></b><div class="bar"><i style="width:${Math.min(100, pct)}%"></i></div><div class="muted" style="font-size:12px;margin-top:6px">${pct}% achieved · ${Math.max(0, r.target - r.month_approved)} left</div></div>
   </div>
+  ${statusBoxes({ approved: ap, pending: n('pending'), rejected: n('rejected'), refused: n('refused') }, 'Customers this day')}
   <div class="card"><h2>Customers (${cus.length})</h2><div class="list">${cus.length ? cus.map(c => `<div class="item"><div><div class="t" data-notr>${esc(c.customer_name)}</div><div class="d">${esc(c.phone || '')} · ${tm(c.created_at)}${c.notes ? ' · “' + esc(c.notes) + '”' : ''}</div></div>${badge(c.status)}</div>`).join('') : '<div class="muted center">No customers this day.</div>'}</div></div>`;
 }
 async function dayReport(boxId, empId, date) {
@@ -706,6 +713,7 @@ async function adminAgent(render, id, month) {
   render(`<div class="card"><div class="row" style="align-items:center"><div style="flex:3"><h1 data-notr>${esc(e.full_name)}</h1><div class="sub" style="margin:0">${esc(e.email)} · ${esc(e.phone || 'no mobile')} · ID ${esc(e.employee_code || '—')}<br>${esc(ROLE_NAME[e.role] || e.role)} · Team ${esc(e.team || '—')} · ${e.status === 'active' ? '<span class="badge b-ok">Active</span>' : '<span class="badge b-bad">Disabled</span>'} · Leave balance ${esc(e.annual_balance)}</div></div>${d.can_edit ? '<button class="btn sm ghost" id="aEdit" style="flex:0 0 auto">Edit profile</button>' : ''}</div></div>
   <select id="aMonth" style="margin-bottom:12px">${months.map(m => `<option value="${m}" ${m === month ? 'selected' : ''}>${new Date(m + '-01T12:00:00').toLocaleDateString(LOCALE, { month: 'long', year: 'numeric' })}</option>`).join('')}</select>
   <div class="grid"><div class="stat y"><small>Days worked</small><b>${t.days}</b></div><div class="stat"><small>Late days</small><b>${t.late_days} <span class="muted" style="font-size:14px">· ${t.late_minutes} min</span></b></div><div class="stat"><small>Applications</small><b>${t.sales}</b></div>${t.approved != null ? `<div class="stat"><small>Target · achieved</small><b>${t.approved} <span class="muted" style="font-size:14px">/ ${t.target ?? '—'}</span></b>${t.target ? `<div class="bar"><i style="width:${Math.min(100, Math.round(t.approved / t.target * 100))}%"></i></div><div class="muted" style="font-size:12px;margin-top:6px">${Math.round(t.approved / t.target * 100)}% achieved</div>` : ''}</div>` : ''}</div>
+  ${t.approved != null ? statusBoxes(t, 'Customers this month') : ''}
   <div class="tabs">${(d.can_edit ? [['day', 'Day report'], ['att', 'Attendance'], ['cus', 'Customers'], ['lv', 'Leaves'], ['dev', 'Devices']] : [['day', 'Day report'], ['att', 'Attendance'], ['cus', 'Customers'], ['lv', 'Leaves']]).map(([k, l]) => `<button data-at="${k}" class="${k === tab ? 'on' : ''}">${l}</button>`).join('')}</div>
   <div id="agDay" class="${tab === 'day' ? '' : 'hide'}"></div>
   <div class="card ${tab === 'att' ? '' : 'hide'}"><div class="row" style="align-items:center"><h2 style="flex:2;margin:0">Attendance</h2>${d.can_edit ? '<button class="btn sm" id="aAdd" style="flex:0 0 auto">+ Add day</button>' : ''}</div><div class="tbl" style="margin-top:10px"><table><thead><tr><th>Date</th><th>Shift</th><th>Location</th><th>In</th><th>Out</th><th>Status</th><th>Apps</th><th></th></tr></thead><tbody>${att || '<tr><td colspan="8" class="muted center">No attendance this month.</td></tr>'}</tbody></table></div></div>
