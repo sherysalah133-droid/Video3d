@@ -51,6 +51,9 @@ const AR_DICT = {
   'End of shift': 'نهاية الوردية',
   // today
   'Hi,': 'أهلاً،', 'Welcome,': 'أهلاً بك،', 'Add customer': 'إضافة عميل', 'Customer name': 'اسم العميل', 'Customer name *': 'اسم العميل *', 'National ID': 'الرقم القومي',
+  'Mobile number *': 'رقم الموبايل *', 'Status *': 'الحالة *', 'Refused': 'رفض العميل', 'Customer status': 'حالة العميل', 'Name, mobile, agent, status': 'الاسم، الموبايل، المندوب، الحالة',
+  'Please enter the customer mobile number.': 'اكتب رقم موبايل العميل.', 'Please choose the customer status.': 'اختار حالة العميل.',
+  'Notes (optional)': 'ملاحظات (اختياري)',
   'Product': 'المنتج', 'Amount': 'المبلغ', 'Amount (EGP)': 'المبلغ (جنيه)', 'Notes': 'ملاحظات', 'Optional': 'اختياري', 'Save Customer': 'حفظ العميل',
   'Customer saved ✓': 'تم حفظ العميل ✓', "Today's customers": 'عملاء اليوم', 'No customers yet today.': 'لا يوجد عملاء اليوم بعد.', 'This month': 'هذا الشهر',
   'Customer': 'العميل', 'Max': 'الحد',
@@ -120,6 +123,7 @@ const AR_DICT = {
   'late minutes': 'دقائق التأخير', 'late days': 'أيام التأخير', 'days worked': 'أيام العمل', 'applications': 'الطلبات', 'location': 'الموقع', 'sales type': 'نوع البيع',
   'type': 'النوع', 'from': 'من', 'to': 'إلى', 'days': 'الأيام', 'status': 'الحالة', 'reason': 'السبب', 'customer': 'العميل', 'phone': 'الموبايل', 'amount': 'المبلغ',
   'product': 'المنتج', 'national id': 'الرقم القومي', 'notes': 'ملاحظات', 'from time': 'من الساعة', 'to time': 'إلى الساعة', 'reviewed by': 'راجعها', 'note': 'ملاحظة',
+  'rejected refused': 'مرفوض / رفض العميل', 'refused': 'رفض العميل',
   'customers': 'العملاء', 'time': 'الوقت', 'leave type': 'نوع الإجازة', 'start date': 'من تاريخ', 'end date': 'إلى تاريخ',
   // errors
   'No internet connection. Please try again.': 'لا يوجد اتصال بالإنترنت. حاول مرة أخرى.', 'Something went wrong. Please try again.': 'حدث خطأ. حاول مرة أخرى.',

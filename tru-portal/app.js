@@ -3,7 +3,7 @@
 const API_URL = 'https://hsxjcmoocmbubjazoosz.supabase.co/rest/v1/rpc/';
 const API_KEY = 'sb_publishable_DPEti2Oza3YzbniP12G4nw_pKQURwC3';
 const TZ = 'Africa/Cairo';
-const APP_VERSION = '20261217220436';
+const APP_VERSION = '20261217221335';
 const LOCALE = typeof AR !== 'undefined' && AR ? 'ar-EG-u-nu-latn' : 'en-GB';
 if (typeof langBtn === 'undefined') window.langBtn = () => '';
 const APP = document.body.dataset.app || 'main';
@@ -75,6 +75,9 @@ async function busy(btn, fn) {
   try { await fn(); } catch (e) { if (e.message !== '__handled__') throw e; } finally { if (btn.isConnected) { btn.disabled = false; btn.innerHTML = old; } }
 }
 function guard(btn, msgId, fn) { return busy(btn, async () => { msg(msgId, ''); try { await fn(); } catch (e) { if (e.message !== '__handled__') msg(msgId, e.message); } }); }
+const CUST_ST = ['pending', 'approved', 'rejected', 'refused'];
+const stPick = (name, cur) => `<div class="stl">${CUST_ST.map(x => `<label class="st st-${x}"><input type="radio" name="${name}" value="${x}" ${x === cur ? 'checked' : ''}><span>${x[0].toUpperCase() + x.slice(1)}</span></label>`).join('')}</div>`;
+const stVal = name => { const r = document.querySelector(`input[name="${name}"]:checked`); if (!r) throw new Error('Please choose the customer status.'); return r.value; };
 function badge(status) { return `<span class="badge b-${esc(status)}">${esc(status[0].toUpperCase() + status.slice(1))}</span>`; }
 function closeModal() { const m = $('.modalBg'); if (m) m.remove(); }
 function modal(html) { closeModal(); const bg = document.createElement('div'); bg.className = 'modalBg'; bg.innerHTML = `<div class="modal">${html}</div>`; bg.addEventListener('click', e => { if (e.target === bg) closeModal(); }); document.body.appendChild(bg); return bg; }
@@ -267,18 +270,23 @@ async function viewToday() {
   </div>
   ${a.check_out_at ? '' : `<div class="card"><h2>Add customer</h2><div id="cm" class="msg"></div>
     <label>Customer name *</label><input id="cn" autocomplete="off">
-    <div class="row"><div><label>Mobile</label><input id="cp" type="tel" inputmode="tel" autocomplete="off"></div><div><label>National ID</label><input id="ci" inputmode="numeric" maxlength="14" autocomplete="off"></div></div>
-    <div class="row"><div><label>Product</label><input id="cr" list="products" autocomplete="off"><datalist id="products">${(store('TRU_PRODUCTS') || '').split('|').filter(Boolean).map(p => `<option value="${esc(p)}">`).join('')}</datalist></div><div><label>Amount (EGP)</label><input id="ca" type="number" inputmode="decimal" min="0"></div></div>
-    <label>Notes</label><input id="cx" autocomplete="off">
+    <label>Mobile number *</label><input id="cp" type="tel" inputmode="tel" autocomplete="off">
+    <label>Status *</label>${stPick('cs', '')}
+    <label>Notes (optional)</label><textarea id="cx" rows="2"></textarea>
     <button class="btn" id="cb">Save Customer</button></div>`}
-  <div class="card"><h2>Today's customers (${d.today_sales})</h2><div class="list">${d.recent_customers.length ? d.recent_customers.map(c => `<div class="item"><div><div class="t">${esc(c.customer_name)}</div><div class="d">${esc(c.phone || '')} ${c.product ? '· ' + esc(c.product) : ''}</div></div><div class="center"><div class="y" style="font-weight:700">${c.amount != null ? money(c.amount) : ''}</div><div class="d">${tm(c.created_at)}</div></div></div>`).join('') : '<div class="muted center">No customers yet today.</div>'}</div></div>
+  <div class="card"><h2>Today's customers (${d.today_sales})</h2><div class="list">${d.recent_customers.length ? d.recent_customers.map(c => `<div class="item"><div><div class="t">${esc(c.customer_name)}</div><div class="d">${esc(c.phone || '')} · ${tm(c.created_at)}${c.notes ? ' · “' + esc(c.notes) + '”' : ''}</div></div><div class="row" style="flex:0 0 auto;min-width:0;gap:6px;align-items:center">${badge(c.status)}<button class="btn sm ghost" style="width:auto;flex:0 0 auto" data-cst="${c.id}">Change</button></div></div>`).join('') : '<div class="muted center">No customers yet today.</div>'}</div></div>
   ${a.check_out_at ? '' : `<div class="card"><h2>End of shift</h2><div id="om" class="msg"></div><div class="sub" style="margin:0">You must be at your location to check out.</div><button class="btn ghost" id="ob">Check Out</button></div>`}
   </div>`;
+  document.querySelectorAll('[data-cst]').forEach(b => b.onclick = () => {
+    const c = d.recent_customers.find(x => x.id === b.dataset.cst);
+    modal(`<h2>Customer status</h2><div class="sub"><span data-notr>${esc(c.customer_name)}</span> · ${esc(c.phone || '')}</div><div id="sm2" class="msg"></div>
+    <label>Status</label>${stPick('ss2', c.status)}<label>Notes (optional)</label><textarea id="sx2" rows="2">${esc(c.notes || '')}</textarea>
+    <button class="btn" id="ssv">Save</button><button class="btn ghost" onclick="closeModal()">Cancel</button>`);
+    $('#ssv').onclick = () => guard($('#ssv'), 'sm2', async () => { await api('api_set_customer_status', T({ p_id: c.id, p_status: stVal('ss2'), p_notes: $('#sx2').value })); closeModal(); toast('Saved ✓'); go('today'); });
+  });
   if (!a.check_out_at) {
     $('#cb').onclick = () => guard($('#cb'), 'cm', async () => {
-      const prod = $('#cr').value.trim();
-      await api('api_add_customer', T({ p_name: $('#cn').value, p_phone: $('#cp').value, p_national_id: $('#ci').value, p_product: prod, p_amount: $('#ca').value === '' ? null : Number($('#ca').value), p_notes: $('#cx').value }));
-      if (prod) { const list = (store('TRU_PRODUCTS') || '').split('|').filter(Boolean).filter(p => p !== prod); list.unshift(prod); store('TRU_PRODUCTS', list.slice(0, 15).join('|')); }
+      await api('api_add_customer', T({ p_name: $('#cn').value, p_phone: $('#cp').value, p_status: stVal('cs'), p_notes: $('#cx').value }));
       toast('Customer saved ✓'); go('today');
     });
     $('#ob').onclick = () => guard($('#ob'), 'om', async () => {
@@ -437,7 +445,7 @@ async function mgrOverview(render, date) {
   const notIn = o.agents.filter(a => !a.check_in_at && !a.on_leave);
   render(`<div class="row" style="align-items:center;margin-bottom:12px"><h1 style="flex:2">${o.team ? 'Team ' + esc(o.team) + ' today' : 'Team today'}</h1><input id="od" type="date" value="${date}" style="flex:1"></div>
   ${(o.pending_accounts + o.pending_devices + o.pending_leaves) ? `<div class="msg show info" style="cursor:pointer" id="pend">⏳ Waiting for you: ${isAdmin() ? `${o.pending_accounts} accounts · ${o.pending_devices} devices · ` : ''}${o.pending_leaves} leave requests → Review</div>` : ''}
-  <div class="grid"><div class="stat y"><small>Checked in</small><b>${o.checked_in} <span class="muted" style="font-size:14px">/ ${o.active_agents}</span></b></div><div class="stat"><small>Late</small><b>${o.late}</b></div><div class="stat"><small>Applications</small><b>${o.sales}</b></div>${o.amount != null ? `<div class="stat"><small>Amount (EGP)</small><b>${money(o.amount)}</b></div>` : `<div class="stat"><small>On leave</small><b>${o.agents.filter(a => a.on_leave).length}</b></div>`}</div>
+  <div class="grid"><div class="stat y"><small>Checked in</small><b>${o.checked_in} <span class="muted" style="font-size:14px">/ ${o.active_agents}</span></b></div><div class="stat"><small>Late</small><b>${o.late}</b></div><div class="stat"><small>Applications</small><b>${o.sales}</b></div><div class="stat"><small>Approved</small><b>${o.approved ?? 0}</b></div></div>
   <div class="card"><div class="row" style="align-items:center"><h2 style="flex:2;margin:0">Agents</h2><input id="oq" placeholder="Search name or team" style="flex:2"></div>
   <div class="tbl" style="margin-top:10px"><table><thead><tr><th>#</th><th>Agent</th><th>Team</th><th>Status</th><th>In</th><th>Out</th><th>Location</th><th>Applications</th></tr></thead><tbody id="ob">
   ${o.agents.map((a, i) => `<tr data-s="${esc((a.full_name + ' ' + (a.team || '')).toLowerCase())}"><td class="muted">${i + 1}</td><td><b>${esc(a.full_name)}</b></td><td>${esc(a.team || '—')}</td><td>${a.on_leave ? '<span class="badge b-muted">On leave</span>' : !a.check_in_at ? '<span class="badge b-bad">Not in</span>' : a.late_minutes ? `<span class="badge b-late">Late ${a.late_minutes}m</span>` : '<span class="badge b-ok">On time</span>'}</td><td>${tm(a.check_in_at)}</td><td>${tm(a.check_out_at)}</td><td>${esc(a.location_name || '—')}${a.shift ? ' · ' + esc(a.shift) : ''}</td><td class="y"><b>${a.sales}</b></td></tr>`).join('') || '<tr><td colspan="8" class="muted center">No active agents yet.</td></tr>'}
@@ -633,15 +641,15 @@ async function adminAgent(render, id, month) {
   const e = d.employee, t = d.totals, tab = (d.can_edit || ['att', 'lv'].includes(S.cache.agentTab)) && S.cache.agentTab || 'att';
   const months = []; const now = new Date(todayStr() + 'T12:00:00'); for (let i = 0; i < 12; i++) { const m = new Date(now.getFullYear(), now.getMonth() - i, 1); months.push(m.toLocaleDateString('en-CA').slice(0, 7)); }
   const att = d.attendance.map(a => `<tr><td>${dayName(a.work_date)} ${dt(a.work_date)}</td><td>${esc(a.shift)}</td><td>${esc(a.location_name || '—')}</td><td>${tm(a.check_in_at)}</td><td>${tm(a.check_out_at)}</td><td>${a.late_minutes ? `<span class="badge b-late">${a.late_minutes}m</span>` : '<span class="badge b-ok">On time</span>'}</td><td class="y">${a.sales}</td><td>${d.can_edit ? `<button class="btn sm ghost" data-ea="${a.id}">Edit</button>` : ''}</td></tr>`).join('');
-  const cus = d.customers.map(c => `<tr><td>${dt(c.sale_date)} ${tm(c.created_at)}</td><td><b>${esc(c.customer_name)}</b></td><td>${esc(c.phone || '')}</td><td>${esc(c.national_id || '')}</td><td>${esc(c.product || '')}</td><td class="y">${c.amount != null ? money(c.amount) : ''}</td><td><button class="btn sm ghost" data-ec="${c.id}">Edit</button></td></tr>`).join('');
+  const cus = d.customers.map(c => `<tr><td>${dt(c.sale_date)} ${tm(c.created_at)}</td><td><b>${esc(c.customer_name)}</b></td><td>${esc(c.phone || '')}</td><td>${badge(c.status)}</td><td>${esc(c.notes || '')}</td><td><button class="btn sm ghost" data-ec="${c.id}">Edit</button></td></tr>`).join('');
   const lv = d.leaves.map(l => `<div class="item"><div><div class="t">${esc(l.leave_type)} ${l.leave_type === 'Permission' ? `· ${hm(l.from_time)}–${hm(l.to_time)}` : `· ${l.days} days`}</div><div class="d">${dt(l.start_date)}${l.end_date !== l.start_date ? ' → ' + dt(l.end_date) : ''}${l.reason ? ' · “' + esc(l.reason) + '”' : ''}${l.has_report ? ` · <button class="link" style="width:auto;margin:0" data-rep="${l.id}">medical report</button>` : ''}</div></div><div class="row" style="flex:0 0 auto;min-width:0;gap:6px;align-items:center">${badge(l.status)}${d.can_edit ? `<button class="btn sm ghost" data-el="${l.id}">Change</button>` : ''}</div></div>`).join('');
   const dev = d.devices.map(v => `<div class="item"><div><div class="t">${esc(v.label || 'Device')}</div><div class="d">Added ${dt(v.created_at)}</div></div><div class="row" style="flex:0 0 auto;min-width:0;gap:6px;align-items:center">${badge(v.status)}${v.status !== 'approved' ? `<button class="btn sm green" data-dv="${v.id}" data-act="approve">Approve</button>` : `<button class="btn sm ghost" data-dv="${v.id}" data-act="block">Block</button>`}<button class="btn sm ghost" data-dv="${v.id}" data-act="remove">Remove</button></div></div>`).join('');
   render(`<div class="card"><div class="row" style="align-items:center"><div style="flex:3"><h1>${esc(e.full_name)}</h1><div class="sub" style="margin:0">${esc(e.email)} · ${esc(e.phone || 'no mobile')} · ID ${esc(e.employee_code || '—')}<br>${esc(ROLE_NAME[e.role] || e.role)} · Team ${esc(e.team || '—')} · ${e.status === 'active' ? '<span class="badge b-ok">Active</span>' : '<span class="badge b-bad">Disabled</span>'} · Leave balance ${esc(e.annual_balance)}</div></div>${d.can_edit ? '<button class="btn sm ghost" id="aEdit" style="flex:0 0 auto">Edit profile</button>' : ''}</div></div>
   <select id="aMonth" style="margin-bottom:12px">${months.map(m => `<option value="${m}" ${m === month ? 'selected' : ''}>${new Date(m + '-01T12:00:00').toLocaleDateString(LOCALE, { month: 'long', year: 'numeric' })}</option>`).join('')}</select>
-  <div class="grid"><div class="stat y"><small>Days worked</small><b>${t.days}</b></div><div class="stat"><small>Late days</small><b>${t.late_days} <span class="muted" style="font-size:14px">· ${t.late_minutes} min</span></b></div><div class="stat"><small>Applications</small><b>${t.sales}</b></div>${t.amount != null ? `<div class="stat"><small>Amount (EGP)</small><b>${money(t.amount)}</b></div>` : ''}</div>
+  <div class="grid"><div class="stat y"><small>Days worked</small><b>${t.days}</b></div><div class="stat"><small>Late days</small><b>${t.late_days} <span class="muted" style="font-size:14px">· ${t.late_minutes} min</span></b></div><div class="stat"><small>Applications</small><b>${t.sales}</b></div>${t.approved != null ? `<div class="stat"><small>Approved</small><b>${t.approved}</b></div>` : ''}</div>
   <div class="tabs">${(d.can_edit ? [['att', 'Attendance'], ['cus', 'Customers'], ['lv', 'Leaves'], ['dev', 'Devices']] : [['att', 'Attendance'], ['lv', 'Leaves']]).map(([k, l]) => `<button data-at="${k}" class="${k === tab ? 'on' : ''}">${l}</button>`).join('')}</div>
   <div class="card ${tab === 'att' ? '' : 'hide'}"><div class="row" style="align-items:center"><h2 style="flex:2;margin:0">Attendance</h2>${d.can_edit ? '<button class="btn sm" id="aAdd" style="flex:0 0 auto">+ Add day</button>' : ''}</div><div class="tbl" style="margin-top:10px"><table><thead><tr><th>Date</th><th>Shift</th><th>Location</th><th>In</th><th>Out</th><th>Status</th><th>Apps</th><th></th></tr></thead><tbody>${att || '<tr><td colspan="8" class="muted center">No attendance this month.</td></tr>'}</tbody></table></div></div>
-  <div class="card ${tab === 'cus' ? '' : 'hide'}"><h2>Customers</h2><div class="tbl"><table><thead><tr><th>Date</th><th>Name</th><th>Mobile</th><th>National ID</th><th>Product</th><th>Amount</th><th></th></tr></thead><tbody>${cus || '<tr><td colspan="7" class="muted center">No customers this month.</td></tr>'}</tbody></table></div></div>
+  <div class="card ${tab === 'cus' ? '' : 'hide'}"><h2>Customers</h2><div class="tbl"><table><thead><tr><th>Date</th><th>Name</th><th>Mobile</th><th>Status</th><th>Notes</th><th></th></tr></thead><tbody>${cus || '<tr><td colspan="6" class="muted center">No customers this month.</td></tr>'}</tbody></table></div></div>
   <div class="card ${tab === 'lv' ? '' : 'hide'}"><h2>Leaves & permissions</h2><div class="list">${lv || '<div class="muted center">No requests.</div>'}</div></div>
   <div class="card ${tab === 'dev' ? '' : 'hide'}"><h2>Devices</h2><div class="list">${dev || '<div class="muted center">No devices yet.</div>'}</div></div>`);
   const again = () => S.view === 'a_agent' ? go('a_agent', id) : go('mgr', 'agent:' + id);
@@ -684,12 +692,12 @@ async function editAttendance(a, done) {
 function editCustomer(c, done) {
   modal(`<h2>Edit customer</h2><div class="sub">${dt(c.sale_date)} ${tm(c.created_at)}${c.agent ? ' · by ' + esc(c.agent) : ''}</div><div id="xm2" class="msg"></div>
   <label>Customer name</label><input id="xn" value="${esc(c.customer_name)}">
-  <div class="row"><div><label>Mobile</label><input id="xp" value="${esc(c.phone || '')}"></div><div><label>National ID</label><input id="xi" value="${esc(c.national_id || '')}"></div></div>
-  <div class="row"><div><label>Product</label><input id="xr" value="${esc(c.product || '')}"></div><div><label>Amount</label><input id="xa" type="number" value="${c.amount ?? ''}"></div></div>
-  <label>Notes</label><input id="xx" value="${esc(c.notes || '')}">
+  <label>Mobile</label><input id="xp" value="${esc(c.phone || '')}">
+  <label>Status</label>${stPick('xs', c.status)}
+  <label>Notes (optional)</label><input id="xx" value="${esc(c.notes || '')}">
   <button class="btn" id="xsave">Save</button><button class="btn red" id="xdel">Delete customer</button><button class="btn ghost" onclick="closeModal()">Cancel</button>`);
   $('#xsave').onclick = () => guard($('#xsave'), 'xm2', async () => {
-    await api('api_admin_save_customer', T({ p_id: c.id, p_name: $('#xn').value, p_phone: $('#xp').value, p_national_id: $('#xi').value, p_product: $('#xr').value, p_amount: $('#xa').value === '' ? null : Number($('#xa').value), p_notes: $('#xx').value }));
+    await api('api_admin_save_customer', T({ p_id: c.id, p_name: $('#xn').value, p_phone: $('#xp').value, p_status: stVal('xs'), p_notes: $('#xx').value}));
     closeModal(); toast('Saved ✓'); done();
   });
   $('#xdel').onclick = () => guard($('#xdel'), 'xm2', async () => { if (!confirm('Delete this customer?')) return; await api('api_admin_delete_customer', T({ p_id: c.id })); closeModal(); toast('Deleted'); done(); });
@@ -707,10 +715,10 @@ async function adminCustomers(render, f) {
   f = f || S.cache.custFilter || { from: todayStr().slice(0, 8) + '01', to: todayStr(), q: '' }; S.cache.custFilter = f;
   const rows = await api('api_admin_customers', T({ p_from: f.from, p_to: f.to, p_q: f.q }));
   render(`<h1>Customers</h1><div class="sub">Search, fix or delete any customer record</div>
-  <div class="card"><div class="row"><div><label>From</label><input id="cf" type="date" value="${f.from}"></div><div><label>To</label><input id="ct" type="date" value="${f.to}"></div><div style="min-width:200px"><label>Search</label><input id="cq" value="${esc(f.q)}" placeholder="Name, mobile, ID, agent, product"></div></div><button class="btn" id="cgo">Search</button></div>
-  <div class="card"><div class="sub">${rows.length}${rows.length === 1000 ? '+ (showing first 1000)' : ''} customers · total ${money(rows.reduce((s, r) => s + Number(r.amount || 0), 0))} EGP</div>
-  <div class="tbl"><table><thead><tr><th>Date</th><th>Agent</th><th>Customer</th><th>Mobile</th><th>National ID</th><th>Product</th><th>Amount</th><th></th></tr></thead><tbody>
-  ${rows.map(c => `<tr><td>${dt(c.sale_date)} ${tm(c.created_at)}</td><td>${esc(c.agent)}<div class="muted" style="font-size:11px">${esc(c.team || '')}</div></td><td><b>${esc(c.customer_name)}</b></td><td>${esc(c.phone || '')}</td><td>${esc(c.national_id || '')}</td><td>${esc(c.product || '')}</td><td class="y">${c.amount != null ? money(c.amount) : ''}</td><td><button class="btn sm ghost" data-ec="${c.id}">Edit</button></td></tr>`).join('') || '<tr><td colspan="8" class="muted center">No customers found.</td></tr>'}
+  <div class="card"><div class="row"><div><label>From</label><input id="cf" type="date" value="${f.from}"></div><div><label>To</label><input id="ct" type="date" value="${f.to}"></div><div style="min-width:200px"><label>Search</label><input id="cq" value="${esc(f.q)}" placeholder="Name, mobile, agent, status"></div></div><button class="btn" id="cgo">Search</button></div>
+  <div class="card"><div class="sub">${rows.length}${rows.length === 1000 ? '+ (showing first 1000)' : ''} customers · ${rows.filter(r => r.status === 'approved').length} approved</div>
+  <div class="tbl"><table><thead><tr><th>Date</th><th>Agent</th><th>Customer</th><th>Mobile</th><th>Status</th><th>Notes</th><th></th></tr></thead><tbody>
+  ${rows.map(c => `<tr><td>${dt(c.sale_date)} ${tm(c.created_at)}</td><td>${esc(c.agent)}<div class="muted" style="font-size:11px">${esc(c.team || '')}</div></td><td><b>${esc(c.customer_name)}</b></td><td>${esc(c.phone || '')}</td><td>${badge(c.status)}</td><td>${esc(c.notes || '')}</td><td><button class="btn sm ghost" data-ec="${c.id}">Edit</button></td></tr>`).join('') || '<tr><td colspan="7" class="muted center">No customers found.</td></tr>'}
   </tbody></table></div></div>`);
   const run = () => { S.cache.custFilter = { from: $('#cf').value, to: $('#ct').value, q: $('#cq').value.trim() }; go('a_data'); };
   $('#cgo').onclick = run; $('#cq').onkeydown = e => { if (e.key === 'Enter') run(); };
