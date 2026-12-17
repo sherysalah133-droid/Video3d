@@ -3,7 +3,7 @@
 const API_URL = 'https://hsxjcmoocmbubjazoosz.supabase.co/rest/v1/rpc/';
 const API_KEY = 'sb_publishable_DPEti2Oza3YzbniP12G4nw_pKQURwC3';
 const TZ = 'Africa/Cairo';
-const APP_VERSION = '20261217222638';
+const APP_VERSION = '20261217223034';
 const LOCALE = typeof AR !== 'undefined' && AR ? 'ar-EG-u-nu-latn' : 'en-GB';
 if (typeof langBtn === 'undefined') window.langBtn = () => '';
 const APP = document.body.dataset.app || 'main';
@@ -419,21 +419,13 @@ function viewProfile() {
    <div class="item"><span class="muted">Employee ID</span><b>${esc(m.employee_code || '—')}</b></div>
    <div class="item"><span class="muted">This device</span><b>${esc(deviceLabel())}</b></div>
    <div class="item"><span class="muted">Language</span>${langBtn()}</div></div></div>
-  <div class="card"><h2>Change password</h2><div id="pm" class="msg"></div>${m.role === 'admin' ? '' : '<div class="sub" id="preq" style="margin:0 0 4px">Your new password works only after the admin approves it.</div>'}
+  ${m.role === 'admin' ? `  <div class="card"><h2>Change password</h2><div id="pm" class="msg"></div>
    <label>Current password</label><input id="p0" type="password" autocomplete="current-password">
    <label>New password</label><input id="p1" type="password" autocomplete="new-password">
-   <button class="btn ghost" id="pb">${m.role === 'admin' ? 'Update Password' : 'Send to admin for approval'}</button></div>
+   <button class="btn ghost" id="pb">Update Password</button></div>` : `<div class="card"><div class="sub" style="margin:0">To change your password, ask the admin.</div></div>`}
   ${APP === 'main' && m.role === 'leader' ? `<div class="card"><div class="sub" style="margin:0">Approve your team's leaves and see their attendance in the <a class="y" href="leaders/">TRU Team Leaders</a> app.</div></div>` : ''}
   <button class="btn red" id="so">Sign Out</button></div>`;
-  const showReq = r => { if (!r || !$('#preq')) return; const when = `${dt(r.created_at)} ${tm(r.created_at)}`;
-    $('#preq').innerHTML = r.status === 'pending' ? `<span class="badge b-pending">Pending</span> <span>Password change sent ${when}.</span> <span>Waiting for admin approval.</span>`
-      : r.status === 'approved' ? `<span class="badge b-approved">Approved</span> Your password change from ${when} was approved.` : `<span class="badge b-rejected">Rejected</span> <span>Your password change from ${when} was rejected.</span> <span>Your old password still works.</span>`; };
-  if (m.role !== 'admin') api('api_my_password_request', T()).then(showReq).catch(() => {});
-  $('#pb').onclick = () => guard($('#pb'), 'pm', async () => {
-    const r = await api('api_change_password', T({ p_old: $('#p0').value, p_new: $('#p1').value })); $('#p0').value = $('#p1').value = '';
-    if (r.pending) { msg('pm', 'Request sent to admin. Keep using your current password until it is approved.', 'ok'); showReq({ status: 'pending', created_at: new Date().toISOString() }); }
-    else msg('pm', 'Password updated.', 'ok');
-  });
+  if ($('#pb')) $('#pb').onclick = () => guard($('#pb'), 'pm', async () => { await api('api_change_password', T({ p_old: $('#p0').value, p_new: $('#p1').value })); $('#p0').value = $('#p1').value = ''; msg('pm', 'Password updated.', 'ok'); });
   $('#so').onclick = () => busy($('#so'), signOut);
 }
 
@@ -475,7 +467,7 @@ async function mgrApprovals(render) {
   render(`<h1>${adm ? 'Approvals' : 'Leave approvals'}</h1><div class="sub">${adm ? 'New accounts, new devices, password changes and leave requests' : 'Annual, sick (medical) and permission requests from your team'}</div>
   ${adm ? `<div class="card"><h2>New accounts (${p.accounts.length})</h2><div class="list">${p.accounts.map(a => `<div class="item"><div><div class="t">${esc(a.full_name)}</div><div class="d">${esc(a.email)} · ${esc(a.phone || '')} · ID ${esc(a.employee_code || '—')} · Team ${esc(a.team || '—')}</div></div>${yn('acc', a.id)}</div>`).join('') || '<div class="muted center">Nothing waiting.</div>'}</div></div>
   <div class="card"><h2>New devices (${p.devices.length})</h2><div class="list">${p.devices.map(d => `<div class="item"><div><div class="t">${esc(d.full_name)}</div><div class="d">${esc(d.label || 'Unknown device')} · ${dt(d.created_at)} ${tm(d.created_at)}${d.other_devices ? ` · <span style="color:var(--warn)">already has ${d.other_devices} approved device(s)</span>` : ''}</div></div>${yn('dev', d.id)}</div>`).join('') || '<div class="muted center">Nothing waiting.</div>'}</div></div>
-  <div class="card"><h2>Password changes (${(p.passwords || []).length})</h2><div class="list">${(p.passwords || []).map(r => `<div class="item"><div><div class="t">${esc(r.full_name)}</div><div class="d">${esc(r.email)} · Team ${esc(r.team || '—')} · ${dt(r.created_at)} ${tm(r.created_at)}</div></div>${yn('pw', r.id)}</div>`).join('') || '<div class="muted center">Nothing waiting.</div>'}</div></div>` : ''}
+${(p.passwords || []).length ? `  <div class="card"><h2>Password changes (${(p.passwords || []).length})</h2><div class="list">${(p.passwords || []).map(r => `<div class="item"><div><div class="t">${esc(r.full_name)}</div><div class="d">${esc(r.email)} · Team ${esc(r.team || '—')} · ${dt(r.created_at)} ${tm(r.created_at)}</div></div>${yn('pw', r.id)}</div>`).join('') || '<div class="muted center">Nothing waiting.</div>'}</div></div>` : ''}</div></div>` : ''}
   <div class="card"><h2>Leave requests (${p.leaves.length})</h2><div class="list">${p.leaves.map(l => `<div class="item" style="flex-wrap:wrap"><div style="flex:1;min-width:200px"><div class="t">${esc(l.full_name)} · ${esc(l.leave_type)}</div><div class="d">${dt(l.start_date)}${l.end_date !== l.start_date ? ' → ' + dt(l.end_date) : ''} ${l.leave_type === 'Permission' ? `· ${hm(l.from_time)}–${hm(l.to_time)}` : `· ${l.days} days`}${l.leave_type === 'Annual' ? ` · balance ${l.annual_balance}` : ''}${l.reason ? ' · “' + esc(l.reason) + '”' : ''}</div>${l.has_report ? `<button class="link" style="width:auto;margin-top:4px" data-rep="${l.id}">View medical report</button>` : ''}</div>${yn('lv', l.id)}</div>`).join('') || '<div class="muted center">Nothing waiting.</div>'}</div></div>`);
   document.querySelectorAll('[data-a]').forEach(b => b.onclick = () => busy(b, async () => {
     const y = b.dataset.y === '1', id = b.dataset.id;
@@ -645,7 +637,7 @@ function createEmployee() {
   $('#nsave').onclick = () => guard($('#nsave'), 'cm2', async () => {
     await api('api_admin_create_employee', T({ p_email: $('#ne').value, p_full_name: $('#nf').value, p_phone: $('#np').value, p_employee_code: $('#nc').value, p_team: $('#nt').value, p_role: $('#nr').value, p_password: $('#npw').value }));
     const info = `TRU Finance\nLink: https://sherysalah133-droid.github.io/Video3d/tru-portal/\nEmail: ${$('#ne').value.trim().toLowerCase()}\nPassword: ${$('#npw').value}`;
-    modal(`<h2>Account created ✓</h2><div class="sub">Send this to the agent. If they change it from Profile, you approve it in Approvals.</div><textarea readonly style="min-height:110px">${esc(info)}</textarea><button class="btn" id="cp2">Copy</button><button class="btn ghost" id="cl2">Done</button>`);
+    modal(`<h2>Account created ✓</h2><div class="sub">Send this to the agent. Only you can change their password (Team → Edit).</div><textarea readonly style="min-height:110px">${esc(info)}</textarea><button class="btn" id="cp2">Copy</button><button class="btn ghost" id="cl2">Done</button>`);
     $('#cp2').onclick = () => { if (navigator.clipboard) navigator.clipboard.writeText(info).then(() => toast('Copied ✓'), () => toast('Select the text and copy it', 1)); };
     $('#cl2').onclick = () => { closeModal(); goMgr('team'); };
   });

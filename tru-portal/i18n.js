@@ -53,7 +53,7 @@ const AR_DICT = {
   'Hi,': 'أهلاً،', 'Welcome,': 'أهلاً بك،', 'Add customer': 'إضافة عميل', 'Customer name': 'اسم العميل', 'Customer name *': 'اسم العميل *', 'National ID': 'الرقم القومي',
   'Mobile number *': 'رقم الموبايل *', 'Status *': 'الحالة *', 'Refused': 'رفض العميل', 'Customer status': 'حالة العميل', 'Name, mobile, agent, status': 'الاسم، الموبايل، المندوب، الحالة',
   'Please enter the customer mobile number.': 'اكتب رقم موبايل العميل.', 'Please choose the customer status.': 'اختار حالة العميل.',
-  'Notes (optional)': 'ملاحظات (اختياري)',
+  'Notes (optional)': 'ملاحظات (اختياري)', 'To change your password, ask the admin.': 'لتغيير كلمة المرور، اطلب من الأدمن.', 'Send this to the agent. Only you can change their password (Team → Edit).': 'ابعت ده للمندوب. أنتِ بس اللي تقدري تغيّري كلمة المرور (الفريق ← تعديل).',
   'Your new password works only after the admin approves it.': 'كلمة المرور الجديدة تشتغل بعد موافقة الأدمن فقط.', 'Send to admin for approval': 'إرسال للأدمن للموافقة',
   'Request sent to admin. Keep using your current password until it is approved.': 'تم إرسال الطلب للأدمن. استخدم كلمة المرور الحالية لحد ما يوافق.',
   'Waiting for admin approval.': 'في انتظار موافقة الأدمن.', 'Your old password still works.': 'كلمة المرور القديمة لسه شغالة.',
