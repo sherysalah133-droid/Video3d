@@ -3,7 +3,7 @@
 const API_URL = 'https://hsxjcmoocmbubjazoosz.supabase.co/rest/v1/rpc/';
 const API_KEY = 'sb_publishable_DPEti2Oza3YzbniP12G4nw_pKQURwC3';
 const TZ = 'Africa/Cairo';
-const APP_VERSION = '20261218180014';
+const APP_VERSION = '20261218180847';
 const LOCALE = typeof AR !== 'undefined' && AR ? 'ar-EG-u-nu-latn' : 'en-GB';
 if (typeof langBtn === 'undefined') window.langBtn = () => '';
 const APP = document.body.dataset.app || 'main';
@@ -92,6 +92,7 @@ function badge(status) { return `<span class="badge b-${esc(status)}">${esc(stat
 function closeModal() { const m = $('.modalBg'); if (m) m.remove(); }
 function modal(html) { closeModal(); const bg = document.createElement('div'); bg.className = 'modalBg'; bg.innerHTML = `<div class="modal">${html}</div>`; bg.addEventListener('click', e => { if (e.target === bg) closeModal(); }); document.body.appendChild(bg); return bg; }
 const ICONS = {
+  edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
   chart: '<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>',
   home: '<path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',
   leave: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
@@ -441,17 +442,32 @@ async function viewLeaves() {
   <div id="vFile" class="hide"><label>Medical report (photo or PDF) *</label><input id="vfl" type="file" accept="image/*,application/pdf"></div>
   <label>Reason</label><textarea id="vr" rows="2" placeholder="Optional"></textarea>
   <button class="btn" id="vb">Submit Request</button></div>
-  <div class="card"><h2 class="hH">${svg('list')}My requests <span class="cnt">${h.leaves.length}</span></h2><div class="list">${h.leaves.length ? h.leaves.map(l => `<div class="item hC">${dBlk(l.start_date)}<div class="hCm"><div class="t">${esc(l.leave_type)} ${l.leave_type === 'Permission' ? `· ${hm(l.from_time)}–${hm(l.to_time)}` : `· ${l.days} day${l.days == 1 ? '' : 's'}`}</div><div class="d">${dt(l.start_date)}${l.end_date !== l.start_date ? ' → ' + dt(l.end_date) : ''}${l.review_note ? ' · “' + esc(l.review_note) + '”' : ''}</div></div>${badge(l.status)}</div>`).join('') : '<div class="empty">No requests yet.</div>'}</div></div>
+  <div class="card"><h2 class="hH">${svg('list')}My requests <span class="cnt">${h.leaves.length}</span></h2><div class="list">${h.leaves.length ? h.leaves.map(l => `<div class="item hC">${dBlk(l.start_date)}<div class="hCm"><div class="t">${esc(l.leave_type)} ${l.leave_type === 'Permission' ? `· ${hm(l.from_time)}–${hm(l.to_time)}` : `· ${l.days} day${l.days == 1 ? '' : 's'}`}</div><div class="d">${dt(l.start_date)}${l.end_date !== l.start_date ? ' → ' + dt(l.end_date) : ''}${l.review_note ? ' · “' + esc(l.review_note) + '”' : ''}</div></div>${badge(l.status)}${l.status === 'pending' ? `<div class="lvAct">${l.leave_type !== 'Sick' ? `<button class="btn sm ghost" data-mle="${l.id}">${svg('edit')}Edit</button>` : ''}<button class="btn sm ghost pOut" data-mlc="${l.id}">${svg('out')}Cancel request</button></div>` : ''}</div>`).join('') : '<div class="empty">No requests yet.</div>'}</div></div>
   </div></div>`;
   document.querySelectorAll('[data-lt]').forEach(b => b.onclick = () => { $('#vt').value = b.dataset.lt; document.querySelectorAll('[data-lt]').forEach(x => x.classList.toggle('on', x === b)); sync(); });
   const sync = () => { const t = $('#vt').value; $('#vDates').classList.toggle('hide', t === 'Permission'); $('#vTimes').classList.toggle('hide', t !== 'Permission'); $('#vFile').classList.toggle('hide', t !== 'Sick'); };
   $('#vt').onchange = sync;
+  document.querySelectorAll('[data-mlc]').forEach(b => b.onclick = async () => { if (!confirm(tr('Cancel this request?'))) return; b.disabled = true; try { await api('api_cancel_leave', T({ p_id: b.dataset.mlc })); toast('Request cancelled'); go('leaves'); } catch (e) { b.disabled = false; if (e.message !== '__handled__') toast(e.message, true); } });
+  document.querySelectorAll('[data-mle]').forEach(b => b.onclick = () => myLeaveEdit(h.leaves.find(x => x.id === b.dataset.mle)));
   $('#vb').onclick = () => guard($('#vb'), 'vm', async () => {
     const t = $('#vt').value, perm = t === 'Permission';
     let file = null;
     if (t === 'Sick' && $('#vfl').files[0]) { file = await readFile($('#vfl').files[0]); file.path = (await medFn({ action: 'upload', mime: file.mime, data: file.data })).path; }
     await api('api_submit_leave', T({ p_type: t, p_start: perm ? $('#vd').value : $('#vs').value, p_end: perm ? null : $('#ve').value, p_from: perm ? $('#vf').value || null : null, p_to: perm ? $('#vto').value || null : null, p_reason: $('#vr').value, p_file_name: file && file.name, p_mime: file && file.mime, p_file_base64: null, p_file_path: file && file.path }));
     toast('Request sent ✓'); go('leaves');
+  });
+}
+function myLeaveEdit(l) {
+  const perm = l.leave_type === 'Permission';
+  modal(`<h2>Edit request</h2><div class="sub">${esc(l.leave_type)} · ${'Pending'}</div><div id="em" class="msg"></div>
+  ${perm ? `<label>Date</label><input id="ed" type="date" value="${l.start_date}"><div class="row"><div><label>From time</label><input id="ef" type="time" value="${hm(l.from_time)}"></div><div><label>To time</label><input id="eto" type="time" value="${hm(l.to_time)}"></div></div>`
+    : `<div class="row"><div><label>From</label><input id="es" type="date" value="${l.start_date}"></div><div><label>To</label><input id="ee" type="date" value="${l.end_date}"></div></div>`}
+  <label>Reason</label><textarea id="er" rows="2" placeholder="Optional">${esc(l.reason || '')}</textarea>
+  <button class="btn" id="eb">Save changes</button><button class="btn ghost" id="ec" style="margin-top:10px">Close</button>`);
+  $('#ec').onclick = closeModal;
+  $('#eb').onclick = () => guard($('#eb'), 'em', async () => {
+    await api('api_edit_leave', T({ p_id: l.id, p_start: perm ? $('#ed').value : $('#es').value, p_end: perm ? null : $('#ee').value, p_from: perm ? $('#ef').value || null : null, p_to: perm ? $('#eto').value || null : null, p_reason: $('#er').value }));
+    closeModal(); toast('Request updated ✓'); go('leaves');
   });
 }
 // medical reports live in private file storage; this server function checks the session and gives short links
