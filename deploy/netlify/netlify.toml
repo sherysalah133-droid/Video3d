@@ -29,3 +29,8 @@
   to = "https://sherysalah133-droid.github.io/Video3d/agents/:splat"
   status = 200
   force = true
+
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache"
