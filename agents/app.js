@@ -542,7 +542,7 @@ function viewProfile() {
   $('#app').innerHTML = `<div class="wrap home rep">${header()}
   <div class="hHero pHero"><div class="pAv">${esc(ini(m.full_name))}</div><div class="hHi"><div class="ey">My account</div><h1 data-notr>${esc(m.full_name)}</h1>
     <div class="hTags"><span class="hTag">${svg('user')}${esc(ROLE_NAME[m.role] || m.role)}</span><span class="hTag">${svg('mail')}<span data-notr>${esc(m.email)}</span></span></div></div></div>
-  <div class="pGrid">${info('team', 'Team', esc(m.team || '—'))}${info('phone', 'Mobile', esc(m.phone || '—'))}${info('device', 'This device', esc(deviceLabel()))}</div>
+  <div class="pGrid">${info('team', 'Team', esc(m.team || '—'))}${m.role === 'agent' ? info('user', 'Team leader', `<span data-notr>${esc((S.cfg && S.cfg.team_leader) || '—')}</span>`) : ''}${info('phone', 'Mobile', esc(m.phone || '—'))}</div>
   <div class="card"><h2>${svg('menu')}Settings</h2><div class="pRow"><span class="lIc">${svg('globe')}</span><div class="pRm"><b>Language</b><small>English / العربية</small></div>${langBtn()}</div></div>
   ${m.role === 'admin' ? `<div class="card"><h2>${svg('lock')}Change password</h2><div id="pm" class="msg"></div>
    <div class="row"><div><label>Current password</label><input id="p0" type="password" autocomplete="current-password"></div>
