@@ -3,7 +3,7 @@
 const API_URL = 'https://hsxjcmoocmbubjazoosz.supabase.co/rest/v1/rpc/';
 const API_KEY = 'sb_publishable_DPEti2Oza3YzbniP12G4nw_pKQURwC3';
 const TZ = 'Africa/Cairo';
-const APP_VERSION = '20261218113210';
+const APP_VERSION = '20261218113730';
 const LOCALE = typeof AR !== 'undefined' && AR ? 'ar-EG-u-nu-latn' : 'en-GB';
 if (typeof langBtn === 'undefined') window.langBtn = () => '';
 const APP = document.body.dataset.app || 'main';
@@ -218,9 +218,9 @@ function go(view, arg) {
   const V = { today: viewToday, leaves: viewLeaves, history: viewHistory, profile: viewProfile, mgr: viewManager,
     a_home: () => mgrOverview(adminRender()), a_appr: () => mgrApprovals(adminRender()), a_team: () => mgrTeam(adminRender()),
     a_data: () => adminCustomers(adminRender()), a_more: adminMore, a_reports: () => mgrReports(adminRender(ADMIN_APP)),
-    a_locs: () => mgrLocations(adminRender(true)), a_settings: () => mgrSettings(adminRender(true)), a_activity: () => adminActivity(adminRender(true)),
+    a_locs: () => mgrLocations(adminRender(true)), a_backup: () => adminBackup(adminRender(true)), a_settings: () => mgrSettings(adminRender(true)), a_activity: () => adminActivity(adminRender(true)),
     a_agent: id => adminAgent(adminRender(true), id) };
-  const navKey = (ADMIN_APP ? { a_reports: 'a_more', a_locs: 'a_more', a_settings: 'a_more', a_activity: 'a_more', profile: 'a_more', a_agent: 'a_team' } : VIEW_APP ? { a_agent: APP === 'leaders' && S.me.role === 'leader' ? 'a_home' : 'a_team' } : {})[view] || view;
+  const navKey = (ADMIN_APP ? { a_reports: 'a_more', a_backup: 'a_more', a_locs: 'a_more', a_settings: 'a_more', a_activity: 'a_more', profile: 'a_more', a_agent: 'a_team' } : VIEW_APP ? { a_agent: APP === 'leaders' && S.me.role === 'leader' ? 'a_home' : 'a_team' } : {})[view] || view;
   setNav(navKey);
   $('#app').innerHTML = '<div class="loading"><span class="spin"></span></div>';
   Promise.resolve(V[view](arg)).catch(e => { if (e.message !== '__handled__') $('#app').innerHTML = `<div class="wrap">${header()}<div class="card center"><p>${esc(e.message)}</p><button class="btn" id="rt">Try again</button></div></div>`, $('#rt') && ($('#rt').onclick = () => go(view, arg)); });
@@ -778,7 +778,7 @@ async function mgrSettings(render) {
 /* ============ ADMIN APP ============ */
 const _go = go;
 go = function (view, arg) {
-  if (S.view && !/^a_(reports|locs|settings|activity|agent)$/.test(S.view) && view !== S.view) S.prev = [S.view, S.cache.lastArg];
+  if (S.view && !/^a_(reports|locs|settings|activity|agent|backup)$/.test(S.view) && view !== S.view) S.prev = [S.view, S.cache.lastArg];
   S.cache.lastArg = arg; _go(view, arg);
 };
 function adminRender(withBack) {
@@ -796,6 +796,7 @@ function adminMore() {
    ${admin ? item('a_locs', 'Locations', 'Malls, booths and branches with GPS') : ''}
    ${admin ? item('a_settings', 'Settings', 'Targets, shifts, late rule, permission limits') : ''}
    ${admin ? item('a_activity', 'Activity log', 'Who changed what') : ''}
+   ${admin ? item('a_backup', 'Backup', 'Download all data to one Excel file') : ''}
    ${item('profile', 'My account', 'Change password, sign out')}
   </div></div>
   <div class="card"><div class="sub" style="margin:0">Agents use the TRU Finance app: <a class="y" href="../">open it</a>.</div></div></div>`;
@@ -814,6 +815,75 @@ function createEmployee() {
     modal(`<h2>Account created ✓</h2><div class="sub">Send this to the agent. Only you can change their password (Team → Edit).</div><textarea readonly style="min-height:110px">${esc(info)}</textarea><button class="btn" id="cp2">Copy</button><button class="btn ghost" id="cl2">Done</button>`);
     $('#cp2').onclick = () => { if (navigator.clipboard) navigator.clipboard.writeText(info).then(() => toast('Copied ✓'), () => toast('Select the text and copy it', 1)); };
     $('#cl2').onclick = () => { closeModal(); goMgr('team'); };
+  });
+}
+/* ---- backup: all data to one Excel file (.xlsx built here, no extra library) ---- */
+const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(b) { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = CRC_T[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+function zipFiles(files) {
+  const enc = new TextEncoder(), parts = [], cen = []; let off = 0;
+  for (const f of files) {
+    const name = enc.encode(f.name), data = typeof f.data === 'string' ? enc.encode(f.data) : f.data, crc = crc32(data);
+    const h = new DataView(new ArrayBuffer(30));
+    [[0, 0x04034b50, 4], [4, 20, 2], [6, 0x0800, 2], [8, 0, 2], [10, 0, 2], [12, 33, 2], [14, crc, 4], [18, data.length, 4], [22, data.length, 4], [26, name.length, 2], [28, 0, 2]].forEach(([o, v, n]) => n === 4 ? h.setUint32(o, v, true) : h.setUint16(o, v, true));
+    const c = new DataView(new ArrayBuffer(46));
+    [[0, 0x02014b50, 4], [4, 20, 2], [6, 20, 2], [8, 0x0800, 2], [10, 0, 2], [12, 0, 2], [14, 33, 2], [16, crc, 4], [20, data.length, 4], [24, data.length, 4], [28, name.length, 2], [30, 0, 2], [32, 0, 2], [34, 0, 2], [36, 0, 2], [38, 0, 4], [42, off, 4]].forEach(([o, v, n]) => n === 4 ? c.setUint32(o, v, true) : c.setUint16(o, v, true));
+    parts.push(new Uint8Array(h.buffer), name, data); cen.push(new Uint8Array(c.buffer), name); off += 30 + name.length + data.length;
+  }
+  const cs = cen.reduce((a, x) => a + x.length, 0), e = new DataView(new ArrayBuffer(22));
+  [[0, 0x06054b50, 4], [4, 0, 2], [6, 0, 2], [8, files.length, 2], [10, files.length, 2], [12, cs, 4], [16, off, 4], [20, 0, 2]].forEach(([o, v, n]) => n === 4 ? e.setUint32(o, v, true) : e.setUint16(o, v, true));
+  return new Blob([...parts, ...cen, new Uint8Array(e.buffer)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+}
+function xlsxBlob(sheets) { // [{name, rows:[{col:val}]}]
+  const x = v => String(v).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const colL = i => { let s = ''; i++; while (i) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; };
+  const files = [], ns = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"', rns = 'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"';
+  sheets.forEach((sh, si) => {
+    const cols = sh.rows.length ? Object.keys(sh.rows[0]) : ['No data'];
+    const cell = (v, r, c, st) => { const ref = colL(c) + r; if (v == null || v === '') return ''; if (typeof v === 'number' && isFinite(v)) return `<c r="${ref}"${st}><v>${v}</v></c>`; if (typeof v === 'boolean') v = v ? 'Yes' : 'No'; return `<c r="${ref}" t="inlineStr"${st}><is><t xml:space="preserve">${x(v)}</t></is></c>`; };
+    const w = cols.map(c => Math.min(48, Math.max(c.length, ...sh.rows.slice(0, 300).map(r => String(r[c] ?? '').length)) + 2));
+    const body = [`<row r="1">${cols.map((c, i) => cell(c, 1, i, ' s="1"')).join('')}</row>`, ...sh.rows.map((r, ri) => `<row r="${ri + 2}">${cols.map((c, i) => cell(r[c], ri + 2, i, '')).join('')}</row>`)].join('');
+    files.push({ name: `xl/worksheets/sheet${si + 1}.xml`, data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet ${ns}><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${w.map((v, i) => `<col min="${i + 1}" max="${i + 1}" width="${v}" customWidth="1"/>`).join('')}</cols><sheetData>${body}</sheetData>${sh.rows.length ? `<autoFilter ref="A1:${colL(cols.length - 1)}${sh.rows.length + 1}"/>` : ''}</worksheet>` });
+  });
+  files.unshift(
+    { name: '[Content_Types].xml', data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>` },
+    { name: '_rels/.rels', data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>` },
+    { name: 'xl/workbook.xml', data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook ${ns} ${rns}><sheets>${sheets.map((sh, i) => `<sheet name="${x(sh.name)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets></workbook>` },
+    { name: 'xl/_rels/workbook.xml.rels', data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((_, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>` },
+    { name: 'xl/styles.xml', data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet ${ns}><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FF061B3A"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFD21C"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>` });
+  return zipFiles(files);
+}
+async function adminBackup(render) {
+  if (!isAdmin()) return go('a_more');
+  const last = store('TRU_LAST_BACKUP');
+  render(`<h1>Backup</h1><div class="sub">Download a full copy of all your data in one Excel file.</div>
+  <div class="card"><h2>What's inside</h2><div class="list">
+    ${[['Employees', 'Everyone, roles, teams, targets, leave balances'], ['Attendance', 'Every check-in and check-out with location and lateness'], ['Customers', 'Every customer with mobile, status and notes'], ['Leaves', 'All leave and permission requests and decisions'], ['Locations', 'Malls, booths and branches with GPS'], ['Settings', 'Targets, shifts and rules']].map(([t, d]) => `<div class="item"><div><div class="t">${t}</div><div class="d">${d}</div></div><span class="y">✓</span></div>`).join('')}
+  </div><div class="sub" style="margin:12px 0 0">One sheet for each. Medical report photos stay safe in file storage and are not inside this file.</div></div>
+  <div class="card"><div id="bm" class="msg"></div>${last ? `<div class="sub" style="margin:0 0 4px">Last backup on this device: <b class="y">${dt(last)}</b></div>` : ''}
+  <button class="btn" id="bgo">Download backup (Excel)</button><div class="sub" id="bst" style="margin:10px 0 0;text-align:center"></div>
+  <div class="sub" style="margin:10px 0 0">Tip: download a backup once a month and keep it in Google Drive.</div></div>`);
+  $('#bgo').onclick = () => guard($('#bgo'), 'bm', async () => {
+    const st = t => { const e = $('#bst'); if (e) e.textContent = t; };
+    st('Preparing…');
+    const info = await api('api_admin_backup', T({ p_part: 'start', p_from: null, p_to: null }));
+    const part = (k, f, t) => api('api_admin_backup', T({ p_part: k, p_from: f || null, p_to: t || null }));
+    const months = []; let d = new Date(info.first_date.slice(0, 7) + '-01T12:00:00'); const end = info.today;
+    while (d.toLocaleDateString('en-CA') <= end) { const a = d.toLocaleDateString('en-CA'), b = new Date(d.getFullYear(), d.getMonth() + 1, 0, 12).toLocaleDateString('en-CA'); months.push([a, b]); d = new Date(d.getFullYear(), d.getMonth() + 1, 1, 12); }
+    const data = { attendance: [], customers: [], leaves: [] };
+    let n = 0;
+    for (const [a, b] of months) {
+      n++; st(`Downloading month ${n} of ${months.length}…`);
+      const [x, y, z] = await Promise.all([part('attendance', a, b), part('customers', a, b), part('leaves', a, b)]);
+      data.attendance.push(...x); data.customers.push(...y); data.leaves.push(...z);
+    }
+    st('Building Excel file…');
+    const [emp, loc, set] = await Promise.all([part('employees'), part('locations'), part('settings')]);
+    const blob = xlsxBlob([{ name: 'Employees', rows: emp }, { name: 'Attendance', rows: data.attendance }, { name: 'Customers', rows: data.customers }, { name: 'Leaves', rows: data.leaves }, { name: 'Locations', rows: loc }, { name: 'Settings', rows: set }]);
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `TRU-Backup-${todayStr()}.xlsx`; document.body.appendChild(a); a.click(); a.remove();
+    store('TRU_LAST_BACKUP', todayStr());
+    st(`Done ✓ ${emp.length} employees · ${data.attendance.length} attendance days · ${data.customers.length} customers · ${data.leaves.length} leaves`);
+    toast('Backup downloaded ✓');
   });
 }
 async function adminAgent(render, id, month) {
