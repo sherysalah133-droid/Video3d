@@ -3,7 +3,7 @@
 const API_URL = 'https://hsxjcmoocmbubjazoosz.supabase.co/rest/v1/rpc/';
 const API_KEY = 'sb_publishable_DPEti2Oza3YzbniP12G4nw_pKQURwC3';
 const TZ = 'Africa/Cairo';
-const APP_VERSION = '20261218123106';
+const APP_VERSION = '20261218123254';
 const LOCALE = typeof AR !== 'undefined' && AR ? 'ar-EG-u-nu-latn' : 'en-GB';
 if (typeof langBtn === 'undefined') window.langBtn = () => '';
 const APP = document.body.dataset.app || 'main';
@@ -1046,10 +1046,11 @@ async function checkUpdate() {
     if (v && v !== APP_VERSION && sessionStorage.getItem('TRU_UPD') !== v) {
       sessionStorage.setItem('TRU_UPD', v);
       await Promise.all(['app.js', 'i18n.js', 'app.css', ''].map(f => fetch(BASE + f, { cache: 'reload' }).catch(() => {})));
-      location.reload();
+      const u = new URL(location.href); u.searchParams.set('u', v); location.replace(u.href); // new address = never the saved old page
     }
   } catch (e) {}
 }
+(() => { const u = new URL(location.href); if (u.searchParams.has('u')) { u.searchParams.delete('u'); history.replaceState(history.state, '', u.pathname + u.search + u.hash); } })();
 checkUpdate(); document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(); });
 
 /* ============ START ============ */
