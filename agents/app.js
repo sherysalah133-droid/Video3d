@@ -3,7 +3,7 @@
 const API_URL = 'https://hsxjcmoocmbubjazoosz.supabase.co/rest/v1/rpc/';
 const API_KEY = 'sb_publishable_DPEti2Oza3YzbniP12G4nw_pKQURwC3';
 const TZ = 'Africa/Cairo';
-const APP_VERSION = '20261218123951';
+const APP_VERSION = '20261218124157';
 const LOCALE = typeof AR !== 'undefined' && AR ? 'ar-EG-u-nu-latn' : 'en-GB';
 if (typeof langBtn === 'undefined') window.langBtn = () => '';
 const APP = document.body.dataset.app || 'main';
@@ -393,15 +393,30 @@ async function viewCheckIn() {
 async function viewLeaves() {
   const h = await api('api_my_history', T({ p_month: todayStr() }));
   const usedPerm = h.leaves.filter(l => l.leave_type === 'Permission' && l.status !== 'rejected' && l.start_date.slice(0, 7) === todayStr().slice(0, 7)).length;
-  $('#app').innerHTML = `<div class="wrap">${header()}<h1>Leaves & Permissions</h1><div class="sub">Annual balance: <b class="y">${esc(h.annual_balance)} days</b> · Permissions this month: <b class="y">${usedPerm} / ${S.cfg.permissions_per_month}</b></div>
-  <div class="card"><h2>New request</h2><div id="vm" class="msg"></div>
-  <label>Type</label><select id="vt"><option value="Annual">Annual leave</option><option value="Casual">Casual leave</option><option value="Sick">Sick leave</option><option value="Permission">Permission (hours)</option></select>
+  const pend = h.leaves.filter(l => l.status === 'pending').length, appr = h.leaves.filter(l => l.status === 'approved').length, permMax = S.cfg.permissions_per_month;
+  const tile = (ic, label, val, sub) => `<div class="hT"><div class="hTi">${svg(ic)}</div><small>${label}</small><b>${val}</b><span>${sub}</span></div>`;
+  const TYPES = [['Annual', 'Annual leave', '🌴'], ['Casual', 'Casual leave', '☕'], ['Sick', 'Sick leave', '🩺'], ['Permission', 'Permission (hours)', '⏱️']];
+  const dBlk = d => `<div class="dBlk"><b>${new Date(d + 'T12:00:00').getDate()}</b><small>${new Date(d + 'T12:00:00').toLocaleDateString(LOCALE, { month: 'short' })}</small></div>`;
+  $('#app').innerHTML = `<div class="wrap home rep">${header()}
+  <div class="rTop"><div><div class="ey">Time off</div><h1>Leaves & Permissions</h1></div></div>
+  <div class="hTiles">
+    ${tile('leave', 'Annual balance', `${esc(h.annual_balance)} <em>days</em>`, 'left this year')}
+    ${tile('hist', 'Permissions this month', `${usedPerm} <em>/ ${permMax}</em>`, `${Math.max(0, permMax - usedPerm)} left`)}
+    ${tile('menu', 'Pending', pend, 'waiting for review')}
+    ${tile('check', 'Approved', appr, 'requests')}
+  </div>
+  <div class="hCols">
+  <div class="card"><h2>${svg('leave')}New request</h2><div id="vm" class="msg"></div>
+  <label>Type</label><div class="lTypes">${TYPES.map(([v, l, e]) => `<button type="button" class="lType${v === 'Annual' ? ' on' : ''}" data-lt="${v}"><span>${e}</span>${l}</button>`).join('')}</div>
+  <select id="vt" class="hide">${TYPES.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select>
   <div id="vDates" class="row"><div><label>From</label><input id="vs" type="date" value="${todayStr()}"></div><div><label>To</label><input id="ve" type="date" value="${todayStr()}"></div></div>
-  <div id="vTimes" class="hide"><label>Date</label><input id="vd" type="date" value="${todayStr()}"><div class="row"><div><label>From time</label><input id="vf" type="time"></div><div><label>To time</label><input id="vto" type="time"></div></div><div class="sub" style="margin:6px 0 0">Max ${S.cfg.permission_max_hours} hours · ${S.cfg.permissions_per_month} per month</div></div>
+  <div id="vTimes" class="hide"><label>Date</label><input id="vd" type="date" value="${todayStr()}"><div class="row"><div><label>From time</label><input id="vf" type="time"></div><div><label>To time</label><input id="vto" type="time"></div></div><div class="sub" style="margin:6px 0 0">Max ${S.cfg.permission_max_hours} hours · ${permMax} per month</div></div>
   <div id="vFile" class="hide"><label>Medical report (photo or PDF) *</label><input id="vfl" type="file" accept="image/*,application/pdf"></div>
-  <label>Reason</label><textarea id="vr" placeholder="Optional"></textarea>
+  <label>Reason</label><textarea id="vr" rows="2" placeholder="Optional"></textarea>
   <button class="btn" id="vb">Submit Request</button></div>
-  <div class="card"><h2>My requests</h2><div class="list">${h.leaves.length ? h.leaves.map(l => `<div class="item"><div><div class="t">${esc(l.leave_type)} ${l.leave_type === 'Permission' ? `· ${hm(l.from_time)}–${hm(l.to_time)}` : `· ${l.days} day${l.days == 1 ? '' : 's'}`}</div><div class="d">${dt(l.start_date)}${l.end_date !== l.start_date ? ' → ' + dt(l.end_date) : ''}${l.review_note ? ' · “' + esc(l.review_note) + '”' : ''}</div></div>${badge(l.status)}</div>`).join('') : '<div class="muted center">No requests yet.</div>'}</div></div></div>`;
+  <div class="card"><h2 class="hH">${svg('list')}My requests <span class="cnt">${h.leaves.length}</span></h2><div class="list">${h.leaves.length ? h.leaves.map(l => `<div class="item hC">${dBlk(l.start_date)}<div class="hCm"><div class="t">${esc(l.leave_type)} ${l.leave_type === 'Permission' ? `· ${hm(l.from_time)}–${hm(l.to_time)}` : `· ${l.days} day${l.days == 1 ? '' : 's'}`}</div><div class="d">${dt(l.start_date)}${l.end_date !== l.start_date ? ' → ' + dt(l.end_date) : ''}${l.review_note ? ' · “' + esc(l.review_note) + '”' : ''}</div></div>${badge(l.status)}</div>`).join('') : '<div class="empty">No requests yet.</div>'}</div></div>
+  </div></div>`;
+  document.querySelectorAll('[data-lt]').forEach(b => b.onclick = () => { $('#vt').value = b.dataset.lt; document.querySelectorAll('[data-lt]').forEach(x => x.classList.toggle('on', x === b)); sync(); });
   const sync = () => { const t = $('#vt').value; $('#vDates').classList.toggle('hide', t === 'Permission'); $('#vTimes').classList.toggle('hide', t !== 'Permission'); $('#vFile').classList.toggle('hide', t !== 'Sick'); };
   $('#vt').onchange = sync;
   $('#vb').onclick = () => guard($('#vb'), 'vm', async () => {

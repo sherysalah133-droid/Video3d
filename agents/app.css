@@ -236,3 +236,6 @@ th{color:var(--muted);font-weight:600;font-size:12px}
 @media(max-width:420px){.hTiles.two{grid-template-columns:1fr}}
 .sHead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}.sHead h2{margin:0}.sTot{flex:0 0 auto;font-size:12px;font-weight:700;padding:5px 12px;border-radius:20px;background:rgba(255,210,28,.14);color:var(--yellow)}
 .card.home{max-width:none}
+.lTypes{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.lType{display:flex;align-items:center;gap:10px;padding:12px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:#fff;font-weight:600;font-size:13px;cursor:pointer;text-align:start}.lType span{font-size:18px}
+.lType.on{border-color:var(--yellow);background:rgba(255,210,28,.12);color:var(--yellow)}
