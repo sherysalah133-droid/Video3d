@@ -206,7 +206,7 @@ const AR_PHRASES = [
   ['day', 'يوم'], ['min', 'د'], ['customers', 'عملاء'], ['medical report', 'تقرير طبي'], ['request', 'طلب'], ['late', 'تأخير'], ['now', 'الآن'],
   ['No GPS check (any place)', 'بدون فحص GPS (أي مكان)'], ['Location set:', 'تم تحديد الموقع:'], ['✓ Inside', '✓ داخل'], ['m outside', 'م خارج'], ['Mall outline ✓ (must be inside)', 'حدود المول ✓ (لازم يكون جوه)'], ['Max', 'الحد'], ['Weekends', 'الويك إند'], ['Daily', 'يومياً'], ['midnight', 'منتصف الليل'], ['AM', 'ص'], ['PM', 'م'], ['balance', 'الرصيد'], ['total', 'الإجمالي'], ['EGP', 'جنيه'], ['Added', 'أُضيف'], ['Device', 'جهاز'], ['Morning', 'صباحي'], ['Evening', 'مسائي'], ['Night', 'ليلي'], ['Annual', 'سنوية'], ['Casual', 'عارضة'], ['Sick', 'مرضية'], ['Permission', 'إذن'], 
   ['Agent', 'مندوب'], ['Team Leader', 'قائد فريق'], ['Sales Manager', 'مدير مبيعات'], ['Admin', 'مسؤول'], ['Active', 'نشط'], ['Disabled', 'موقوف'],
-  ['In', 'حضور'], ['Out', 'انصراف'], ['ID', 'الرقم']
+  ['In', 'حضور'], ['Out', 'انصراف'], ['ID', 'الرقم'], ['left early', 'خرج بدري'], ['asked', 'طلب الساعة']
 ].sort((a, b) => b[0].length - a[0].length).map(([e, a]) => [new RegExp('(^|[^A-Za-z])' + e.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![A-Za-z])', 'g'), a]);
 
 function tr(text) {
