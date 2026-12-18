@@ -3,7 +3,7 @@
 const API_URL = 'https://hsxjcmoocmbubjazoosz.supabase.co/rest/v1/rpc/';
 const API_KEY = 'sb_publishable_DPEti2Oza3YzbniP12G4nw_pKQURwC3';
 const TZ = 'Africa/Cairo';
-const APP_VERSION = '20261218151304';
+const APP_VERSION = '20261218151658';
 const LOCALE = typeof AR !== 'undefined' && AR ? 'ar-EG-u-nu-latn' : 'en-GB';
 if (typeof langBtn === 'undefined') window.langBtn = () => '';
 const APP = document.body.dataset.app || 'main';
@@ -260,6 +260,7 @@ function go(view, arg) {
 }
 
 /* ============ GPS ============ */
+const APPROX_HELP = 'Your phone is sharing only an approximate location, so check-in will not work. Tap the lock icon next to the address → Permissions → Location → turn on “Use precise location”, then reload. On iPhone: Settings → Privacy & Security → Location Services → your browser → turn on Precise Location.';
 function startGps(onUpdate) {
   stopGps();
   if (!navigator.geolocation) { S.gps = { error: 'This browser does not support location.' }; onUpdate(); return; }
@@ -365,6 +366,7 @@ async function viewCheckIn() {
     if (S.me.skip_location) { el.innerHTML = `<b style="color:var(--ok)">🧪 Test account</b>Location check is off for this account.`; return; }
     if (g.error) el.innerHTML = `<b style="color:var(--bad)">📍 Location problem</b>${esc(g.error)}`;
     else if (g.waiting || !g.lat) el.innerHTML = `<b>📍 Finding your location…</b>Make sure GPS is on. If your phone asks, choose “Precise”, then “Allow while visiting the site”.`;
+    else if (g.acc > 500) el.innerHTML = `<b style="color:var(--bad)">📍 Approximate location – turn on Precise</b>${APPROX_HELP}`;
     else {
       let line = `Accuracy ±${Math.round(g.acc)} m`;
       if (loc && loc.area) { const out = Math.round(areaOutside(g.lat, g.lng, loc.area)), ok = out <= (S.cfg.mall_edge_tolerance_m || 30); line += ` · ${ok ? `<span style="color:var(--ok)">✓ Inside <span data-notr>${esc(loc.name)}</span></span>` : `<span style="color:var(--bad)">✗ ${out} m outside <span data-notr>${esc(loc.name)}</span></span>`}`; }
@@ -397,6 +399,7 @@ async function viewCheckIn() {
     if (!shift) throw new Error('Please select your shift.');
     const skip = !!S.me.skip_location; // test accounts skip the location rules
     const g = S.gps && S.gps.lat ? S.gps : field || skip ? null : await getOnce();
+    if (!field && !skip && g && g.acc > 500) throw new Error('Your phone is sharing an approximate location. Turn on Precise location for this site, then try again.');
     if (!field && !skip && (!g || !g.lat)) throw new Error((S.gps && S.gps.error) || 'Waiting for your location. Make sure GPS is on and location is allowed.');
     const r = await api('api_check_in', T({ p_sales_type: type, p_location_id: type === 'Direct Sales' ? null : locId, p_shift: shift, p_lat: g && g.lat, p_lng: g && g.lng, p_accuracy: g && g.acc }));
     stopGps(); toast(r.attendance && r.attendance.late_minutes ? `Checked in · late ${r.attendance.late_minutes} min` : 'Checked in ✓', r.attendance && r.attendance.late_minutes);
