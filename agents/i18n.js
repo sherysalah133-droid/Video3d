@@ -19,6 +19,7 @@ const AR_DICT = {
   'TRU Admin': 'TRU Admin', 'TRU Finance': 'TRU Finance', 'TRU Sales Managers': 'TRU Sales Managers', 'TRU Team Leaders': 'TRU Team Leaders',
   'SALES OPERATIONS': 'عمليات المبيعات', 'MANAGEMENT': 'الإدارة', 'HEAD OF SALES · SALES MANAGER': 'رئيس المبيعات · مدير المبيعات', 'TEAM LEADERS': 'قادة الفرق',
   'Monthly target': 'التارجت الشهري',
+  'this month': 'هذا الشهر', 'total': 'الإجمالي', 'Day': 'اليوم',
   'Welcome back': 'أهلاً بعودتك', 'or': 'أو', '← Back to welcome page': '→ الرجوع للصفحة الرئيسية', '© TRU Finance · Sales Operations': '© TRU Finance · عمليات المبيعات',
   'Employee Sales Portal': 'بوابة مبيعات الموظفين',
   // nav
@@ -167,6 +168,7 @@ const AR_DICT = {
 };
 // Patterns for texts that mix words and numbers/names.
 const AR_PATTERNS = [
+  [/^(\d+) on time$/, '$1 في الميعاد'], [/^(\d+) customers$/, '$1 عميل'],
   [/^(\d+) left to reach your target$/, 'متبقي $1 للوصول للتارجت'],
   [/^Sign in to continue to (.+)$/, 'سجّل الدخول للمتابعة إلى $1'],
   [/^Team (.+) today$/, 'فريق $1 اليوم'], [/^Leave requests \((\d+)\)$/, 'طلبات الإجازات ($1)'], [/^New accounts \((\d+)\)$/, 'حسابات جديدة ($1)'],

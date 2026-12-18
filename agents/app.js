@@ -3,7 +3,7 @@
 const API_URL = 'https://hsxjcmoocmbubjazoosz.supabase.co/rest/v1/rpc/';
 const API_KEY = 'sb_publishable_DPEti2Oza3YzbniP12G4nw_pKQURwC3';
 const TZ = 'Africa/Cairo';
-const APP_VERSION = '20261218123721';
+const APP_VERSION = '20261218123951';
 const LOCALE = typeof AR !== 'undefined' && AR ? 'ar-EG-u-nu-latn' : 'en-GB';
 if (typeof langBtn === 'undefined') window.langBtn = () => '';
 const APP = document.body.dataset.app || 'main';
@@ -443,17 +443,24 @@ async function viewHistory(month, tab) {
   const late = h.attendance.filter(a => a.late_minutes > 0), cus = h.customers || [], cnt = st => cus.filter(c => c.status === st).length;
   const ach = cnt('approved'), tgt = h.target || 0, pct = tgt ? Math.round(ach / tgt * 100) : 0;
   const months = []; const now = new Date(todayStr() + 'T12:00:00'); for (let i = 0; i < 6; i++) { const m = new Date(now.getFullYear(), now.getMonth() - i, 1); months.push(m.toLocaleDateString('en-CA').slice(0, 7)); }
-  $('#app').innerHTML = `<div class="wrap">${header()}<h1>My report</h1>
-  <select id="hm" style="margin:8px 0 14px">${months.map(m => `<option value="${m}" ${m === month ? 'selected' : ''}>${new Date(m + '-01T12:00:00').toLocaleDateString(LOCALE, { month: 'long', year: 'numeric' })}</option>`).join('')}</select>
-  <div class="grid">
-    <div class="stat y" style="grid-column:1/-1"><small>Monthly target · achieved (approved)</small><b>${ach} <span class="muted" style="font-size:14px">/ ${tgt}</span></b><div class="bar"><i style="width:${Math.min(100, pct)}%"></i></div><div class="muted" style="font-size:12px;margin-top:6px">${pct}% achieved · ${Math.max(0, tgt - ach)} left</div></div>
-    <div class="stat" style="grid-column:1/-1"><small>Days worked · late</small><b>${h.attendance.length} <span class="muted" style="font-size:14px">· ${late.length} late</span></b><div class="muted" style="font-size:12px;margin-top:6px">${late.reduce((s, a) => s + a.late_minutes, 0)} late minutes</div></div>
+  const lateMin = late.reduce((s, a) => s + a.late_minutes, 0), mName = m => new Date(m + '-01T12:00:00').toLocaleDateString(LOCALE, { month: 'long', year: 'numeric' });
+  const tile = (ic, label, val, sub) => `<div class="hT"><div class="hTi">${svg(ic)}</div><small>${label}</small><b>${val}</b><span>${sub}</span></div>`;
+  $('#app').innerHTML = `<div class="wrap home rep">${header()}
+  <div class="rTop"><div><div class="ey">Performance</div><h1>My report</h1></div><select id="hm">${months.map(m => `<option value="${m}" ${m === month ? 'selected' : ''}>${mName(m)}</option>`).join('')}</select></div>
+  <div class="hHero"><div class="hHi"><div class="ey">${mName(month)}</div><h1 style="font-size:22px">Monthly target</h1>
+    <div class="hTags"><span class="hTag">${svg('check')}<b class="y">${ach}</b> approved</span><span class="hTag">${svg('list')}${cus.length} customers</span></div></div>
+    <div class="hGoal"><div class="ring big" style="--p:${Math.min(100, pct)}"><b>${pct}%</b></div><div><small>Achieved</small><b><span class="y">${ach}</span> / ${tgt}</b><span>${Math.max(0, tgt - ach)} left to reach your target</span></div></div></div>
+  <div class="hTiles">
+    ${tile('check', 'Days worked', h.attendance.length, 'this month')}
+    ${tile('hist', 'Late days', late.length, `${h.attendance.length - late.length} on time`)}
+    ${tile('hist', 'Late minutes', lateMin, 'total')}
+    ${tile('list', 'Customers', cus.length, `${ach} approved`)}
   </div>
   ${statusBoxes({ approved: ach, pending: cnt('pending'), rejected: cnt('rejected'), refused: cnt('refused') }, 'Customers this month')}
   <div class="tabs"><button data-ht="day" class="${tab === 'day' ? 'on' : ''}">Day report</button><button data-ht="cus" class="${tab === 'cus' ? 'on' : ''}">Customers</button><button data-ht="att" class="${tab === 'att' ? 'on' : ''}">Attendance</button></div>
   <div id="dayBox" class="${tab === 'day' ? '' : 'hide'}"></div>
-  <div class="card ${tab === 'cus' ? '' : 'hide'}"><div class="list">${cus.length ? cus.map(c => `<div class="item"><div><div class="t" data-notr>${esc(c.customer_name)}</div><div class="d">${esc(c.phone || '')} · ${dt(c.sale_date)} ${tm(c.created_at)}${c.notes ? ' · “' + esc(c.notes) + '”' : ''}</div></div>${badge(c.status)}</div>`).join('') : '<div class="muted center">No customers this month.</div>'}</div></div>
-  <div class="card ${tab === 'att' ? '' : 'hide'}"><div class="list">${h.attendance.length ? h.attendance.map(a => `<div class="item"><div><div class="t">${dayName(a.work_date)} ${dt(a.work_date)} · ${esc(a.shift)}</div><div class="d">${esc(a.location_name || a.sales_type)} · In ${tm(a.check_in_at)} · Out ${tm(a.check_out_at)} · ${a.sales} customers</div></div>${a.late_minutes ? `<span class="badge b-late">Late ${a.late_minutes}m</span>` : '<span class="badge b-ok">On time</span>'}</div>`).join('') : '<div class="muted center">No attendance this month.</div>'}</div></div>
+  <div class="card ${tab === 'cus' ? '' : 'hide'}"><h2 class="hH">${svg('list')}Customers <span class="cnt">${cus.length}</span></h2><div class="list">${cus.length ? cus.map(c => `<div class="item hC"><div class="av sm">${esc(ini(c.customer_name))}</div><div class="hCm"><div class="t" data-notr>${esc(c.customer_name)}</div><div class="d">${esc(c.phone || '')} · ${dt(c.sale_date)} ${tm(c.created_at)}${c.notes ? ' · “' + esc(c.notes) + '”' : ''}</div></div>${badge(c.status)}</div>`).join('') : '<div class="empty">No customers this month.</div>'}</div></div>
+  <div class="card ${tab === 'att' ? '' : 'hide'}"><h2 class="hH">${svg('check')}Attendance <span class="cnt">${h.attendance.length}</span></h2><div class="list">${h.attendance.length ? h.attendance.map(a => `<div class="item hC"><div class="dBlk"><b>${new Date(a.work_date + 'T12:00:00').getDate()}</b><small>${dayName(a.work_date)}</small></div><div class="hCm"><div class="t" data-notr>${esc(a.location_name || a.sales_type)}</div><div class="d">${esc(a.shift)} · In ${tm(a.check_in_at)} · Out ${tm(a.check_out_at)} · ${a.sales} customers</div></div>${a.late_minutes ? `<span class="badge b-late">Late ${a.late_minutes}m</span>` : '<span class="badge b-ok">On time</span>'}</div>`).join('') : '<div class="empty">No attendance this month.</div>'}</div></div>
   <button class="btn ghost ${tab === 'day' ? 'hide' : ''}" id="hdl">Download Excel (CSV)</button></div>`;
   if (tab === 'day') dayReport('dayBox', null, S.cache.dayDate);
   $('#hm').onchange = e => go('history', e.target.value);
@@ -474,7 +481,7 @@ function statusBoxes(c, title) {
   const total = (c.approved || 0) + (c.pending || 0) + (c.rejected || 0) + (c.refused || 0);
   const box = (k, l) => { const v = c[k] || 0, pc = total ? Math.round(v / total * 100) : 0;
     return `<div class="sbx sbx-${k}"><div class="ring" style="--p:${pc}"><b>${v}</b></div><small>${l}</small><span class="pc">${pc}%</span></div>`; };
-  return `<div class="card"><div class="row" style="align-items:center"><h2 style="flex:2;margin:0">${title}</h2><b style="flex:0 0 auto;font-size:15px">Total ${total}</b></div>
+  return `<div class="card"><div class="sHead"><h2>${title}</h2><span class="sTot">Total ${total}</span></div>
     <div class="sgrid">${box('approved', 'Approved')}${box('rejected', 'Rejected')}${box('refused', 'Refused')}${box('pending', 'Pending')}</div></div>`;
 }
 function dayReportHtml(r, own) {
@@ -486,12 +493,12 @@ function dayReportHtml(r, own) {
   const row = (k, v) => `<div class="item"><span class="muted">${k}</span><b>${v}</b></div>`;
   return `${own ? '' : `<div class="card"><h2 style="margin-bottom:4px"><span data-notr>${esc(r.employee.full_name)}</span></h2><div class="sub" style="margin:0 0 10px">${dayName(r.date)} ${dt(r.date)} · Team ${esc(r.employee.team || '—')}</div><div>${status}</div>
     ${a ? `<div class="list" style="margin-top:12px">${row('Sales type', esc(a.sales_type))}${row('Location', `<span data-notr>${esc(a.location_name || '—')}</span>`)}${row('Shift', `${esc(a.shift)} (${esc(a.shift_start || '')})`)}${row('Check in', tm(a.check_in_at))}${row('Check out', a.check_out_at ? tm(a.check_out_at) : '—')}${row('Hours worked', `${Math.floor(worked / 60)}h ${worked % 60}m`)}</div>` : ''}</div>`}
-  <div class="grid">
-    <div class="stat y"><small>Daily target</small><b>${cus.length} <span class="muted" style="font-size:14px">/ ${r.daily_target}</span></b><div class="bar"><i style="width:${Math.min(100, Math.round(cus.length / Math.max(1, r.daily_target) * 100))}%"></i></div></div>
-    <div class="stat"><small>Monthly target · achieved (approved)</small><b>${r.month_approved} <span class="muted" style="font-size:14px">/ ${r.target}</span></b><div class="bar"><i style="width:${Math.min(100, pct)}%"></i></div><div class="muted" style="font-size:12px;margin-top:6px">${pct}% achieved · ${Math.max(0, r.target - r.month_approved)} left</div></div>
+  <div class="hTiles two">
+    <div class="hT"><div class="hTi">${svg('list')}</div><small>Daily target</small><b>${cus.length} <em>/ ${r.daily_target}</em></b><div class="bar"><i style="width:${Math.min(100, Math.round(cus.length / Math.max(1, r.daily_target) * 100))}%"></i></div><span>${ap} approved</span></div>
+    <div class="hT"><div class="hTi">${svg('check')}</div><small>Monthly target · achieved (approved)</small><b>${r.month_approved} <em>/ ${r.target}</em></b><div class="bar"><i style="width:${Math.min(100, pct)}%"></i></div><span>${pct}% achieved · ${Math.max(0, r.target - r.month_approved)} left</span></div>
   </div>
   ${statusBoxes({ approved: ap, pending: n('pending'), rejected: n('rejected'), refused: n('refused') }, 'Customers this day')}
-  <div class="card"><h2>Customers (${cus.length})</h2><div class="list">${cus.length ? cus.map(c => `<div class="item"><div><div class="t" data-notr>${esc(c.customer_name)}</div><div class="d">${esc(c.phone || '')} · ${tm(c.created_at)}${c.notes ? ' · “' + esc(c.notes) + '”' : ''}</div></div>${badge(c.status)}</div>`).join('') : '<div class="muted center">No customers this day.</div>'}</div></div>`;
+  <div class="card home"><h2 class="hH">${svg('list')}Customers <span class="cnt">${cus.length}</span></h2><div class="list">${cus.length ? cus.map(c => `<div class="item hC"><div class="av sm">${esc(ini(c.customer_name))}</div><div class="hCm"><div class="t" data-notr>${esc(c.customer_name)}</div><div class="d">${esc(c.phone || '')} · ${tm(c.created_at)}${c.notes ? ' · “' + esc(c.notes) + '”' : ''}</div></div>${badge(c.status)}</div>`).join('') : '<div class="empty">No customers this day.</div>'}</div></div>`;
 }
 async function dayReport(boxId, empId, date) {
   const box = $('#' + boxId); if (!box) return;
@@ -499,7 +506,7 @@ async function dayReport(boxId, empId, date) {
   try {
     const r = await api('api_day_report', T({ p_employee_id: empId || null, p_date: date || null }));
     if (!$('#' + boxId)) return;
-    box.innerHTML = `<input type="date" id="${boxId}d" value="${r.date}" max="${r.today}" style="margin-bottom:12px">` + dayReportHtml(r, !empId);
+    box.innerHTML = `<div class="dPick"><label for="${boxId}d">${svg('leave')}Day</label><input type="date" id="${boxId}d" value="${r.date}" max="${r.today}"></div>` + dayReportHtml(r, !empId);
     $('#' + boxId + 'd').onchange = e => { S.cache.dayDate = e.target.value; dayReport(boxId, empId, e.target.value); };
   } catch (e) { if (e.message !== '__handled__') box.innerHTML = `<div class="card center">${esc(e.message)}</div>`; }
 }
