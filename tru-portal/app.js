@@ -3,7 +3,7 @@
 const API_URL = 'https://hsxjcmoocmbubjazoosz.supabase.co/rest/v1/rpc/';
 const API_KEY = 'sb_publishable_DPEti2Oza3YzbniP12G4nw_pKQURwC3';
 const TZ = 'Africa/Cairo';
-const APP_VERSION = '20261217233908';
+const APP_VERSION = '20261218113210';
 const LOCALE = typeof AR !== 'undefined' && AR ? 'ar-EG-u-nu-latn' : 'en-GB';
 if (typeof langBtn === 'undefined') window.langBtn = () => '';
 const APP = document.body.dataset.app || 'main';
@@ -381,17 +381,29 @@ async function viewLeaves() {
   $('#vb').onclick = () => guard($('#vb'), 'vm', async () => {
     const t = $('#vt').value, perm = t === 'Permission';
     let file = null;
-    if (t === 'Sick' && $('#vfl').files[0]) file = await readFile($('#vfl').files[0]);
-    await api('api_submit_leave', T({ p_type: t, p_start: perm ? $('#vd').value : $('#vs').value, p_end: perm ? null : $('#ve').value, p_from: perm ? $('#vf').value || null : null, p_to: perm ? $('#vto').value || null : null, p_reason: $('#vr').value, p_file_name: file && file.name, p_mime: file && file.mime, p_file_base64: file && file.data }));
+    if (t === 'Sick' && $('#vfl').files[0]) { file = await readFile($('#vfl').files[0]); file.path = (await medFn({ action: 'upload', mime: file.mime, data: file.data })).path; }
+    await api('api_submit_leave', T({ p_type: t, p_start: perm ? $('#vd').value : $('#vs').value, p_end: perm ? null : $('#ve').value, p_from: perm ? $('#vf').value || null : null, p_to: perm ? $('#vto').value || null : null, p_reason: $('#vr').value, p_file_name: file && file.name, p_mime: file && file.mime, p_file_base64: null, p_file_path: file && file.path }));
     toast('Request sent ✓'); go('leaves');
   });
+}
+// medical reports live in private file storage; this server function checks the session and gives short links
+async function medFn(body) {
+  let r, j;
+  try { r = await fetch(API_URL.replace('/rest/v1/rpc/', '/functions/v1/medical'), { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: API_KEY }, body: JSON.stringify(Object.assign({ token: S.token }, body)) }); j = await r.json(); }
+  catch (e) { throw new Error('No internet connection. Please try again.'); }
+  if (!r.ok || j.error) {
+    const m = j.error || 'Something went wrong. Please try again.';
+    if (m.startsWith('SESSION_EXPIRED')) { closeModal(); signOutLocal(m.replace('SESSION_EXPIRED: ', '')); throw new Error('__handled__'); }
+    throw new Error(m);
+  }
+  return j;
 }
 async function readFile(f) {
   if (f.type.startsWith('image/')) {
     const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('Could not read the photo.')); i.src = URL.createObjectURL(f); });
-    const k = Math.min(1, 1600 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+    const k = Math.min(1, 1400 / Math.max(img.width, img.height)), c = document.createElement('canvas');
     c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-    return { name: f.name.replace(/\.\w+$/, '') + '.jpg', mime: 'image/jpeg', data: c.toDataURL('image/jpeg', 0.72).split(',')[1] };
+    return { name: f.name.replace(/\.\w+$/, '') + '.jpg', mime: 'image/jpeg', data: c.toDataURL('image/jpeg', 0.7).split(',')[1] };
   }
   if (f.size > 3 * 1024 * 1024) throw new Error('The file is too large (max 3 MB).');
   const data = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = () => rej(new Error('Could not read the file.')); r.readAsDataURL(f); });
@@ -551,13 +563,7 @@ ${(p.passwords || []).length ? `  <div class="card"><h2>Password changes (${(p.p
       toast(y ? 'Approved ✓' : 'Rejected'); goMgr('approvals');
     } catch (e) { if (e.message !== '__handled__') toast(e.message, 1); }
   }));
-  document.querySelectorAll('[data-rep]').forEach(b => b.onclick = async () => {
-    try {
-      const f = await api('api_admin_medical_report', T({ p_leave_id: b.dataset.rep }));
-      const src = `data:${f.mime_type};base64,${f.data_base64}`;
-      modal(`<h2>Medical report</h2>${(f.mime_type || '').startsWith('image/') ? `<img src="${src}" style="width:100%;border-radius:12px">` : `<a class="btn" href="${src}" download="${esc(f.file_name || 'report.pdf')}">Download ${esc(f.file_name || 'file')}</a>`}<button class="btn ghost" onclick="closeModal()">Close</button>`);
-    } catch (e) { if (e.message !== '__handled__') toast(e.message, 1); }
-  });
+  document.querySelectorAll('[data-rep]').forEach(b => b.onclick = () => showReport(b.dataset.rep));
 }
 async function mgrTeam(render) {
   const list = await api('api_admin_employees', T());
@@ -852,9 +858,11 @@ async function adminAgent(render, id, month) {
 }
 async function showReport(leaveId) {
   try {
-    const f = await api('api_admin_medical_report', T({ p_leave_id: leaveId }));
-    const src = `data:${f.mime_type};base64,${f.data_base64}`;
-    modal(`<h2>Medical report</h2>${(f.mime_type || '').startsWith('image/') ? `<img src="${src}" style="width:100%;border-radius:12px">` : `<a class="btn" href="${src}" download="${esc(f.file_name || 'report.pdf')}">Download ${esc(f.file_name || 'file')}</a>`}<button class="btn ghost" onclick="closeModal()">Close</button>`);
+    modal('<h2>Medical report</h2><div class="loading"><span class="spin"></span></div>');
+    const f = await medFn({ action: 'view', leave_id: leaveId });
+    const src = f.url || `data:${f.mime_type};base64,${f.data_base64}`;
+    if (!$('.modalBg')) return;
+    modal(`<h2>Medical report</h2>${(f.mime_type || '').startsWith('image/') ? `<img src="${esc(src)}" style="width:100%;border-radius:12px" alt="">` : `<a class="btn" href="${esc(src)}" target="_blank" rel="noopener" download="${esc(f.file_name || 'report.pdf')}">Open ${esc(f.file_name || 'file')}</a>`}<button class="btn ghost" onclick="closeModal()">Close</button>`);
   } catch (e) { if (e.message !== '__handled__') toast(e.message, 1); }
 }
 async function editAttendance(a, done) {

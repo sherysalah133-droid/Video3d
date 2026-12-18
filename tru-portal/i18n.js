@@ -137,7 +137,7 @@ const AR_DICT = {
   'rejected refused': 'مرفوض / رفض العميل', 'refused': 'رفض العميل',
   'customers': 'العملاء', 'time': 'الوقت', 'leave type': 'نوع الإجازة', 'start date': 'من تاريخ', 'end date': 'إلى تاريخ',
   // errors
-  'No internet connection. Please try again.': 'لا يوجد اتصال بالإنترنت. حاول مرة أخرى.', 'Something went wrong. Please try again.': 'حدث خطأ. حاول مرة أخرى.',
+  'No internet connection. Please try again.': 'لا يوجد اتصال بالإنترنت. حاول مرة أخرى.', 'Too many uploads today. Please try again tomorrow.': 'رفعت ملفات كتير النهارده. حاول بكره.', 'The upload failed. Please try again.': 'فشل رفع الملف. حاول مرة أخرى.', 'Could not open the file.': 'تعذر فتح الملف.', 'The medical report upload failed. Please attach it again.': 'فشل رفع التقرير الطبي. ارفعه مرة أخرى.', 'The file is too large (max 5 MB).': 'الملف كبير جدًا (الحد الأقصى 5 ميجا).', 'Please attach a photo or a PDF.': 'من فضلك ارفع صورة أو ملف PDF.', 'No medical report on this request.': 'لا يوجد تقرير طبي في هذا الطلب.', 'Something went wrong. Please try again.': 'حدث خطأ. حاول مرة أخرى.',
   'Account not found.': 'الحساب غير موجود.', 'Admin setup code is not valid.': 'كود إعداد المسؤول غير صحيح.', 'Check in first, then add customers.': 'سجّل حضورك الأول وبعدين أضف العملاء.',
   'Check-out must be after check-in.': 'الانصراف لازم يكون بعد الحضور.', 'Choose a valid shift.': 'اختر وردية صحيحة.', 'Current password is incorrect.': 'كلمة المرور الحالية غير صحيحة.',
   'Customer not found.': 'العميل غير موجود.', 'Device not found.': 'الجهاز غير موجود.', 'Device not recognised. Please reload the page.': 'الجهاز غير معروف. أعد تحميل الصفحة.',
