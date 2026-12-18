@@ -3,7 +3,7 @@
 const API_URL = 'https://hsxjcmoocmbubjazoosz.supabase.co/rest/v1/rpc/';
 const API_KEY = 'sb_publishable_DPEti2Oza3YzbniP12G4nw_pKQURwC3';
 const TZ = 'Africa/Cairo';
-const APP_VERSION = '20261218171437';
+const APP_VERSION = '20261218172323';
 const LOCALE = typeof AR !== 'undefined' && AR ? 'ar-EG-u-nu-latn' : 'en-GB';
 if (typeof langBtn === 'undefined') window.langBtn = () => '';
 const APP = document.body.dataset.app || 'main';
@@ -829,6 +829,7 @@ function leaderBoard(people, meId) {
 function bindPeople(root) {
   root.querySelectorAll('[data-ag]').forEach(b => b.onclick = () => { S.cache.agentTab = 'day'; S.cache.dayDate = null; PANEL ? go('a_agent', b.dataset.ag) : go('mgr', 'agent:' + b.dataset.ag); });
 }
+const REP_SECS = () => APP === 'managers' || ADMIN_APP;
 async function peopleOverview(st) {
   let d;
   try { d = await api('api_people_summary', T({ p_from: st.from, p_to: st.to })); }
@@ -860,6 +861,7 @@ async function mgrReports(render) {
   if (!REP_KINDS().some(k => k[0] === st.kind)) st.kind = 'overview';
   if (st.period !== 'custom') [st.from, st.to] = repPeriod(st.period);
   const periods = [['today', 'Today'], ['yesterday', 'Yesterday'], ['week', 'Last 7 days'], ['month', 'This month'], ['lastmonth', 'Last month'], ['custom', 'Choose dates']];
+  if (REP_SECS()) return repSecs(render, st, periods);
   render(`<h1>Reports</h1>
   <div class="repk">${REP_KINDS().map(([k, l]) => `<button data-rk="${k}" class="${k === st.kind ? 'on' : ''}">${l}</button>`).join('')}</div>
   <div class="perk">${periods.map(([k, l]) => `<button data-rp="${k}" class="${k === st.period ? 'on' : ''}">${l}</button>`).join('')}</div>
@@ -890,6 +892,88 @@ async function mgrReports(render) {
     ${rows.length > 500 ? '<div class="sub">Showing first 500 rows. Download Excel for all.</div>' : ''}</div>`;
   $('#rq').oninput = e => { const q = e.target.value.toLowerCase(); document.querySelectorAll('#rtb tr').forEach(tr => tr.classList.toggle('hide', !tr.dataset.s.includes(q))); };
   $('#rd').onclick = () => {
+    const q = v => { v = v == null ? '' : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+    const csv = '\ufeff' + [cols.map(c => q(REP_COLS[c] || c)).join(','), ...rows.map(r => cols.map(c => q(r[c])).join(','))].join('\r\n');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = `TRU-${title.replace(/\W+/g, '-')}-${st.from}-to-${st.to}.csv`; document.body.appendChild(a); a.click(); a.remove();
+  };
+}
+/* Reports as main points + headings (managers & admin) */
+const REP_DESC = { performance: 'Customers, approved and target for each person', attendance: 'Check-in and check-out for every day', late: 'Who came late and by how many minutes', sales: 'Every customer with their status', leaves: 'Leave requests and decisions' };
+async function repSecs(render, st, periods) {
+  render(`<h1>Reports</h1>
+  <div class="perk">${periods.map(([k, l]) => `<button data-rp="${k}" class="${k === st.period ? 'on' : ''}">${l}</button>`).join('')}</div>
+  <div class="row ${st.period === 'custom' ? '' : 'hide'}" id="rcus"><div><label>From</label><input id="rf" type="date" value="${st.from}"></div><div><label>To</label><input id="rt2" type="date" value="${st.to}"></div></div>
+  <div id="rm" class="msg"></div><div id="rout"><div class="loading"><span class="spin"></span></div></div>`);
+  document.querySelectorAll('[data-rp]').forEach(b => b.onclick = () => { st.period = b.dataset.rp; mgrReports(render); });
+  const cus = () => { st.from = $('#rf').value; st.to = $('#rt2').value; if (st.from && st.to) mgrReports(render); };
+  $('#rf').onchange = cus; $('#rt2').onchange = cus;
+  let d;
+  try { d = await api('api_people_summary', T({ p_from: st.from, p_to: st.to })); }
+  catch (e) { if (e.message !== '__handled__') { $('#rout').innerHTML = ''; msg('rm', e.message); } return; }
+  const out = $('#rout'); if (!out) return;
+  const ppl = d.people, s = sumP(ppl), pc = pctOf(s.approved, s.target), range = st.from === st.to ? dt(st.from) : `${dt(st.from)} → ${dt(st.to)}`;
+  const teams = {}; ppl.forEach(p => (teams[p.team || ''] = teams[p.team || ''] || []).push(p));
+  const names = Object.keys(teams).sort((a, b) => (a === '') - (b === '') || sumP(teams[b]).approved - sumP(teams[a]).approved || a.localeCompare(b));
+  const tName = n => n ? (/^team\b/i.test(n) ? '' : 'Team ') + `<span data-notr>${esc(n)}</span>` : 'No team';
+  const best = names.find(n => n), bs = best ? sumP(teams[best]) : null;
+  const lazy = REP_KINDS().filter(k => REP_DESC[k[0]]);
+  out.innerHTML = `<div class="srch"><input id="pq" placeholder="Search agent or team leader name" autocomplete="off"><div id="pres" class="pres hide"></div></div>
+  <div class="hero"><div class="tmp"><div class="ring big" style="--p:${Math.min(100, pc)}"><b>${pc}%</b></div><small>of target</small></div>
+    <div class="hgrid"><div><small>Approved</small><b class="ok">${s.approved}</b></div><div><small>Target</small><b>${s.target}</b></div><div><small>Customers</small><b>${s.customers}</b></div></div></div>
+  <div class="sub" style="margin:0 0 10px">${range}</div>
+  <div class="secs">
+  ${sec('r_mix', 'list', 'Customer results', `${s.approved} approved · ${s.rejected} rejected · ${s.pending} pending · ${s.refused} refused`, statusBoxes(s, `Customers · ${range}`) + `<div class="hTiles">${aTile('user', 'Agents', ppl.filter(p => p.role === 'agent').length, '')}${aTile('star', 'Team leaders', ppl.filter(p => p.role === 'leader').length, '')}${aTile('hist', 'Days worked', s.days_worked, '')}${aTile('out', 'Late days', s.late_days, '')}</div>`)}
+  ${sec('r_teams', 'team', 'Teams', best ? `${pl(names.length, 'team')} · best <span data-notr>${esc(best)}</span> ${pctOf(bs.approved, bs.target)}%` : 'No agents yet.', `<div class="secs">${names.map(n => { const m = teams[n], ld = m.filter(p => p.role === 'leader'), ag = m.filter(p => p.role !== 'leader'), ts = sumP(m);
+    return sec('rt_' + n, null, tName(n), `${pctOf(ts.approved, ts.target)}% of target · ${ts.approved} approved · ${pl(ag.length, 'agent')}`,
+      `<div class="sub" style="margin:0 0 8px">${ld.length ? 'Leader: ' + ld.map(l => `<b data-notr>${esc(l.full_name)}</b>`).join(', ') : 'No team leader'}</div>${numStrip(ts)}${ld.length ? `<div class="tml">Team leader</div>${ld.map(personRow).join('')}` : ''}<div class="tml">Agents (${ag.length})</div>${ag.map(personRow).join('') || '<div class="muted center" style="padding:8px">No agents in this team.</div>'}`); }).join('') || '<div class="empty">No agents yet.</div>'}</div>`)}
+  ${sec('r_top5', 'star', 'Top 5 daily', '<span id="r5s">…</span>', '<div id="r5"><div class="loading"><span class="spin"></span></div></div>')}
+  ${lazy.map(([k, l]) => sec('rk_' + k, { performance: 'chart', attendance: 'hist', late: 'hist', sales: 'list', leaves: 'leave' }[k], l, `<span id="rs_${k}">${REP_DESC[k]}</span>`, `<div id="rb_${k}"><div class="loading"><span class="spin"></span></div></div>`, `data-rk2="${k}"`)).join('')}
+  </div>`;
+  bindPeople(out);
+  topFive($('#r5'), st.from, st.to).then(() => { const e = $('#r5s'); if (!e) return; const n = document.querySelectorAll('#r5 .tp').length, f = document.querySelector('#r5 .tp .tpN .link'); e.innerHTML = n ? `${pl(document.querySelectorAll('#r5 > .card').length, 'day')}${f ? ` · <span data-notr>${esc(f.textContent)}</span>` : ''}` : 'No results yet'; });
+  out.querySelectorAll('[data-rk2]').forEach(dd => { const k = dd.dataset.rk2; let done = false; const go1 = () => { if (done || !dd.open) return; done = true; repTable($('#rb_' + k), $('#rs_' + k), k, st); }; dd.addEventListener('toggle', go1); go1(); });
+  const q = $('#pq'), res = $('#pres');
+  q.oninput = () => {
+    const v = q.value.trim().toLowerCase();
+    if (!v) { res.classList.add('hide'); return; }
+    const hit = ppl.filter(p => (p.full_name + ' ' + (p.phone || '')).toLowerCase().includes(v)).slice(0, 8);
+    res.classList.remove('hide');
+    res.innerHTML = hit.map(p => `<button data-ag="${p.id}"><span class="av sm${p.role === 'leader' ? ' ld' : ''}" data-notr>${esc(ini(p.full_name))}</span><span style="flex:1;min-width:0;text-align:start"><b data-notr>${esc(p.full_name)}</b><small>${esc(ROLE_NAME[p.role])} · Team ${esc(p.team || '—')}</small></span><span class="y">${p.approved} / ${p.target}</span></button>`).join('') || '<div class="muted center" style="padding:12px">No one found.</div>';
+    bindPeople(res);
+  };
+  q.onkeydown = e => { if (e.key === 'Enter') { const b = res.querySelector('[data-ag]'); if (b) b.click(); } };
+}
+async function repTable(box, sumEl, kind, st) {
+  let rows;
+  try { rows = await api('api_admin_report', T({ p_kind: kind, p_from: st.from, p_to: st.to })); }
+  catch (e) { if (e.message !== '__handled__') box.innerHTML = `<div class="msg err">${esc(e.message)}</div>`; return; }
+  if (!box.isConnected) return;
+  const title = REP_KINDS().find(k => k[0] === kind)[1];
+  if (!rows.length) { box.innerHTML = '<div class="empty">No data for this period.</div>'; sumEl.textContent = 'No data for this period.'; return; }
+  const cols = Object.keys(rows[0]), isDate = c => ['date', 'from', 'to'].includes(c);
+  const cell = (c, v) => v == null || v === '' ? '<span class="muted">—</span>' : c === 'status' ? badge(String(v)) : isDate(c) ? dt(v) : c === 'achieved_pct' ? `<b>${esc(v)}%</b>` : ['agent', 'customer', 'location'].includes(c) ? `<span data-notr>${esc(v)}</span>` : esc(v);
+  const nums = cols.filter(c => !['achieved_pct', 'target'].includes(c) && rows.some(r => typeof r[c] === 'number') && rows.every(r => r[c] == null || typeof r[c] === 'number'));
+  const tot = (list, c) => list.reduce((a, r) => a + Number(r[c] || 0), 0);
+  const grouped = cols.includes('agent');
+  const once = grouped && cols.includes('team') && new Set(rows.map(r => r.agent)).size === rows.length, key = once ? 'team' : 'agent';
+  const sub = grouped ? cols.filter(c => c !== key && !(key === 'agent' && c === 'team')) : cols;
+  const cnt = (n, u) => u === 'person' ? (n === 1 ? '1 person' : n + ' people') : pl(n, u);
+  const unit = key === 'team' ? 'person' : kind === 'late' ? 'time' : kind === 'sales' ? 'customer' : kind === 'leaves' ? 'request' : 'day';
+  const gN = sub.filter(c => nums.includes(c)).slice(0, 2);
+  const table = list => `<div class="tbl"><table><thead><tr>${sub.map(c => `<th>${REP_COLS[c] || esc(c.replace(/_/g, ' '))}</th>`).join('')}</tr></thead><tbody>${list.slice(0, 300).map(r => `<tr data-s="${esc(Object.values(r).join(' ').toLowerCase())}">${sub.map(c => `<td>${cell(c, r[c])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  let body;
+  if (grouped) {
+    const groups = {}; rows.forEach(r => (groups[r[key] || ''] = groups[r[key] || ''] || []).push(r));
+    const keys = Object.keys(groups).sort((a, b) => (a === '') - (b === '') || (key === 'team' ? a.localeCompare(b) : groups[b].length - groups[a].length || a.localeCompare(b)));
+    body = `<div class="secs rgs">${keys.map(k => { const g = groups[k];
+      return sec('rg_' + kind + '_' + k, null, k ? (key === 'team' && !/^team\b/i.test(k) ? 'Team ' : '') + `<span data-notr>${esc(k)}</span>` : 'No team', [cnt(g.length, unit), ...gN.map(c => `${REP_COLS[c] || c} ${tot(g, c)}`)].join(' · '), table(g)); }).join('')}</div>`;
+    sumEl.innerHTML = [cnt(Object.keys(groups).length, key === 'team' ? 'team' : 'person'), ...nums.slice(0, 1).map(c => `${REP_COLS[c] || c} ${tot(rows, c)}`)].join(' · ');
+  } else { body = table(rows); sumEl.innerHTML = [pl(rows.length, 'row'), ...nums.slice(0, 1).map(c => `${REP_COLS[c] || c} ${tot(rows, c)}`)].join(' · '); }
+  box.innerHTML = `<div class="row" style="align-items:center;margin-bottom:10px;gap:8px"><input class="rq" placeholder="Search in this report" style="flex:1;margin:0"><button class="btn sm ghost rd" style="flex:0 0 auto">Download Excel</button></div>${body}${rows.length > 300 ? '<div class="sub">Long list: download Excel for everything.</div>' : ''}`;
+  box.querySelector('.rq').oninput = e => { const q = e.target.value.toLowerCase();
+    if (!grouped) { box.querySelectorAll('tbody tr').forEach(tr => tr.classList.toggle('hide', !tr.dataset.s.includes(q))); return; }
+    box.querySelectorAll('.rgs > details').forEach(d => { let any = false; d.querySelectorAll('tbody tr').forEach(tr => { const h = !!q && !tr.dataset.s.includes(q); tr.classList.toggle('hide', h); any = any || !h; }); d.classList.toggle('hide', !any); if (q) d.open = any; }); };
+  box.querySelector('.rd').onclick = () => {
     const q = v => { v = v == null ? '' : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
     const csv = '\ufeff' + [cols.map(c => q(REP_COLS[c] || c)).join(','), ...rows.map(r => cols.map(c => q(r[c])).join(','))].join('\r\n');
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = `TRU-${title.replace(/\W+/g, '-')}-${st.from}-to-${st.to}.csv`; document.body.appendChild(a); a.click(); a.remove();
