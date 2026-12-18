@@ -3,7 +3,7 @@
 const API_URL = 'https://hsxjcmoocmbubjazoosz.supabase.co/rest/v1/rpc/';
 const API_KEY = 'sb_publishable_DPEti2Oza3YzbniP12G4nw_pKQURwC3';
 const TZ = 'Africa/Cairo';
-const APP_VERSION = '20261218152719';
+const APP_VERSION = '20261218161544';
 const LOCALE = typeof AR !== 'undefined' && AR ? 'ar-EG-u-nu-latn' : 'en-GB';
 if (typeof langBtn === 'undefined') window.langBtn = () => '';
 const APP = document.body.dataset.app || 'main';
@@ -40,17 +40,22 @@ function deviceLabel() {
 
 /* ============ API ============ */
 async function api(fn, params, opts) {
-  let res, body;
-  for (let attempt = 0; attempt < 3; attempt++) {
+  let res, body, resent = false;
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const ac = new AbortController(), timer = setTimeout(() => ac.abort(), 25000); // a weak network never leaves a button stuck
     try {
-      res = await fetch(API_URL + fn, { method: 'POST', headers: { apikey: API_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(params || {}) });
+      res = await fetch(API_URL + fn, { method: 'POST', headers: { apikey: API_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(params || {}), signal: ac.signal });
       body = await res.json().catch(() => null);
-      if (res.status >= 500 || res.status === 429) { await sleep(600 * (attempt + 1)); continue; }
+      clearTimeout(timer);
+      if ((res.status >= 500 || res.status === 429) && attempt < 3) { resent = true; await sleep(700 * (attempt + 1) + Math.random() * 500); continue; }
       break;
-    } catch (e) { if (attempt === 2) throw new Error('No internet connection. Please try again.'); await sleep(800 * (attempt + 1)); }
+    } catch (e) { clearTimeout(timer); if (attempt === 3) throw new Error('No internet connection. Please try again.'); resent = true; await sleep(800 * (attempt + 1) + Math.random() * 500); }
   }
+  if (!res) throw new Error('No internet connection. Please try again.');
   if (!res.ok) {
     const m = (body && body.message) || 'Something went wrong. Please try again.';
+    // the first try reached the server but its answer was lost: the customer is already saved, so this is a success
+    if (resent && fn === 'api_add_customer' && /already added a customer with this phone/.test(m)) return { ok: true };
     if (m.startsWith('SESSION_EXPIRED')) { signOutLocal(m.replace('SESSION_EXPIRED: ', '')); throw new Error('__handled__'); }
     throw new Error(m);
   }
@@ -1207,12 +1212,12 @@ function editLeave(l, done) {
   $('#ldl').onclick = () => guard($('#ldl'), 'lm3', async () => { if (!confirm('Delete this request?')) return; await api('api_admin_delete_leave', T({ p_id: l.id })); closeModal(); toast('Deleted'); done(); });
 }
 async function adminCustomers(render, f) {
-  f = f || S.cache.custFilter || { from: todayStr().slice(0, 8) + '01', to: todayStr(), q: '' }; S.cache.custFilter = f;
+  f = f || S.cache.custFilter || { from: todayStr(), to: todayStr(), q: '' }; S.cache.custFilter = f;
   const rows = await api('api_admin_customers', T({ p_from: f.from, p_to: f.to, p_q: f.q }));
   const c = k => rows.filter(r => r.status === k).length;
   render(`<div class="rTop"><h1>Customers</h1></div><div class="sub" style="margin-top:-6px">Search, fix or delete any customer record</div>
   <div class="card"><div class="cFlt"><div><label>From</label><input id="cf" type="date" value="${f.from}"></div><div><label>To</label><input id="ct" type="date" value="${f.to}"></div><div class="cQ"><label>Search</label><input id="cq" value="${esc(f.q)}" placeholder="Name, mobile, agent"></div><button class="btn" id="cgo">Search</button></div></div>
-  <div class="hTiles">${aTile('list', 'Customers', rows.length + (rows.length === 1000 ? '+' : ''), rows.length === 1000 ? 'showing first 1000' : `${dt(f.from)} → ${dt(f.to)}`)}${aTile('check', 'Approved', c('approved'), `${pctOf(c('approved'), rows.length)}%`)}${aTile('hist', 'Pending', c('pending'))}${aTile('out', 'Rejected · Refused', `${c('rejected')} · ${c('refused')}`)}</div>
+  <div class="hTiles">${aTile('list', 'Customers', rows.length + (rows.length === 5000 ? '+' : ''), rows.length === 5000 ? 'latest 5000 · use Reports → Excel for all' : `${dt(f.from)} → ${dt(f.to)}`)}${aTile('check', 'Approved', c('approved'), `${pctOf(c('approved'), rows.length)}%`)}${aTile('hist', 'Pending', c('pending'))}${aTile('out', 'Rejected · Refused', `${c('rejected')} · ${c('refused')}`)}</div>
   <div class="card">${chips('cfc', [['all', 'All', rows.length], ['approved', 'Approved', c('approved')], ['pending', 'Pending', c('pending')], ['rejected', 'Rejected', c('rejected')], ['refused', 'Refused', c('refused')]])}
   <input id="cq2" placeholder="Filter this list" style="margin-bottom:10px">
   <div class="list" id="cl">${rows.map(r => `<div class="item hC" data-f="${esc(r.status)}" data-s="${esc((r.customer_name + ' ' + (r.phone || '') + ' ' + (r.agent || '') + ' ' + (r.team || '') + ' ' + (r.notes || '')).toLowerCase())}"><div class="av sm" data-notr>${esc(ini(r.customer_name))}</div>
