@@ -3,7 +3,7 @@
 const API_URL = 'https://hsxjcmoocmbubjazoosz.supabase.co/rest/v1/rpc/';
 const API_KEY = 'sb_publishable_DPEti2Oza3YzbniP12G4nw_pKQURwC3';
 const TZ = 'Africa/Cairo';
-const APP_VERSION = '20261218113730';
+const APP_VERSION = '20261218114230';
 const LOCALE = typeof AR !== 'undefined' && AR ? 'ar-EG-u-nu-latn' : 'en-GB';
 if (typeof langBtn === 'undefined') window.langBtn = () => '';
 const APP = document.body.dataset.app || 'main';
@@ -853,16 +853,40 @@ function xlsxBlob(sheets) { // [{name, rows:[{col:val}]}]
     { name: 'xl/styles.xml', data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet ${ns}><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FF061B3A"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFD21C"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>` });
   return zipFiles(files);
 }
+const GAS_BACKUP = "// TRU Finance \u2013 automatic monthly backup to Google Drive\n// Run \"setup\" once. After that it runs by itself on the 1st of every month.\nconst TRU_URL = 'https://hsxjcmoocmbubjazoosz.supabase.co/rest/v1/rpc/api_backup_auto';\nconst TRU_APIKEY = '__APIKEY__';\nconst TRU_KEY = '__KEY__';\nconst TRU_FOLDER = 'TRU Backups';\n\nfunction setup() {\n  ScriptApp.getProjectTriggers().filter(function (t) { return t.getHandlerFunction() === 'backupNow'; }).forEach(function (t) { ScriptApp.deleteTrigger(t); });\n  ScriptApp.newTrigger('backupNow').timeBased().onMonthDay(1).atHour(7).inTimezone('Africa/Cairo').create();\n  backupNow();\n}\n\nfunction truCall_(part, from, to) {\n  const r = UrlFetchApp.fetch(TRU_URL, { method: 'post', contentType: 'application/json', headers: { apikey: TRU_APIKEY },\n    payload: JSON.stringify({ p_key: TRU_KEY, p_part: part, p_from: from || null, p_to: to || null }), muteHttpExceptions: true });\n  if (r.getResponseCode() !== 200) throw new Error('TRU backup failed: ' + r.getContentText());\n  return JSON.parse(r.getContentText());\n}\n\nfunction backupNow() {\n  const info = truCall_('start');\n  const ymd = function (x) { return Utilities.formatDate(x, 'UTC', 'yyyy-MM-dd'); };\n  const att = [], cus = [], lv = [];\n  let d = new Date(info.first_date.slice(0, 7) + '-01T12:00:00Z');\n  while (ymd(d) <= info.today) {\n    const a = ymd(d), b = ymd(new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0, 12)));\n    Array.prototype.push.apply(att, truCall_('attendance', a, b));\n    Array.prototype.push.apply(cus, truCall_('customers', a, b));\n    Array.prototype.push.apply(lv, truCall_('leaves', a, b));\n    d = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1, 12));\n  }\n  const sheets = [['Employees', truCall_('employees')], ['Attendance', att], ['Customers', cus], ['Leaves', lv], ['Locations', truCall_('locations')], ['Settings', truCall_('settings')]];\n  const ss = SpreadsheetApp.create('TRU Backup ' + info.today);\n  sheets.forEach(function (s, i) {\n    const name = s[0], rows = s[1];\n    const sh = i === 0 ? ss.getSheets()[0].setName(name) : ss.insertSheet(name);\n    const cols = rows.length ? Object.keys(rows[0]) : ['No data'];\n    const values = [cols].concat(rows.map(function (r) { return cols.map(function (c) { const v = r[c]; return v === null || v === undefined ? '' : typeof v === 'boolean' ? (v ? 'Yes' : 'No') : v; }); }));\n    if (values.length > sh.getMaxRows()) sh.insertRowsAfter(sh.getMaxRows(), values.length - sh.getMaxRows());\n    if (cols.length > sh.getMaxColumns()) sh.insertColumnsAfter(sh.getMaxColumns(), cols.length - sh.getMaxColumns());\n    cols.forEach(function (c, j) { if (/Mobile|Employee ID|Phone/.test(c)) sh.getRange(1, j + 1, values.length, 1).setNumberFormat('@'); });\n    sh.getRange(1, 1, values.length, cols.length).setValues(values);\n    sh.getRange(1, 1, 1, cols.length).setFontWeight('bold').setBackground('#FFD21C').setFontColor('#061B3A');\n    sh.setFrozenRows(1);\n    if (rows.length) sh.getRange(1, 1, values.length, cols.length).createFilter();\n  });\n  const it = DriveApp.getFoldersByName(TRU_FOLDER), folder = it.hasNext() ? it.next() : DriveApp.createFolder(TRU_FOLDER);\n  DriveApp.getFileById(ss.getId()).moveTo(folder);\n  Logger.log('Backup saved: ' + ss.getUrl());\n}\n";
+function autoBackupBox(st) {
+  return `<div class="card"><h2>Automatic backup to Google Drive</h2>
+  ${st.on ? `<div class="msg show info" style="margin:0 0 10px">On · set up ${dt(st.created_at)}${st.last_run_at ? ` · last backup ${dt(st.last_run_at)} ${tm(st.last_run_at)}` : ' · waiting for the first backup'}</div>` : '<div class="sub" style="margin:0 0 6px">Off. Set it up once and a full backup is saved in your Google Drive on the 1st of every month.</div>'}
+  <button class="btn ${st.on ? 'ghost' : ''}" id="abNew">${st.on ? 'Set up again (new key)' : 'Set up automatic backup'}</button>${st.on ? '<button class="btn ghost" id="abOff">Turn off</button>' : ''}</div>`;
+}
+function bindAutoBackup(st) {
+  if ($('#abOff')) $('#abOff').onclick = () => guard($('#abOff'), 'bm', async () => { if (!confirm('Turn off the automatic backup? The Google script will stop working.')) return; await api('api_admin_backup_key', T({ p_action: 'off' })); toast('Turned off'); go('a_backup'); });
+  $('#abNew').onclick = () => guard($('#abNew'), 'bm', async () => {
+    if (st.on && !confirm('Make a new key? The old Google script stops working until you paste the new one.')) return;
+    const k = await api('api_admin_backup_key', T({ p_action: 'new' }));
+    const code = GAS_BACKUP.replace('__APIKEY__', API_KEY).replace('__KEY__', k.key);
+    modal(`<h2>Automatic backup – 4 steps</h2><div class="sub">Do this once, on a computer.</div>
+    <div class="list">${[['1', 'Open script.google.com and sign in with the Google account that should keep the backups. Click “New project”.'], ['2', 'Delete what is there, then paste the script below (press Copy).'], ['3', 'Click Save, choose “setup” in the list at the top, then click Run.'], ['4', 'Click “Review permissions”, choose your account, then “Advanced” → “Go to project” → “Allow”.']].map(([n, t]) => `<div class="item"><div class="av sm ld" style="width:30px;height:30px;font-size:13px">${n}</div><div style="flex:1">${t}</div></div>`).join('')}</div>
+    <textarea readonly data-notr style="min-height:140px;font-family:monospace;font-size:11px;direction:ltr">${esc(code)}</textarea>
+    <button class="btn" id="abCopy">Copy script</button>
+    <div class="sub" style="margin:10px 0 0">Done: the first backup is saved right away in the “TRU Backups” folder in Google Drive, then on the 1st of every month at 7 AM. The key is shown only now. Keep the script private.</div>
+    <button class="btn ghost" id="abDone">Close</button>`);
+    $('#abCopy').onclick = () => { if (navigator.clipboard) navigator.clipboard.writeText(code).then(() => toast('Copied ✓'), () => toast('Select the text and copy it', 1)); };
+    $('#abDone').onclick = () => { closeModal(); go('a_backup'); };
+  });
+}
 async function adminBackup(render) {
   if (!isAdmin()) return go('a_more');
-  const last = store('TRU_LAST_BACKUP');
+  const last = store('TRU_LAST_BACKUP'), ab = await api('api_admin_backup_key', T({ p_action: 'status' }));
   render(`<h1>Backup</h1><div class="sub">Download a full copy of all your data in one Excel file.</div>
   <div class="card"><h2>What's inside</h2><div class="list">
     ${[['Employees', 'Everyone, roles, teams, targets, leave balances'], ['Attendance', 'Every check-in and check-out with location and lateness'], ['Customers', 'Every customer with mobile, status and notes'], ['Leaves', 'All leave and permission requests and decisions'], ['Locations', 'Malls, booths and branches with GPS'], ['Settings', 'Targets, shifts and rules']].map(([t, d]) => `<div class="item"><div><div class="t">${t}</div><div class="d">${d}</div></div><span class="y">✓</span></div>`).join('')}
   </div><div class="sub" style="margin:12px 0 0">One sheet for each. Medical report photos stay safe in file storage and are not inside this file.</div></div>
   <div class="card"><div id="bm" class="msg"></div>${last ? `<div class="sub" style="margin:0 0 4px">Last backup on this device: <b class="y">${dt(last)}</b></div>` : ''}
   <button class="btn" id="bgo">Download backup (Excel)</button><div class="sub" id="bst" style="margin:10px 0 0;text-align:center"></div>
-  <div class="sub" style="margin:10px 0 0">Tip: download a backup once a month and keep it in Google Drive.</div></div>`);
+  <div class="sub" style="margin:10px 0 0">Tip: download a backup once a month and keep it in Google Drive.</div></div>
+  ${autoBackupBox(ab)}`);
+  bindAutoBackup(ab);
   $('#bgo').onclick = () => guard($('#bgo'), 'bm', async () => {
     const st = t => { const e = $('#bst'); if (e) e.textContent = t; };
     st('Preparing…');
