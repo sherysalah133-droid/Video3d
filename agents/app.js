@@ -3,7 +3,7 @@
 const API_URL = 'https://hsxjcmoocmbubjazoosz.supabase.co/rest/v1/rpc/';
 const API_KEY = 'sb_publishable_DPEti2Oza3YzbniP12G4nw_pKQURwC3';
 const TZ = 'Africa/Cairo';
-const APP_VERSION = '20261218150910';
+const APP_VERSION = '20261218151304';
 const LOCALE = typeof AR !== 'undefined' && AR ? 'ar-EG-u-nu-latn' : 'en-GB';
 if (typeof langBtn === 'undefined') window.langBtn = () => '';
 const APP = document.body.dataset.app || 'main';
@@ -364,7 +364,7 @@ async function viewCheckIn() {
     const loc = locs.find(l => l.id === locId);
     if (S.me.skip_location) { el.innerHTML = `<b style="color:var(--ok)">🧪 Test account</b>Location check is off for this account.`; return; }
     if (g.error) el.innerHTML = `<b style="color:var(--bad)">📍 Location problem</b>${esc(g.error)}`;
-    else if (g.waiting || !g.lat) el.innerHTML = `<b>📍 Finding your location…</b>Make sure GPS is on.`;
+    else if (g.waiting || !g.lat) el.innerHTML = `<b>📍 Finding your location…</b>Make sure GPS is on. If your phone asks, choose “Precise”, then “Allow while visiting the site”.`;
     else {
       let line = `Accuracy ±${Math.round(g.acc)} m`;
       if (loc && loc.area) { const out = Math.round(areaOutside(g.lat, g.lng, loc.area)), ok = out <= (S.cfg.mall_edge_tolerance_m || 30); line += ` · ${ok ? `<span style="color:var(--ok)">✓ Inside <span data-notr>${esc(loc.name)}</span></span>` : `<span style="color:var(--bad)">✗ ${out} m outside <span data-notr>${esc(loc.name)}</span></span>`}`; }
