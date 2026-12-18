@@ -3,7 +3,7 @@
 const API_URL = 'https://hsxjcmoocmbubjazoosz.supabase.co/rest/v1/rpc/';
 const API_KEY = 'sb_publishable_DPEti2Oza3YzbniP12G4nw_pKQURwC3';
 const TZ = 'Africa/Cairo';
-const APP_VERSION = '20261218122643';
+const APP_VERSION = '20261218123106';
 const LOCALE = typeof AR !== 'undefined' && AR ? 'ar-EG-u-nu-latn' : 'en-GB';
 if (typeof langBtn === 'undefined') window.langBtn = () => '';
 const APP = document.body.dataset.app || 'main';
@@ -132,14 +132,33 @@ function showLanding() {
 }
 
 /* ============ AUTH SCREENS ============ */
+const AUTH_IC = {
+  mail: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>',
+  lock: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>',
+  eye: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>' };
+function authShell(inner) {
+  return `<div class="auth"><aside class="aSide"><div class="brand"><div class="logo">TRU</div><div><b>${esc(APP_INFO.name)}</b><small>${esc(APP_INFO.sub)}</small></div></div>
+  <div class="aMid"><div class="eyebrow">TRU FINANCE</div><div class="big">SALES<br><span class="y">OPERATIONS</span></div>
+  <p>A centralized platform designed to support our sales team, organize daily operations, and keep sales activities and performance clear and connected.</p>
+  <div class="pills"><span>DAILY SALES</span><span>PERFORMANCE</span><span>LEAVES</span><span>REQUESTS</span></div></div>
+  <small class="aCopy">© TRU Finance · Sales Operations</small></aside>
+  <main class="aMain"><div class="authCard"><div class="aMob"><div class="logo big">TRU</div><div class="aMobN">${esc(APP_INFO.name)}</div></div>${inner}</div></main></div>`;
+}
+function bindAuthShell() {
+  document.querySelectorAll('[data-eye]').forEach(b => b.onclick = () => { const i = $('#' + b.dataset.eye); i.type = i.type === 'password' ? 'text' : 'password'; b.classList.toggle('on', i.type === 'text'); });
+  const w = $('#toWelcome'); if (w) w.onclick = showLanding;
+}
 function showLogin(note, kind) {
   setNav(null);
-  $('#app').innerHTML = `<div class="wrap"><div class="authCard"><div class="logo big">TRU</div><h1>TRU Finance</h1><div class="sub">Employee Sales Portal</div>
+  $('#app').innerHTML = authShell(`<h1>Welcome back</h1><div class="sub">Sign in to continue to ${esc(APP_INFO.name)}</div>
   <div class="card"><div id="lm" class="msg"></div>
-  <label>Company Email</label><input id="em" type="email" autocomplete="username" placeholder="name@trufinance.app" value="${esc(store('TRU_LOGIN_EMAIL') || '')}">
-  <label>Password</label><input id="pw" type="password" autocomplete="current-password" placeholder="Enter your password">
+  <label>Company Email</label><div class="ifld"><span class="ic">${AUTH_IC.mail}</span><input id="em" type="email" autocomplete="username" placeholder="name@trufinance.app" value="${esc(store('TRU_LOGIN_EMAIL') || '')}"></div>
+  <label>Password</label><div class="ifld"><span class="ic">${AUTH_IC.lock}</span><input id="pw" type="password" autocomplete="current-password" placeholder="Enter your password"><button type="button" class="eye" data-eye="pw" aria-label="Show password">${AUTH_IC.eye}</button></div>
   <button class="btn" id="lb">Sign In</button>
-  <button class="link" id="toSignup">First time? Create an account</button></div><div class="center" style="margin-top:14px">${langBtn()}</div></div></div>`;
+  <div class="or"><span>or</span></div>
+  <button class="btn ghost" id="toSignup">First time? Create an account</button></div>
+  <div class="aFoot">${APP === 'main' ? '<button class="link" id="toWelcome">← Back to welcome page</button>' : ''}${langBtn()}</div>`);
+  bindAuthShell();
   if (note) msg('lm', note, kind || 'info');
   const go = () => guard($('#lb'), 'lm', async () => {
     const email = $('#em').value.trim().toLowerCase(), pass = $('#pw').value;
@@ -153,7 +172,7 @@ function showLogin(note, kind) {
   $('#toSignup').onclick = showSignup;
 }
 function showSignup() {
-  $('#app').innerHTML = `<div class="wrap"><div class="authCard"><div class="logo big">TRU</div><h1>Create account</h1><div class="sub">Your manager will approve it</div>
+  $('#app').innerHTML = authShell(`<h1>Create account</h1><div class="sub">Your manager will approve it</div>
   <div class="card"><div id="sm" class="msg"></div>
   <label>Full name</label><input id="fn" autocomplete="name">
   <label>Company Email</label><input id="em" type="email" placeholder="name@trufinance.app">
@@ -164,7 +183,9 @@ function showSignup() {
   <div id="scBox" class="hide"><label>Admin setup code</label><input id="sc" autocomplete="off" placeholder="Only for the first admin"></div>
   <button class="btn" id="sb">Create Account</button>
   <button class="link" id="toLogin">Already have an account? Sign in</button>
-  <button class="link" id="toAdmin" style="font-size:11px;color:var(--muted);font-weight:400">I have an admin setup code</button></div></div></div>`;
+  <button class="link" id="toAdmin" style="font-size:11px;color:var(--muted);font-weight:400">I have an admin setup code</button></div>
+  <div class="aFoot">${langBtn()}</div>`);
+  bindAuthShell();
   $('#toLogin').onclick = () => showLogin();
   $('#toAdmin').onclick = () => { $('#scBox').classList.remove('hide'); $('#toAdmin').remove(); };
   $('#sb').onclick = () => guard($('#sb'), 'sm', async () => {
