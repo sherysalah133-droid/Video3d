@@ -301,3 +301,32 @@ input,select{min-height:46px}
 .cFlt>*{min-width:0}.cFlt input{min-width:0;width:100%;box-sizing:border-box}.sGrid>*{min-width:0}
 [dir=rtl] .mGo{transform:scaleX(-1)}
 .hTiles.three{grid-template-columns:repeat(3,1fr)}@media(max-width:700px){.hTiles.three{grid-template-columns:1fr 1fr}}
+
+/* analysis */
+.anTabs{display:flex;gap:8px;overflow-x:auto;margin:0 0 12px}
+.anTabs button{flex:0 0 auto;min-height:44px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--muted);font:inherit;font-size:14px;cursor:pointer}
+.anTabs button.on{background:var(--yellow);color:var(--navy);border-color:var(--yellow);font-weight:700}
+.anRange{margin:0 0 12px}
+.dUp{color:var(--ok);font-weight:600}.dDn{color:var(--bad);font-weight:600}.dNo{color:var(--muted)}
+.anBar{height:8px;border-radius:4px;background:rgba(255,255,255,.07);margin:10px 0}.anBar i{display:block;height:100%;border-radius:4px;background:var(--yellow)}
+.anMix{display:flex;gap:2px;height:14px;border-radius:4px;overflow:hidden;margin:6px 0 10px}.anMix i{display:block;min-width:4px}
+.m-approved{background:var(--ok)}.m-pending{background:var(--warn)}.m-rejected{background:var(--bad)}.m-refused{background:#94A3B8}.m-total{background:rgba(255,210,28,.35)}
+.anLeg{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--muted)}.anLeg span{display:flex;align-items:center;gap:6px}.anLeg i{width:10px;height:10px;border-radius:3px;display:inline-block}.anLeg b{color:var(--text)}
+.anDays{display:flex;align-items:flex-end;gap:3px;height:150px;padding-top:6px;overflow-x:auto}
+.anD{flex:1 0 14px;display:flex;flex-direction:column;align-items:center;height:100%;position:relative;outline:none}
+.anDc{flex:1;width:100%;display:flex;align-items:flex-end}.anDc i{display:flex;align-items:flex-end;width:100%;background:rgba(255,210,28,.35);border-radius:4px 4px 0 0;min-height:2px;overflow:hidden}.anDc em{display:block;width:100%;background:var(--ok)}
+.anD small{font-size:10px;color:var(--muted);margin-top:4px}
+.anTip{display:none;position:absolute;bottom:100%;left:50%;transform:translateX(-50%);background:#000;color:#fff;font-size:12px;padding:6px 8px;border-radius:8px;white-space:nowrap;z-index:5}
+.anD:hover .anTip,.anD:focus .anTip{display:block}
+.anGrid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}@media(max-width:700px){.anGrid{grid-template-columns:1fr}}
+.anCard{margin:0}.anTop{display:flex;align-items:center;gap:12px}.anTop>div:nth-child(2){flex:1;min-width:0}.anTop h2{margin:0;font-size:17px}.anTop small{color:var(--muted);font-size:12px}
+.anBig{text-align:end}.anBig b{display:block;font-size:26px;font-weight:800;color:var(--yellow)}.anBig small{font-size:11px}
+.anNums{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:4px 0 10px}.anNums small{display:block;color:var(--muted);font-size:11px}.anNums b{font-size:16px}
+.anNums.sm{grid-template-columns:repeat(auto-fit,minmax(64px,1fr));margin:0}.anNums.sm b{font-size:14px}
+.anVs{font-size:12px;color:var(--muted);margin-top:8px}
+.anRow{align-items:flex-start;gap:12px}.anRm{flex:1;min-width:0}.anRow .rk{flex:0 0 28px;height:28px;border-radius:8px;display:grid;place-items:center;background:rgba(255,210,28,.12);color:var(--yellow);font-weight:700;font-size:13px}
+.anTop .rk{flex:0 0 32px;height:32px;border-radius:10px;display:grid;place-items:center;background:rgba(255,210,28,.12);color:var(--yellow);font-weight:700}
+.anSort{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:13px;color:var(--muted);margin-bottom:10px}.anSort button{min-height:36px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:none;color:var(--text);font:inherit;font-size:13px;cursor:pointer}.anSort button.on{border-color:var(--yellow);color:var(--yellow)}
+#nav button{min-width:0}
+.hT span.dUp,.hT .dUp{color:var(--ok)}.hT span.dDn,.hT .dDn{color:var(--bad)}.hT b span{font-size:inherit;color:inherit;margin:0}
+.anTabs{display:grid;grid-template-columns:repeat(4,auto);justify-content:start}@media(max-width:560px){.anTabs{grid-template-columns:repeat(4,1fr)}.anTabs button{padding:0 6px;font-size:13px}}

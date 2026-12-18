@@ -3,7 +3,7 @@
 const API_URL = 'https://hsxjcmoocmbubjazoosz.supabase.co/rest/v1/rpc/';
 const API_KEY = 'sb_publishable_DPEti2Oza3YzbniP12G4nw_pKQURwC3';
 const TZ = 'Africa/Cairo';
-const APP_VERSION = '20261218161844';
+const APP_VERSION = '20261218162835';
 const LOCALE = typeof AR !== 'undefined' && AR ? 'ar-EG-u-nu-latn' : 'en-GB';
 if (typeof langBtn === 'undefined') window.langBtn = () => '';
 const APP = document.body.dataset.app || 'main';
@@ -90,6 +90,7 @@ function badge(status) { return `<span class="badge b-${esc(status)}">${esc(stat
 function closeModal() { const m = $('.modalBg'); if (m) m.remove(); }
 function modal(html) { closeModal(); const bg = document.createElement('div'); bg.className = 'modalBg'; bg.innerHTML = `<div class="modal">${html}</div>`; bg.addEventListener('click', e => { if (e.target === bg) closeModal(); }); document.body.appendChild(bg); return bg; }
 const ICONS = {
+  chart: '<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>',
   home: '<path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',
   leave: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
   hist: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
@@ -234,7 +235,7 @@ async function boot() {
 }
 function navItems() {
   const r = S.me.role, items = [];
-  if (APP === 'managers') return [['a_home', 'Home', 'home'], ['a_appr', 'Approvals', 'check'], ['a_team', 'Team', 'team'], ['a_reports', 'Reports', 'list'], ['profile', 'Account', 'user']];
+  if (APP === 'managers') return [['a_home', 'Home', 'home'], ['a_appr', 'Approvals', 'check'], ['a_team', 'Team', 'team'], ['a_anal', 'Analysis', 'chart'], ['a_reports', 'Reports', 'list'], ['profile', 'Account', 'user']];
   if (APP === 'leaders' && r === 'leader') return [['today', 'Home', 'home'], ['a_home', 'My team', 'team'], ['a_appr', 'Leaves', 'check'], ['a_reports', 'Reports', 'list'], ['profile', 'Account', 'user']];
   if (VIEW_APP) return [['a_home', 'Home', 'home'], ['a_appr', 'Leaves', 'check'], ['a_team', 'Team', 'team'], ['a_reports', 'Reports', 'list'], ['profile', 'Account', 'user']];
   if (ADMIN_APP) return [['a_home', 'Home', 'home'], ['a_appr', 'Approvals', 'check'], ['a_team', 'Team', 'team'], ['a_data', 'Customers', 'list'], ['a_more', 'More', 'menu']];
@@ -255,10 +256,10 @@ function go(view, arg) {
   if (view !== 'today') stopGps();
   const V = { today: viewToday, leaves: viewLeaves, history: viewHistory, profile: viewProfile, mgr: viewManager,
     a_home: () => mgrOverview(adminRender()), a_appr: () => mgrApprovals(adminRender()), a_team: () => mgrTeam(adminRender()),
-    a_data: () => adminCustomers(adminRender()), a_more: adminMore, a_reports: () => mgrReports(adminRender(ADMIN_APP)),
+    a_data: () => adminCustomers(adminRender()), a_more: adminMore, a_reports: () => mgrReports(adminRender(ADMIN_APP)), a_anal: () => mgrAnalysis(adminRender(ADMIN_APP)),
     a_locs: () => mgrLocations(adminRender(true)), a_backup: () => adminBackup(adminRender(true)), a_settings: () => mgrSettings(adminRender(true)), a_activity: () => adminActivity(adminRender(true)),
     a_agent: id => adminAgent(adminRender(true), id) };
-  const navKey = (ADMIN_APP ? { a_reports: 'a_more', a_backup: 'a_more', a_locs: 'a_more', a_settings: 'a_more', a_activity: 'a_more', profile: 'a_more', a_agent: 'a_team' } : VIEW_APP ? { a_agent: APP === 'leaders' && S.me.role === 'leader' ? 'a_home' : 'a_team' } : {})[view] || view;
+  const navKey = (ADMIN_APP ? { a_anal: 'a_more', a_reports: 'a_more', a_backup: 'a_more', a_locs: 'a_more', a_settings: 'a_more', a_activity: 'a_more', profile: 'a_more', a_agent: 'a_team' } : VIEW_APP ? { a_agent: APP === 'leaders' && S.me.role === 'leader' ? 'a_home' : 'a_team' } : {})[view] || view;
   setNav(navKey);
   $('#app').innerHTML = '<div class="loading"><span class="spin"></span></div>';
   Promise.resolve(V[view](arg)).catch(e => { if (e.message !== '__handled__') $('#app').innerHTML = `<div class="wrap">${header()}<div class="card center"><p>${esc(e.message)}</p><button class="btn" id="rt">Try again</button></div></div>`, $('#rt') && ($('#rt').onclick = () => go(view, arg)); });
@@ -872,6 +873,87 @@ async function mgrReports(render) {
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = `TRU-${title.replace(/\W+/g, '-')}-${st.from}-to-${st.to}.csv`; document.body.appendChild(a); a.click(); a.remove();
   };
 }
+/* ============ ANALYSIS (managers) ============ */
+async function mgrAnalysis(render) {
+  const st = S.cache.an = Object.assign({ period: 'month', tab: 'overview' }, S.cache.an || {});
+  if (st.period !== 'custom') [st.from, st.to] = repPeriod(st.period);
+  const periods = [['today', 'Today'], ['week', 'Last 7 days'], ['month', 'This month'], ['lastmonth', 'Last month'], ['custom', 'Choose dates']];
+  const tabs = [['overview', 'Overall'], ['areas', 'Areas'], ['leaders', 'Team leaders'], ['agents', 'Agents']];
+  render(`<div class="rTop"><h1>Analysis</h1></div>
+  <div class="perk">${periods.map(([k, l]) => `<button data-ap="${k}" class="${k === st.period ? 'on' : ''}">${l}</button>`).join('')}</div>
+  <div class="row ${st.period === 'custom' ? '' : 'hide'}" id="acus"><div><label>From</label><input id="af" type="date" value="${st.from}"></div><div><label>To</label><input id="at" type="date" value="${st.to}"></div></div>
+  <div class="anTabs">${tabs.map(([k, l]) => `<button data-at="${k}" class="${k === st.tab ? 'on' : ''}">${l}</button>`).join('')}</div>
+  <div id="am" class="msg"></div><div id="aout"><div class="loading"><span class="spin"></span></div></div>`);
+  document.querySelectorAll('[data-ap]').forEach(b => b.onclick = () => { st.period = b.dataset.ap; mgrAnalysis(render); });
+  document.querySelectorAll('[data-at]').forEach(b => b.onclick = () => { st.tab = b.dataset.at; document.querySelectorAll('[data-at]').forEach(x => x.classList.toggle('on', x === b)); if (S.cache.anData) anDraw(st, S.cache.anData); });
+  const cus = () => { if ($('#af').value && $('#at').value) { st.from = $('#af').value; st.to = $('#at').value; mgrAnalysis(render); } };
+  $('#af').onchange = cus; $('#at').onchange = cus;
+  let d;
+  try { d = await api('api_analysis', T({ p_from: st.from, p_to: st.to })); }
+  catch (e) { if (e.message !== '__handled__') { $('#aout').innerHTML = ''; msg('am', e.message); } return; }
+  if (!$('#aout')) return;
+  S.cache.anData = d; anDraw(st, d);
+}
+const anRate = (a, r) => a + r ? Math.round(a * 100 / (a + r)) : 0;
+const anDelta = (cur, prev) => { if (!prev) return cur ? '<span class="dUp">new</span>' : '<span class="dNo">—</span>'; const p = Math.round((cur - prev) * 100 / prev); return p > 0 ? `<span class="dUp">▲ ${p}%</span>` : p < 0 ? `<span class="dDn">▼ ${-p}%</span>` : '<span class="dNo">= 0%</span>'; };
+const anTgt = (approved, target, days) => { const t = Math.round((target || 0) * Math.min(days, 31) / 30); return t ? Math.round(approved * 100 / t) : null; };
+const anBar = (v, max) => `<div class="anBar"><i style="width:${max ? Math.max(v ? 3 : 0, Math.round(v * 100 / max)) : 0}%"></i></div>`;
+const anMix = o => { const tot = o.approved + o.rejected + o.pending + o.refused; if (!tot) return ''; const seg = (k, c) => o[k] ? `<i class="m-${k}" style="flex:${o[k]}" title="${c}: ${o[k]}"></i>` : '';
+  return `<div class="anMix">${seg('approved', 'Approved')}${seg('pending', 'Pending')}${seg('rejected', 'Rejected')}${seg('refused', 'Refused')}</div>
+  <div class="anLeg"><span><i class="m-approved"></i>Approved <b>${o.approved}</b></span><span><i class="m-pending"></i>Pending <b>${o.pending}</b></span><span><i class="m-rejected"></i>Rejected <b>${o.rejected}</b></span><span><i class="m-refused"></i>Refused <b>${o.refused}</b></span></div>`; };
+function anDraw(st, d) {
+  const out = $('#aout'); if (!out) return;
+  const range = d.from === d.to ? dt(d.from) : `${dt(d.from)} → ${dt(d.to)}`, prevR = d.prev_from === d.prev_to ? dt(d.prev_from) : `${dt(d.prev_from)} → ${dt(d.prev_to)}`;
+  const o = d.overall, at = d.attendance, rate = anRate(o.approved, o.rejected), tg = anTgt(o.approved, d.target, d.days);
+  const head = `<div class="sub anRange">${range} · compared with ${prevR}</div>`;
+  if (st.tab === 'overview') {
+    const maxDay = Math.max(1, ...d.by_day.map(x => x.customers)), bestA = d.by_area.find(a => a.customers), bestL = d.by_leader.find(l => l.customers), bestP = d.by_agent.find(a => a.customers);
+    out.innerHTML = `${head}
+    <div class="hHero"><div class="hHi"><div class="ey"><span>Whole company</span></div><h1>Overall performance</h1>
+      <div class="hTags"><span class="hTag">${svg('team')}${at.active_people} / ${d.people} people worked</span><span class="hTag">${svg('hist')}${at.late_days} late days</span></div></div>
+      <div class="hGoal"><div class="ring big" style="--p:${Math.min(100, tg || 0)}"><b>${tg == null ? '—' : tg + '%'}</b></div><div><small>Of target</small><b><span class="y">${o.approved}</span> approved</b><span>target ${Math.round(d.target * Math.min(d.days, 31) / 30)} for this period</span></div></div></div>
+    <div class="hTiles">${aTile('list', 'Customers', o.customers, anDelta(o.customers, o.prev_customers))}${aTile('check', 'Approved', o.approved, anDelta(o.approved, o.prev_approved))}${aTile('star', 'Approval rate', rate + '%', 'approved ÷ (approved + rejected)')}${aTile('hist', 'Late / left early', at.late_days, `of ${at.days} work days`)}</div>
+    <div class="card"><h2 class="hH">${svg('list')}Customer results</h2>${anMix(o) || '<div class="empty">No customers in this period.</div>'}</div>
+    ${d.by_day.length > 1 ? `<div class="card"><h2 class="hH">${svg('hist')}Customers per day</h2><div class="anDays">${d.by_day.map(x => `<div class="anD" tabindex="0"><div class="anDc"><i style="height:${Math.round(x.customers * 100 / maxDay)}%"><em style="height:${x.customers ? Math.round(x.approved * 100 / x.customers) : 0}%"></em></i></div><small>${new Date(x.date + 'T12:00:00').getDate()}</small><span class="anTip">${dt(x.date)} · ${x.customers} customers · ${x.approved} approved</span></div>`).join('')}</div>
+      <div class="anLeg"><span><i class="m-total"></i>All customers</span><span><i class="m-approved"></i>Approved</span></div></div>` : ''}
+    <div class="hTiles three">${aTile('pin', 'Best area', bestA ? esc(bestA.city) : '—', bestA ? `${bestA.approved} approved` : '')}${aTile('star', 'Best team', bestL ? esc(bestL.team) : '—', bestL ? `${bestL.approved} approved` : '')}${aTile('user', 'Best agent', bestP ? `<span data-notr>${esc(bestP.full_name)}</span>` : '—', bestP ? `${bestP.approved} approved` : '')}</div>`;
+  }
+  if (st.tab === 'areas') {
+    const max = Math.max(1, ...d.by_area.map(a => a.approved));
+    out.innerHTML = `${head}<div class="anGrid">${d.by_area.map((a, i) => `<div class="card anCard"><div class="anTop"><span class="rk">${i + 1}</span><div><h2>${esc(a.city)}</h2><small>${a.locations} locations · ${a.people} people worked</small></div><div class="anBig"><b>${a.approved}</b><small>approved</small></div></div>
+      ${anBar(a.approved, max)}
+      <div class="anNums"><div><small>Customers</small><b>${a.customers}</b></div><div><small>Approval rate</small><b>${anRate(a.approved, a.rejected)}%</b></div><div><small>Work days</small><b>${a.days}</b></div><div><small>Late days</small><b>${a.late_days}</b></div></div>
+      ${anMix(a)}<div class="anVs">vs previous period: ${anDelta(a.approved, a.prev_approved)}</div></div>`).join('')}</div>`;
+  }
+  if (st.tab === 'leaders') {
+    const max = Math.max(1, ...d.by_leader.map(l => l.approved));
+    out.innerHTML = `${head}<div class="card"><h2 class="hH">${svg('star')}Teams ranked by approved <span class="cnt">${d.by_leader.length}</span></h2><div class="list">${d.by_leader.map((l, i) => { const tp = anTgt(l.approved, l.target, d.days);
+      return `<div class="item anRow"><span class="rk">${i + 1}</span><div class="anRm"><div class="t">${l.leader ? `<button class="link" data-ag="${l.leader_id}" data-notr>${esc(l.leader)}</button>` : '<span class="muted">No team leader</span>'}</div><div class="d">Team <span data-notr>${esc(l.team)}</span> · ${pl(l.agents, 'agent')}</div>${anBar(l.approved, max)}
+        <div class="anNums sm"><div><small>Approved</small><b>${l.approved}</b></div><div><small>Customers</small><b>${l.customers}</b></div><div><small>Rate</small><b>${anRate(l.approved, l.rejected)}%</b></div><div><small>Target</small><b>${tp == null ? '—' : tp + '%'}</b></div><div><small>Late days</small><b>${l.late_days}</b></div></div></div></div>`; }).join('') || '<div class="empty">No teams yet.</div>'}</div></div>`;
+    bindPeople(out);
+  }
+  if (st.tab === 'agents') {
+    const cities = [...new Set(d.by_agent.map(a => a.city).filter(Boolean))];
+    const sorts = [['approved', 'Approved'], ['rate', 'Approval rate'], ['customers', 'Customers'], ['late', 'Late days']];
+    st.sort = st.sort || 'approved';
+    const key = { approved: a => [a.approved, a.approved + a.rejected], rate: a => [anRate(a.approved, a.rejected), a.approved], customers: a => [a.customers, a.approved], late: a => [a.late_days, a.late_minutes] }[st.sort];
+    const list = [...d.by_agent].sort((x, y) => { const p = key(x), q = key(y); return q[0] - p[0] || q[1] - p[1] || x.full_name.localeCompare(y.full_name); });
+    const max = Math.max(1, ...list.map(a => a.approved));
+    out.innerHTML = `${head}<div class="card"><h2 class="hH">${svg('user')}Every agent <span class="cnt">${list.length}</span></h2>
+      <div class="anSort">Sort by: ${sorts.map(([k, l]) => `<button data-as="${k}" class="${k === st.sort ? 'on' : ''}">${l}</button>`).join('')}</div>
+      ${chips('anc', [['all', 'All areas', list.length], ...cities.map(c => [c.toLowerCase().replace(/\W+/g, '-'), c, list.filter(a => a.city === c).length])])}
+      <input id="anq" placeholder="Search name, team or team leader" style="margin-bottom:10px">
+      <div class="list" id="anl">${list.map((a, i) => { const tp = anTgt(a.approved, a.target, d.days);
+        return `<div class="item anRow" data-f="${(a.city || '').toLowerCase().replace(/\W+/g, '-')}" data-s="${esc((a.full_name + ' ' + (a.team || '') + ' ' + (a.leader || '')).toLowerCase())}"><span class="rk">${i + 1}</span><div class="anRm">
+        <div class="t"><button class="link" data-ag="${a.id}" data-notr>${esc(a.full_name)}</button>${a.role === 'leader' ? ' <span class="badge b-muted">Team leader</span>' : ''}</div>
+        <div class="d">${a.city ? esc(a.city) + ' · ' : ''}Team <span data-notr>${esc(a.team || '—')}</span>${a.leader ? ` · Leader <span data-notr>${esc(a.leader)}</span>` : ''}</div>${anBar(a.approved, max)}
+        <div class="anNums sm"><div><small>Approved</small><b>${a.approved}</b></div><div><small>Customers</small><b>${a.customers}</b></div><div><small>Rate</small><b>${anRate(a.approved, a.rejected)}%</b></div><div><small>Target</small><b>${tp == null ? '—' : tp + '%'}</b></div><div><small>Days</small><b>${a.days}</b></div><div><small>Late</small><b>${a.late_days}</b></div></div></div></div>`; }).join('') || '<div class="empty">No agents yet.</div>'}</div>
+      <button class="btn ghost hide" id="anm"></button></div>`;
+    out.querySelectorAll('[data-as]').forEach(b => b.onclick = () => { st.sort = b.dataset.as; anDraw(st, d); });
+    listFilter('#anl', '#anc', '#anq', '#anm', 25);
+    bindPeople(out);
+  }
+}
 async function mgrLocations(render) {
   const list = await api('api_admin_locations', T());
   const types = [...new Set(list.map(l => l.sales_type).filter(Boolean))];
@@ -983,7 +1065,7 @@ function adminMore() {
   $('#app').innerHTML = `<div class="wrap">${header()}
   <div class="hHero pHero"><div class="pAv" data-notr>${esc(ini(m.full_name))}</div><div class="hHi"><div class="ey">${esc(ROLE_NAME[m.role] || m.role)}</div><h1 data-notr>${esc(m.full_name)}</h1><div class="hTags"><span class="hTag">${svg('mail')}<span data-notr>${esc(m.email)}</span></span></div></div></div>
   <h2 class="hH mH">${svg('list')}Reports & data</h2>
-  <div class="mGrid">${item('a_reports', 'list', 'Reports', 'Performance, top 5, attendance, customers, leaves')}${admin ? item('a_backup', 'lock', 'Backup', 'Download everything to one Excel file') : ''}${admin ? item('a_activity', 'hist', 'Activity log', 'Who changed what, and when') : ''}</div>
+  <div class="mGrid">${item('a_anal', 'chart', 'Analysis', 'Overall, areas, team leaders and agents')}${item('a_reports', 'list', 'Reports', 'Performance, top 5, attendance, customers, leaves')}${admin ? item('a_backup', 'lock', 'Backup', 'Download everything to one Excel file') : ''}${admin ? item('a_activity', 'hist', 'Activity log', 'Who changed what, and when') : ''}</div>
   ${admin ? `<h2 class="hH mH">${svg('menu')}Company setup</h2><div class="mGrid">${item('a_locs', 'pin', 'Locations', 'Malls, booths and branches with GPS')}${item('a_settings', 'menu', 'Settings', 'Targets, shifts, late rule, permissions')}</div>` : ''}
   <h2 class="hH mH">${svg('user')}Account</h2>
   <div class="mGrid">${item('profile', 'user', 'My account', 'Language, password, sign out')}<a class="mItem" href="../"><span class="lIc">${svg('home')}</span><span class="mTx"><b>Agents app</b><small>Open TRU Finance (agents)</small></span><span class="mGo">›</span></a></div></div>`;
