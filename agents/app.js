@@ -3,7 +3,7 @@
 const API_URL = 'https://hsxjcmoocmbubjazoosz.supabase.co/rest/v1/rpc/';
 const API_KEY = 'sb_publishable_DPEti2Oza3YzbniP12G4nw_pKQURwC3';
 const TZ = 'Africa/Cairo';
-const APP_VERSION = '20261218145041';
+const APP_VERSION = '20261218145907';
 const LOCALE = typeof AR !== 'undefined' && AR ? 'ar-EG-u-nu-latn' : 'en-GB';
 if (typeof langBtn === 'undefined') window.langBtn = () => '';
 const APP = document.body.dataset.app || 'main';
@@ -229,7 +229,7 @@ async function boot() {
 }
 function navItems() {
   const r = S.me.role, items = [];
-  if (APP === 'managers') return [['a_home', 'Home', 'home'], ['a_team', 'Team', 'team'], ['a_reports', 'Reports', 'list'], ['profile', 'Account', 'user']];
+  if (APP === 'managers') return [['a_home', 'Home', 'home'], ['a_appr', 'Approvals', 'check'], ['a_team', 'Team', 'team'], ['a_reports', 'Reports', 'list'], ['profile', 'Account', 'user']];
   if (APP === 'leaders' && r === 'leader') return [['today', 'Home', 'home'], ['a_home', 'My team', 'team'], ['a_appr', 'Leaves', 'check'], ['a_reports', 'Reports', 'list'], ['profile', 'Account', 'user']];
   if (VIEW_APP) return [['a_home', 'Home', 'home'], ['a_appr', 'Leaves', 'check'], ['a_team', 'Team', 'team'], ['a_reports', 'Reports', 'list'], ['profile', 'Account', 'user']];
   if (ADMIN_APP) return [['a_home', 'Home', 'home'], ['a_appr', 'Approvals', 'check'], ['a_team', 'Team', 'team'], ['a_data', 'Customers', 'list'], ['a_more', 'More', 'menu']];
@@ -582,7 +582,8 @@ async function viewManager(tab) {
   await ({ overview: mgrOverview, approvals: mgrApprovals, team: mgrTeam, reports: mgrReports, locations: mgrLocations, settings: mgrSettings })[tab](render);
 }
 async function refreshPending(o) {
-  const n = (o.pending_accounts || 0) + (o.pending_devices || 0) + (o.pending_passwords || 0) + (o.pending_leaves || 0);
+  const n = (o.pending_accounts || 0) + (o.pending_devices || 0) + (o.pending_passwords || 0) + (APP === 'managers' ? 0 : o.pending_leaves || 0) + (o.pending_reopens || 0);
+  S.cache.reopens = o.pending_reopens || 0;
   if (n !== S.cache.pendingCount) { S.cache.pendingCount = n; setNav(S.view); }
 }
 async function mgrOverview(render, date) {
@@ -596,7 +597,8 @@ async function mgrOverview(render, date) {
   <div class="hHero"><div class="hHi"><div class="ey">${date === todayStr() ? '<span>Today</span> · ' : ''}<span>${dt(date)}</span></div><h1>${date === todayStr() ? 'Today at a glance' : 'Day at a glance'}</h1>
     <div class="hTags"><span class="hTag">${svg('team')}${o.active_agents} people</span><span class="hTag">${svg('hist')}${o.late} late</span><span class="hTag">${svg('leave')}${onLeave} on leave</span></div></div>
     <div class="hGoal"><div class="ring big" style="--p:${Math.min(100, pIn)}"><b>${pIn}%</b></div><div><small>Checked in</small><b><span class="y">${o.checked_in}</span> / ${o.active_agents}</b><span>${notIn.length} not in yet</span></div></div></div>
-  ${!MG && (o.pending_accounts + o.pending_devices + (o.pending_passwords || 0) + o.pending_leaves) ? `<div class="msg show info" style="cursor:pointer" id="pend">Waiting for you: ${isAdmin() ? `${o.pending_accounts} accounts · ${o.pending_devices} devices · ${o.pending_passwords || 0} passwords · ` : ''}${o.pending_leaves} leave requests → Review</div>` : ''}
+  ${MG ? (o.pending_accounts + o.pending_devices + (o.pending_reopens || 0) ? `<div class="msg show info" style="cursor:pointer" id="pend">Waiting for you: ${o.pending_accounts} accounts · ${o.pending_devices} devices · ${o.pending_reopens || 0} reopen requests → Review</div>` : '')
+    : (o.pending_accounts + o.pending_devices + (o.pending_passwords || 0) + o.pending_leaves) ? `<div class="msg show info" style="cursor:pointer" id="pend">Waiting for you: ${isAdmin() ? `${o.pending_accounts} accounts · ${o.pending_devices} devices · ${o.pending_passwords || 0} passwords · ` : ''}${o.pending_leaves} leave requests → Review</div>` : ''}
   <div class="hTiles">${tile('list', 'Customers', o.sales, 'added today')}${tile('check', 'Approved', o.approved ?? 0, `${pctOf(o.approved ?? 0, o.sales)}% of customers`)}${tile('hist', 'Late', o.late, 'arrived late')}${tile('out', 'Not in', notIn.length, `${onLeave} on leave`)}</div>
   <div id="reopen"></div>
   <div id="top5"><div class="card"><div class="loading"><span class="spin"></span></div></div></div>
@@ -643,16 +645,19 @@ async function topFive(box, from, to, single) {
 }
 async function mgrApprovals(render) {
   const p = await api('api_admin_pending', T());
-  S.cache.pendingCount = p.accounts.length + p.devices.length + (p.passwords || []).length + p.leaves.length; setNav('mgr');
+  const MGA = APP === 'managers'; if (MGA) { p.leaves = []; p.decided = []; }
+  S.cache.pendingCount = p.accounts.length + p.devices.length + (p.passwords || []).length + (MGA ? 0 : p.leaves.length) + (S.cache.reopens || 0); setNav(PANEL ? 'a_appr' : 'mgr');
   const yn = (kind, id) => `<div class="row" style="flex:0 0 auto;min-width:0;gap:6px"><button class="btn sm green" data-a="${kind}" data-id="${id}" data-y="1">Approve</button><button class="btn sm ghost" data-a="${kind}" data-id="${id}" data-y="0">Reject</button></div>`;
-  const adm = isAdmin();
+  const adm = isAdmin(), acc = adm || S.me.role === 'manager';
   const np = (p.passwords || []).length;
-  render(`<div class="rTop"><h1>${adm ? 'Approvals' : 'Leave approvals'}</h1></div><div id="reopen"></div><div class="sub" style="margin-top:-6px">${adm ? 'New accounts, new devices, password changes and leave requests' : 'Annual, sick (medical) and permission requests from your team'}</div>
+  render(`<div class="rTop"><h1>${acc ? 'Approvals' : 'Leave approvals'}</h1></div><div class="sub" style="margin-top:-6px">${MGA ? 'New accounts, new devices, and agents asking to work again after check-out' : adm ? 'New accounts, new devices, password changes and leave requests' : 'Annual, sick (medical) and permission requests from your team'}</div>
   ${adm ? `<div class="hTiles">${aTile('user', 'New accounts', p.accounts.length, 'waiting')}${aTile('device', 'New devices', p.devices.length, 'waiting')}${aTile('lock', 'Passwords', np, 'waiting')}${aTile('leave', 'Leaves', p.leaves.length, 'waiting')}</div>` : ''}
-  ${adm ? `<div class="card"><h2 class="hH">${svg('user')}New accounts <span class="cnt">${p.accounts.length}</span></h2><div class="list">${p.accounts.map(a => `<div class="item hC"><div class="av sm" data-notr>${esc(ini(a.full_name))}</div><div class="hCm"><div class="t" data-notr>${esc(a.full_name)}</div><div class="d">${esc(a.email)} · ${esc(a.phone || '')} · ID ${esc(a.employee_code || '—')} · Team ${esc(a.team || '—')}</div></div>${yn('acc', a.id)}</div>`).join('') || '<div class="empty">Nothing waiting.</div>'}</div></div>
+  ${MGA ? `<div class="hTiles three">${aTile('user', 'New accounts', p.accounts.length, 'waiting')}${aTile('device', 'New devices', p.devices.length, 'waiting')}<div id="roTile">${aTile('lock', 'Reopen requests', '…', 'today')}</div></div>` : ''}
+  <div id="reopen"></div>
+  ${acc ? `<div class="card"><h2 class="hH">${svg('user')}New accounts <span class="cnt">${p.accounts.length}</span></h2><div class="list">${p.accounts.map(a => `<div class="item hC"><div class="av sm" data-notr>${esc(ini(a.full_name))}</div><div class="hCm"><div class="t" data-notr>${esc(a.full_name)}</div><div class="d">${esc(a.email)} · ${esc(a.phone || '')} · ID ${esc(a.employee_code || '—')} · Team ${esc(a.team || '—')}</div></div>${yn('acc', a.id)}</div>`).join('') || '<div class="empty">Nothing waiting.</div>'}</div></div>
   <div class="card"><h2 class="hH">${svg('device')}New devices <span class="cnt">${p.devices.length}</span></h2><div class="list">${p.devices.map(d => `<div class="item hC"><div class="av sm" data-notr>${esc(ini(d.full_name))}</div><div class="hCm"><div class="t" data-notr>${esc(d.full_name)}</div><div class="d">${esc(d.label || 'Unknown device')} · ${dt(d.created_at)} ${tm(d.created_at)}${d.other_devices ? ` · <span style="color:var(--warn)">already has ${d.other_devices} approved device(s)</span>` : ''}</div></div>${yn('dev', d.id)}</div>`).join('') || '<div class="empty">Nothing waiting.</div>'}</div></div>
 ${(p.passwords || []).length ? `  <div class="card"><h2 class="hH">${svg('lock')}Password changes <span class="cnt">${np}</span></h2><div class="list">${(p.passwords || []).map(r => `<div class="item hC"><div class="av sm" data-notr>${esc(ini(r.full_name))}</div><div class="hCm"><div class="t" data-notr>${esc(r.full_name)}</div><div class="d">${esc(r.email)} · Team ${esc(r.team || '—')} · ${dt(r.created_at)} ${tm(r.created_at)}</div></div>${yn('pw', r.id)}</div>`).join('') || '<div class="empty">Nothing waiting.</div>'}</div></div>` : ''}` : ''}
-  <div class="card"><h2 class="hH">${svg('leave')}Leave requests <span class="cnt">${p.leaves.length}</span></h2>${p.leaves.length ? '' : '<div class="empty">Nothing waiting.</div>'}</div>
+  ${MGA ? '' : `<div class="card"><h2 class="hH">${svg('leave')}Leave requests <span class="cnt">${p.leaves.length}</span></h2>${p.leaves.length ? '' : '<div class="empty">Nothing waiting.</div>'}</div>`}
   ${p.leaves.map(l => { const perm = l.leave_type === 'Permission', ann = l.leave_type === 'Annual';
     const ini = l.full_name.split(' ').filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase(), left = ann ? l.annual_balance - l.days : 0;
     return `<div class="card rv rv-${esc(l.leave_type.toLowerCase())}"><div class="rvh"><div class="av" data-notr>${esc(ini)}</div><div style="flex:1;min-width:0"><button class="link rvn" data-ag="${l.employee_id}" data-notr>${esc(l.full_name)}</button><div class="sub" style="margin:2px 0 0">Team ${esc(l.team || '—')}${l.phone ? ' · ' + esc(l.phone) : ''}</div></div><span class="rvt">${esc(l.leave_type)}</span></div>
@@ -660,7 +665,7 @@ ${(p.passwords || []).length ? `  <div class="card"><h2 class="hH">${svg('lock')
     ${ann ? `<div class="bal"><div class="row" style="justify-content:space-between;align-items:baseline;margin:0"><small>Balance after approval</small><b>${l.annual_balance} → <span class="${left < 0 ? 'neg' : ''}">${left}</span> days</b></div><div class="balbar"><i style="width:${Math.max(0, Math.min(100, left / Math.max(1, l.annual_balance) * 100))}%"></i><i class="use" style="width:${Math.min(100, l.days / Math.max(1, l.annual_balance) * 100)}%"></i></div></div>` : ''}
     ${l.reason ? `<div class="rvr">“${esc(l.reason)}”</div>` : ''}${l.has_report ? `<button class="link" style="width:auto;margin-top:10px" data-rep="${l.id}">View medical report</button>` : ''}
     <div class="rva"><button class="btn ghost" data-a="lv" data-id="${l.id}" data-y="0">Reject</button><button class="btn" data-a="lv" data-id="${l.id}" data-y="1">Approve</button></div></div>`; }).join('')}
-  <div class="card"><h2 class="hH">${svg('hist')}Decided in the last 30 days <span class="cnt">${(p.decided || []).length}</span></h2><div class="list">${(p.decided || []).map(l => `<div class="item hC"><div class="av sm" data-notr>${esc(ini(l.full_name))}</div><div class="hCm"><div class="t"><span data-notr>${esc(l.full_name)}</span> · ${esc(l.leave_type)}</div><div class="d">Team ${esc(l.team || '—')} · ${dt(l.start_date)}${l.end_date !== l.start_date ? ' → ' + dt(l.end_date) : ''} ${l.leave_type === 'Permission' ? `· ${hm(l.from_time)}–${hm(l.to_time)}` : `· ${l.days} days`}${l.reason ? ' · “' + esc(l.reason) + '”' : ''}</div><div class="d">by ${esc(l.reviewed_by || '—')} · ${dt(l.reviewed_at)} ${tm(l.reviewed_at)}${l.review_note ? ' · “' + esc(l.review_note) + '”' : ''}</div></div>${badge(l.status)}</div>`).join('') || '<div class="empty">No decisions yet.</div>'}</div></div>`);
+  <div class="card ${MGA ? 'hide' : ''}"><h2 class="hH">${svg('hist')}Decided in the last 30 days <span class="cnt">${(p.decided || []).length}</span></h2><div class="list">${(p.decided || []).map(l => `<div class="item hC"><div class="av sm" data-notr>${esc(ini(l.full_name))}</div><div class="hCm"><div class="t"><span data-notr>${esc(l.full_name)}</span> · ${esc(l.leave_type)}</div><div class="d">Team ${esc(l.team || '—')} · ${dt(l.start_date)}${l.end_date !== l.start_date ? ' → ' + dt(l.end_date) : ''} ${l.leave_type === 'Permission' ? `· ${hm(l.from_time)}–${hm(l.to_time)}` : `· ${l.days} days`}${l.reason ? ' · “' + esc(l.reason) + '”' : ''}</div><div class="d">by ${esc(l.reviewed_by || '—')} · ${dt(l.reviewed_at)} ${tm(l.reviewed_at)}${l.review_note ? ' · “' + esc(l.review_note) + '”' : ''}</div></div>${badge(l.status)}</div>`).join('') || '<div class="empty">No decisions yet.</div>'}</div></div>`);
   document.querySelectorAll('[data-ag]').forEach(b => b.onclick = () => PANEL ? go('a_agent', b.dataset.ag) : go('mgr', 'agent:' + b.dataset.ag));
   document.querySelectorAll('[data-a]').forEach(b => b.onclick = () => busy(b, async () => {
     const y = b.dataset.y === '1', id = b.dataset.id;
@@ -673,13 +678,16 @@ ${(p.passwords || []).length ? `  <div class="card"><h2 class="hH">${svg('lock')
     } catch (e) { if (e.message !== '__handled__') toast(e.message, 1); }
   }));
   document.querySelectorAll('[data-rep]').forEach(b => b.onclick = () => showReport(b.dataset.rep));
-  reopenBox($('#reopen'), () => goMgr('approvals'));
+  reopenBox($('#reopen'), () => goMgr('approvals'), MGA ? n => { const t = $('#roTile'); if (t) t.innerHTML = aTile('lock', 'Reopen requests', n, 'today'); } : null, MGA);
 }
 // Agents who checked out and ask to work again today
-async function reopenBox(box, again) {
+async function reopenBox(box, again, onCount, showEmpty) {
   if (!box) return;
   let list; try { list = await api('api_reopen_requests', T()); } catch (e) { return; }
-  if (!box.isConnected || !list.length) return;
+  if (onCount) onCount(list.length);
+  if (S.cache.reopens !== list.length) { S.cache.pendingCount = (S.cache.pendingCount || 0) - (S.cache.reopens || 0) + list.length; S.cache.reopens = list.length; setNav(S.view); }
+  if (!box.isConnected) return;
+  if (!list.length) { if (showEmpty) box.innerHTML = `<div class="card"><h2 class="hH">${svg('lock')}Asking to reopen their day <span class="cnt">0</span></h2><div class="empty">Nothing waiting.</div></div>`; return; }
   box.innerHTML = `<div class="card"><h2 class="hH">${svg('lock')}Asking to reopen their day <span class="cnt">${list.length}</span></h2><div class="list">${list.map(r => `<div class="item hC"><div class="av sm" data-notr>${esc(ini(r.full_name))}</div>
     <div class="hCm"><button class="link t" style="width:auto;margin:0;text-align:start" data-ag="${r.employee_id}" data-notr>${esc(r.full_name)}</button><div class="d">Team ${esc(r.team || '—')} · In ${tm(r.check_in_at)} · Out ${tm(r.check_out_at)}${r.early_minutes ? ` · left early ${r.early_minutes} min` : ''} · asked ${tm(r.requested_at)}</div></div>
     <div class="hCr"><button class="btn sm green" data-ro="${r.id}" data-y="1">Reopen</button><button class="btn sm ghost" data-ro="${r.id}" data-y="0">Refuse</button></div></div>`).join('')}</div></div>`;

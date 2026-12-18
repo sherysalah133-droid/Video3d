@@ -300,3 +300,4 @@ input,select{min-height:46px}
 @media(max-width:700px){.mGrid{grid-template-columns:1fr}.cFlt{grid-template-columns:1fr 1fr}.cFlt .cQ{grid-column:1/-1}.cFlt .btn{grid-column:1/-1;width:100%}}
 .cFlt>*{min-width:0}.cFlt input{min-width:0;width:100%;box-sizing:border-box}.sGrid>*{min-width:0}
 [dir=rtl] .mGo{transform:scaleX(-1)}
+.hTiles.three{grid-template-columns:repeat(3,1fr)}@media(max-width:700px){.hTiles.three{grid-template-columns:1fr 1fr}}
