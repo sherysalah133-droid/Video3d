@@ -3,7 +3,7 @@
 const API_URL = 'https://hsxjcmoocmbubjazoosz.supabase.co/rest/v1/rpc/';
 const API_KEY = 'sb_publishable_DPEti2Oza3YzbniP12G4nw_pKQURwC3';
 const TZ = 'Africa/Cairo';
-const APP_VERSION = '20261218124157';
+const APP_VERSION = '20261218124311';
 const LOCALE = typeof AR !== 'undefined' && AR ? 'ar-EG-u-nu-latn' : 'en-GB';
 if (typeof langBtn === 'undefined') window.langBtn = () => '';
 const APP = document.body.dataset.app || 'main';
@@ -93,6 +93,8 @@ const ICONS = {
 };
 Object.assign(ICONS, {
   check: '<path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="9"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  plus: '<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/>',
   pin: '<path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',
   list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
   menu: '<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>'
@@ -395,7 +397,7 @@ async function viewLeaves() {
   const usedPerm = h.leaves.filter(l => l.leave_type === 'Permission' && l.status !== 'rejected' && l.start_date.slice(0, 7) === todayStr().slice(0, 7)).length;
   const pend = h.leaves.filter(l => l.status === 'pending').length, appr = h.leaves.filter(l => l.status === 'approved').length, permMax = S.cfg.permissions_per_month;
   const tile = (ic, label, val, sub) => `<div class="hT"><div class="hTi">${svg(ic)}</div><small>${label}</small><b>${val}</b><span>${sub}</span></div>`;
-  const TYPES = [['Annual', 'Annual leave', '🌴'], ['Casual', 'Casual leave', '☕'], ['Sick', 'Sick leave', '🩺'], ['Permission', 'Permission (hours)', '⏱️']];
+  const TYPES = [['Annual', 'Annual leave', 'leave'], ['Casual', 'Casual leave', 'sun'], ['Sick', 'Sick leave', 'plus'], ['Permission', 'Permission (hours)', 'hist']];
   const dBlk = d => `<div class="dBlk"><b>${new Date(d + 'T12:00:00').getDate()}</b><small>${new Date(d + 'T12:00:00').toLocaleDateString(LOCALE, { month: 'short' })}</small></div>`;
   $('#app').innerHTML = `<div class="wrap home rep">${header()}
   <div class="rTop"><div><div class="ey">Time off</div><h1>Leaves & Permissions</h1></div></div>
@@ -407,7 +409,7 @@ async function viewLeaves() {
   </div>
   <div class="hCols">
   <div class="card"><h2>${svg('leave')}New request</h2><div id="vm" class="msg"></div>
-  <label>Type</label><div class="lTypes">${TYPES.map(([v, l, e]) => `<button type="button" class="lType${v === 'Annual' ? ' on' : ''}" data-lt="${v}"><span>${e}</span>${l}</button>`).join('')}</div>
+  <label>Type</label><div class="lTypes">${TYPES.map(([v, l, e]) => `<button type="button" class="lType${v === 'Annual' ? ' on' : ''}" data-lt="${v}"><span class="lIc">${svg(e)}</span>${l}</button>`).join('')}</div>
   <select id="vt" class="hide">${TYPES.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select>
   <div id="vDates" class="row"><div><label>From</label><input id="vs" type="date" value="${todayStr()}"></div><div><label>To</label><input id="ve" type="date" value="${todayStr()}"></div></div>
   <div id="vTimes" class="hide"><label>Date</label><input id="vd" type="date" value="${todayStr()}"><div class="row"><div><label>From time</label><input id="vf" type="time"></div><div><label>To time</label><input id="vto" type="time"></div></div><div class="sub" style="margin:6px 0 0">Max ${S.cfg.permission_max_hours} hours · ${permMax} per month</div></div>
