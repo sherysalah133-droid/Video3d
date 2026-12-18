@@ -330,3 +330,25 @@ input,select{min-height:46px}
 #nav button{min-width:0}
 .hT span.dUp,.hT .dUp{color:var(--ok)}.hT span.dDn,.hT .dDn{color:var(--bad)}.hT b span{font-size:inherit;color:inherit;margin:0}
 .anTabs{display:grid;grid-template-columns:repeat(4,auto);justify-content:start}@media(max-width:560px){.anTabs{grid-template-columns:repeat(4,1fr)}.anTabs button{padding:0 6px;font-size:13px}}
+/* heading rows: summary visible, details inside */
+.secs{display:flex;flex-direction:column;gap:10px;margin-bottom:14px}
+details.sec{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+details.sec>summary{list-style:none;display:flex;align-items:center;gap:12px;min-height:64px;padding:12px 16px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+details.sec>summary::-webkit-details-marker{display:none}
+details.sec>summary:focus-visible{outline:2px solid var(--yellow);outline-offset:-2px;border-radius:16px}
+.sxI{flex:0 0 36px;height:36px;border-radius:10px;display:grid;place-items:center;background:rgba(255,210,28,.12);color:var(--yellow)}.sxI svg{width:18px;height:18px}
+.sxT{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.sxT>b{font-size:15px;font-weight:700;display:flex;align-items:center;gap:10px;min-width:0}.sxT>b>span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sxT>small{color:var(--muted);font-size:12.5px;line-height:1.4}.sxT .y{color:var(--yellow);font-weight:600}
+.sxT .rk{flex:0 0 28px;height:28px;border-radius:8px;display:grid;place-items:center;background:rgba(255,210,28,.12);color:var(--yellow);font-weight:700;font-size:13px}
+.sxC{flex:0 0 auto;color:var(--muted);font-size:22px;line-height:1;transition:transform .2s}
+details.sec[open]>summary .sxC{transform:rotate(90deg)}[dir=rtl] .sxC{transform:scaleX(-1)}[dir=rtl] details.sec[open]>summary .sxC{transform:rotate(90deg)}
+details.sec[open]>summary{border-bottom:1px solid var(--line)}
+.secB{padding:14px 16px}
+.secB .card{background:none;border:0;padding:0;margin:0;box-shadow:none}
+.secB .card>h2.hH{display:none}
+.secB .hTiles{margin-bottom:0}
+.card .secs{margin:0}.card details.sec{background:rgba(255,255,255,.03)}
+.anOpen{margin-top:12px;width:auto}
+.secB .item.hC{flex-wrap:wrap}.secB .item.hC .hCm{flex:1 1 160px}.secB .item.hC>.row{flex:1 1 100%!important;justify-content:flex-end}.secB .item.hC>.row .btn{flex:1}
+.sxT>small .y{color:var(--yellow)}

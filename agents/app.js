@@ -3,7 +3,7 @@
 const API_URL = 'https://hsxjcmoocmbubjazoosz.supabase.co/rest/v1/rpc/';
 const API_KEY = 'sb_publishable_DPEti2Oza3YzbniP12G4nw_pKQURwC3';
 const TZ = 'Africa/Cairo';
-const APP_VERSION = '20261218162835';
+const APP_VERSION = '20261218171437';
 const LOCALE = typeof AR !== 'undefined' && AR ? 'ar-EG-u-nu-latn' : 'en-GB';
 if (typeof langBtn === 'undefined') window.langBtn = () => '';
 const APP = document.body.dataset.app || 'main';
@@ -609,8 +609,11 @@ async function mgrOverview(render, date) {
   ${MG ? (o.pending_accounts + o.pending_devices + (o.pending_reopens || 0) ? `<div class="msg show info" style="cursor:pointer" id="pend">Waiting for you: ${o.pending_accounts} accounts · ${o.pending_devices} devices · ${o.pending_reopens || 0} reopen requests → Review</div>` : '')
     : (o.pending_accounts + o.pending_devices + (o.pending_passwords || 0) + o.pending_leaves) ? `<div class="msg show info" style="cursor:pointer" id="pend">Waiting for you: ${isAdmin() ? `${o.pending_accounts} accounts · ${o.pending_devices} devices · ${o.pending_passwords || 0} passwords · ` : ''}${o.pending_leaves} leave requests → Review</div>` : ''}
   <div class="hTiles">${tile('list', 'Customers', o.sales, 'added today')}${tile('check', 'Approved', o.approved ?? 0, `${pctOf(o.approved ?? 0, o.sales)}% of customers`)}${tile('hist', 'Late', o.late, 'arrived late')}${tile('out', 'Not in', notIn.length, `${onLeave} on leave`)}</div>
-  <div id="reopen"></div>
-  <div id="top5"><div class="card"><div class="loading"><span class="spin"></span></div></div></div>
+  ${MG ? `<div class="secs">
+    ${sec('h_att', 'team', 'Attendance', `${o.checked_in} in · ${o.late} late · ${notIn.length} not in · ${onLeave} on leave`, '<div id="attBody"></div>')}
+    ${sec('h_top', 'star', date === todayStr() ? 'Top 5 today' : 'Top 5', '<span id="topSum">…</span>', '<div id="top5"></div>')}
+    <div id="roWrap" class="hide">${sec('h_ro', 'lock', 'Reopen requests', '<span id="roSum"></span>', '<div id="reopen"></div>')}</div></div>` : `<div id="reopen"></div>
+  <div id="top5"><div class="card"><div class="loading"><span class="spin"></span></div></div></div>`}
   ${LD ? '<div id="tmBoard"><div class="loading"><span class="spin"></span></div></div>' : ''}
   ${MG ? '' : o.day_status ? statusBoxes(o.day_status, date === todayStr() ? 'Customers today' : `Customers on ${dt(date)}`) : ''}
   ${!MG && !LD && o.month_status ? statusBoxes(o.month_status, `Customers this month (to ${dt(date)})`) : ''}
@@ -619,8 +622,9 @@ async function mgrOverview(render, date) {
   <div class="list" id="ob">${o.agents.map(a => `<div class="item hC" data-f="${a.on_leave ? 'leave' : !a.check_in_at ? 'notin' : a.late_minutes || a.early_minutes ? 'late' : 'in'}" data-s="${esc((a.full_name + ' ' + (a.team || '')).toLowerCase())}"><div class="av sm" data-notr>${esc(ini(a.full_name))}</div>
     <div class="hCm"><button class="link t" style="width:auto;margin:0;text-align:start" data-ag="${a.id}" data-notr>${esc(a.full_name)}</button><div class="d">Team ${esc(a.team || '—')}${a.check_in_at ? ` · In ${tm(a.check_in_at)}${a.check_out_at ? ' · Out ' + tm(a.check_out_at) : ''}` : ''}${a.location_name ? ` · <span data-notr>${esc(a.location_name)}</span>` : ''}</div></div>
     <div class="hCr">${stBadge(a)}${MG ? '' : `<span class="cnt">${a.sales}</span>`}</div></div>`).join('') || '<div class="empty">No active agents yet.</div>'}</div><button class="btn ghost hide" id="omore"></button></div>`);
-  topFive($('#top5'), date, date, true);
-  if (date === todayStr()) reopenBox($('#reopen'), () => mgrOverview(render, date));
+  if (MG) { const card = $('#ob').closest('.card'); card.querySelector('h2').remove(); $('#attBody').appendChild(card); }
+  topFive($('#top5'), date, date, true).then(() => { const s = $('#topSum'); if (!s) return; const f = document.querySelector('#top5 .tp'); s.innerHTML = f ? `1. <span data-notr>${esc(f.querySelector('.tpN .link').textContent)}</span> · ${f.querySelector('.tpM.ok b').textContent} approved` : 'No results yet'; });
+  if (date === todayStr()) reopenBox($('#reopen'), () => mgrOverview(render, date), MG ? n => { if ($('#roWrap')) { $('#roWrap').classList.toggle('hide', !n); $('#roSum').innerHTML = `<span class="y">${n} waiting</span>`; } } : null);
   $('#od').onchange = e => mgrOverview(render, e.target.value).catch(err => toast(err.message, 1));
   const of = { f: 'all', all: false };
   const filt = () => { const q = $('#oq').value.toLowerCase(); let shown = 0, match = 0;
@@ -675,6 +679,14 @@ ${(p.passwords || []).length ? `  <div class="card"><h2 class="hH">${svg('lock')
     ${l.reason ? `<div class="rvr">“${esc(l.reason)}”</div>` : ''}${l.has_report ? `<button class="link" style="width:auto;margin-top:10px" data-rep="${l.id}">View medical report</button>` : ''}
     <div class="rva"><button class="btn ghost" data-a="lv" data-id="${l.id}" data-y="0">Reject</button><button class="btn" data-a="lv" data-id="${l.id}" data-y="1">Approve</button></div></div>`; }).join('')}
   <div class="card ${MGA ? 'hide' : ''}"><h2 class="hH">${svg('hist')}Decided in the last 30 days <span class="cnt">${(p.decided || []).length}</span></h2><div class="list">${(p.decided || []).map(l => `<div class="item hC"><div class="av sm" data-notr>${esc(ini(l.full_name))}</div><div class="hCm"><div class="t"><span data-notr>${esc(l.full_name)}</span> · ${esc(l.leave_type)}</div><div class="d">Team ${esc(l.team || '—')} · ${dt(l.start_date)}${l.end_date !== l.start_date ? ' → ' + dt(l.end_date) : ''} ${l.leave_type === 'Permission' ? `· ${hm(l.from_time)}–${hm(l.to_time)}` : `· ${l.days} days`}${l.reason ? ' · “' + esc(l.reason) + '”' : ''}</div><div class="d">by ${esc(l.reviewed_by || '—')} · ${dt(l.reviewed_at)} ${tm(l.reviewed_at)}${l.review_note ? ' · “' + esc(l.review_note) + '”' : ''}</div></div>${badge(l.status)}</div>`).join('') || '<div class="empty">No decisions yet.</div>'}</div></div>`);
+  if (MGA) { // managers: one heading per kind of request, details inside
+    const wrap = (card, id, ic, title, n) => { if (!card) return; const h = card.querySelector('h2'); if (h) h.remove(); const t = document.createElement('div'); t.innerHTML = sec(id, ic, title, n ? `<span class="y">${n} waiting</span>` : 'Nothing waiting', ''); const d = t.firstElementChild; card.replaceWith(d); d.querySelector('.secB').appendChild(card); return d; };
+    const byTitle = re => [...document.querySelectorAll('#app .card')].find(c => c.querySelector('h2') && re.test(c.querySelector('h2').textContent));
+    const ts = document.querySelector('#app .hTiles.three'); if (ts) ts.remove();
+    const holder = document.createElement('div'); holder.className = 'secs'; const ro = $('#reopen'); ro.replaceWith(holder);
+    const t = document.createElement('div'); t.innerHTML = sec('ap_ro', 'lock', 'Reopen requests', '<span id="roSum2">…</span>', ''); holder.appendChild(t.firstElementChild); holder.querySelector('[data-sec="ap_ro"] .secB').appendChild(ro);
+    [[/New accounts/, 'ap_acc', 'user', 'New accounts', p.accounts.length], [/New devices/, 'ap_dev', 'device', 'New devices', p.devices.length]].forEach(([re, id, ic, title, n]) => { const d = wrap(byTitle(re), id, ic, title, n); if (d) holder.appendChild(d); });
+  }
   document.querySelectorAll('[data-ag]').forEach(b => b.onclick = () => PANEL ? go('a_agent', b.dataset.ag) : go('mgr', 'agent:' + b.dataset.ag));
   document.querySelectorAll('[data-a]').forEach(b => b.onclick = () => busy(b, async () => {
     const y = b.dataset.y === '1', id = b.dataset.id;
@@ -689,7 +701,7 @@ ${(p.passwords || []).length ? `  <div class="card"><h2 class="hH">${svg('lock')
     } catch (e) { if (e.message !== '__handled__') { toast(e.message, 1); if (/already/i.test(e.message)) goMgr('approvals'); } }
   }));
   document.querySelectorAll('[data-rep]').forEach(b => b.onclick = () => showReport(b.dataset.rep));
-  reopenBox($('#reopen'), () => goMgr('approvals'), MGA ? n => { const t = $('#roTile'); if (t) t.innerHTML = aTile('lock', 'Reopen requests', n, 'today'); } : null, MGA);
+  reopenBox($('#reopen'), () => goMgr('approvals'), MGA ? n => { const s2 = $('#roSum2'); if (s2) s2.innerHTML = n ? `<span class="y">${n} waiting</span>` : 'Nothing waiting'; } : null, MGA);
 }
 // Agents who checked out and ask to work again today
 async function reopenBox(box, again, onCount, showEmpty) {
@@ -718,6 +730,16 @@ async function mgrTeam(render) {
   <div class="list" id="tb">${list.map(e => `<div class="item hC" data-f="${e.status !== 'active' ? 'off' : e.role}" data-s="${esc((e.full_name + ' ' + e.email + ' ' + (e.team || '')).toLowerCase())}"><div class="av sm${e.role === 'leader' ? ' ld' : ''}" data-notr>${esc(ini(e.full_name))}</div>
     <div class="hCm"><div class="t" data-notr>${esc(e.full_name)}</div><div class="d">${esc(ROLE_NAME[e.role] || e.role)} · Team ${esc(e.team || '—')} · Leave ${e.annual_balance} days${isAdmin() ? ` · ${pl(e.devices, 'device')}` : ''}</div></div>
     <div class="hCr">${e.status === 'active' ? '' : '<span class="badge b-bad">Disabled</span>'}<button class="btn sm" data-v="${e.id}">Open</button>${isAdmin() ? `<button class="btn sm ghost" data-e="${e.id}">Edit</button>` : ''}</div></div>`).join('') || '<div class="empty">No one yet.</div>'}</div><button class="btn ghost hide" id="tmore"></button></div>`);
+  if (APP === 'managers') {
+    const box = $('#tb').closest('.card'), teams = [...new Set(act.map(e => e.team || ''))].sort((a, b) => (!a) - (!b) || a.localeCompare(b));
+    const row = e => `<div class="item hC" data-s="${esc((e.full_name + ' ' + e.email + ' ' + (e.team || '')).toLowerCase())}"><div class="av sm${e.role === 'leader' ? ' ld' : ''}" data-notr>${esc(ini(e.full_name))}</div><div class="hCm"><div class="t" data-notr>${esc(e.full_name)}</div><div class="d">${esc(ROLE_NAME[e.role] || e.role)}${e.status === 'active' ? '' : ' · <span class="badge b-bad">Disabled</span>'}</div></div><div class="hCr"><button class="btn sm" data-v="${e.id}">Open</button></div></div>`;
+    const grp = (id, title, people) => { const ld = people.filter(e => e.role === 'leader'), ag = people.filter(e => e.role !== 'leader');
+      return sec(id, 'team', title, `${ld.length ? 'Leader ' + ld.map(e => `<span data-notr>${esc(e.full_name)}</span>`).join(', ') : 'No team leader'} · ${pl(ag.length, 'agent')}`, `<div class="list">${[...ld, ...ag].map(row).join('')}</div>`, `data-grp`); };
+    box.outerHTML = `<input id="tq2" placeholder="Search name, email or team" style="margin-bottom:10px"><div class="secs" id="tgs">${teams.map(t => grp('t_' + t, t ? (/^team\b/i.test(t) ? '' : 'Team ') + '<span data-notr>' + esc(t) + '</span>' : 'No team', act.filter(e => (e.team || '') === t))).join('')}${list.length - act.length ? grp('t__off', 'Disabled', list.filter(e => e.status !== 'active')) : ''}</div>`;
+    $('#tq2').oninput = e => { const q = e.target.value.toLowerCase().trim(); document.querySelectorAll('#tgs details').forEach(d => { let any = false; d.querySelectorAll('[data-s]').forEach(r => { const ok = !q || r.dataset.s.includes(q); r.classList.toggle('hide', !ok); any = any || ok; }); d.classList.toggle('hide', !any); if (q) d.open = any; }); };
+    document.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { S.cache.agentTab = 'day'; S.cache.dayDate = null; go('a_agent', b.dataset.v); });
+    return;
+  }
   const tf = { f: 'all', all: false };
   const tfilt = () => { const q = $('#tq').value.toLowerCase(); let shown = 0, match = 0;
     document.querySelectorAll('#tb [data-s]').forEach(r => { const ok = r.dataset.s.includes(q) && (tf.f === 'all' || r.dataset.f === tf.f); if (ok) match++; const vis = ok && (tf.all || q || shown < 15); if (vis) shown++; r.classList.toggle('hide', !vis); });
@@ -913,23 +935,24 @@ function anDraw(st, d) {
       <div class="hTags"><span class="hTag">${svg('team')}${at.active_people} / ${d.people} people worked</span><span class="hTag">${svg('hist')}${at.late_days} late days</span></div></div>
       <div class="hGoal"><div class="ring big" style="--p:${Math.min(100, tg || 0)}"><b>${tg == null ? '—' : tg + '%'}</b></div><div><small>Of target</small><b><span class="y">${o.approved}</span> approved</b><span>target ${Math.round(d.target * Math.min(d.days, 31) / 30)} for this period</span></div></div></div>
     <div class="hTiles">${aTile('list', 'Customers', o.customers, anDelta(o.customers, o.prev_customers))}${aTile('check', 'Approved', o.approved, anDelta(o.approved, o.prev_approved))}${aTile('star', 'Approval rate', rate + '%', 'approved ÷ (approved + rejected)')}${aTile('hist', 'Late / left early', at.late_days, `of ${at.days} work days`)}</div>
-    <div class="card"><h2 class="hH">${svg('list')}Customer results</h2>${anMix(o) || '<div class="empty">No customers in this period.</div>'}</div>
-    ${d.by_day.length > 1 ? `<div class="card"><h2 class="hH">${svg('hist')}Customers per day</h2><div class="anDays">${d.by_day.map(x => `<div class="anD" tabindex="0"><div class="anDc"><i style="height:${Math.round(x.customers * 100 / maxDay)}%"><em style="height:${x.customers ? Math.round(x.approved * 100 / x.customers) : 0}%"></em></i></div><small>${new Date(x.date + 'T12:00:00').getDate()}</small><span class="anTip">${dt(x.date)} · ${x.customers} customers · ${x.approved} approved</span></div>`).join('')}</div>
-      <div class="anLeg"><span><i class="m-total"></i>All customers</span><span><i class="m-approved"></i>Approved</span></div></div>` : ''}
-    <div class="hTiles three">${aTile('pin', 'Best area', bestA ? esc(bestA.city) : '—', bestA ? `${bestA.approved} approved` : '')}${aTile('star', 'Best team', bestL ? esc(bestL.team) : '—', bestL ? `${bestL.approved} approved` : '')}${aTile('user', 'Best agent', bestP ? `<span data-notr>${esc(bestP.full_name)}</span>` : '—', bestP ? `${bestP.approved} approved` : '')}</div>`;
+    <div class="secs">${sec('an_mix', 'list', 'Customer results', `${o.approved} approved · ${o.rejected} rejected · ${o.pending} pending · ${o.refused} refused`, anMix(o) || '<div class="empty">No customers in this period.</div>')}
+    ${d.by_day.length > 1 ? sec('an_days', 'hist', 'Customers per day', `about ${Math.round(o.customers / d.by_day.length)} a day`, `<div class="anDays">${d.by_day.map(x => `<div class="anD" tabindex="0"><div class="anDc"><i style="height:${Math.round(x.customers * 100 / maxDay)}%"><em style="height:${x.customers ? Math.round(x.approved * 100 / x.customers) : 0}%"></em></i></div><small>${new Date(x.date + 'T12:00:00').getDate()}</small><span class="anTip">${dt(x.date)} · ${x.customers} customers · ${x.approved} approved</span></div>`).join('')}</div>
+      <div class="anLeg"><span><i class="m-total"></i>All customers</span><span><i class="m-approved"></i>Approved</span></div>`) : ''}
+    ${sec('an_best', 'star', 'Best performers', bestP ? `<span data-notr>${esc(bestP.full_name)}</span> · ${bestA ? esc(bestA.city) : ''}` : '—', `<div class="hTiles three">${aTile('pin', 'Best area', bestA ? esc(bestA.city) : '—', bestA ? `${bestA.approved} approved` : '')}${aTile('star', 'Best team', bestL ? esc(bestL.team) : '—', bestL ? `${bestL.approved} approved` : '')}${aTile('user', 'Best agent', bestP ? `<span data-notr>${esc(bestP.full_name)}</span>` : '—', bestP ? `${bestP.approved} approved` : '')}</div>`)}</div>`;
   }
   if (st.tab === 'areas') {
     const max = Math.max(1, ...d.by_area.map(a => a.approved));
-    out.innerHTML = `${head}<div class="anGrid">${d.by_area.map((a, i) => `<div class="card anCard"><div class="anTop"><span class="rk">${i + 1}</span><div><h2>${esc(a.city)}</h2><small>${a.locations} locations · ${a.people} people worked</small></div><div class="anBig"><b>${a.approved}</b><small>approved</small></div></div>
+    out.innerHTML = `${head}<div class="secs">${d.by_area.map((a, i) => sec('ar_' + a.city, null, `<span class="rk">${i + 1}</span><span>${esc(a.city)}</span>`, `${a.approved} approved · ${anRate(a.approved, a.rejected)}% rate · ${a.customers} customers`, `<div class="sub" style="margin:0">${a.locations} locations · ${a.people} people worked</div>
       ${anBar(a.approved, max)}
       <div class="anNums"><div><small>Customers</small><b>${a.customers}</b></div><div><small>Approval rate</small><b>${anRate(a.approved, a.rejected)}%</b></div><div><small>Work days</small><b>${a.days}</b></div><div><small>Late days</small><b>${a.late_days}</b></div></div>
-      ${anMix(a)}<div class="anVs">vs previous period: ${anDelta(a.approved, a.prev_approved)}</div></div>`).join('')}</div>`;
+      ${anMix(a)}<div class="anVs">vs previous period: ${anDelta(a.approved, a.prev_approved)}</div>`)).join('')}</div>`;
   }
   if (st.tab === 'leaders') {
     const max = Math.max(1, ...d.by_leader.map(l => l.approved));
-    out.innerHTML = `${head}<div class="card"><h2 class="hH">${svg('star')}Teams ranked by approved <span class="cnt">${d.by_leader.length}</span></h2><div class="list">${d.by_leader.map((l, i) => { const tp = anTgt(l.approved, l.target, d.days);
-      return `<div class="item anRow"><span class="rk">${i + 1}</span><div class="anRm"><div class="t">${l.leader ? `<button class="link" data-ag="${l.leader_id}" data-notr>${esc(l.leader)}</button>` : '<span class="muted">No team leader</span>'}</div><div class="d">Team <span data-notr>${esc(l.team)}</span> · ${pl(l.agents, 'agent')}</div>${anBar(l.approved, max)}
-        <div class="anNums sm"><div><small>Approved</small><b>${l.approved}</b></div><div><small>Customers</small><b>${l.customers}</b></div><div><small>Rate</small><b>${anRate(l.approved, l.rejected)}%</b></div><div><small>Target</small><b>${tp == null ? '—' : tp + '%'}</b></div><div><small>Late days</small><b>${l.late_days}</b></div></div></div></div>`; }).join('') || '<div class="empty">No teams yet.</div>'}</div></div>`;
+    out.innerHTML = `${head}<div class="secs">${d.by_leader.map((l, i) => { const tp = anTgt(l.approved, l.target, d.days);
+      return sec('ld_' + l.team, null, `<span class="rk">${i + 1}</span><span data-notr>${esc(l.leader || l.team)}</span>`, `${l.approved} approved · ${anRate(l.approved, l.rejected)}% rate · Team <span data-notr>${esc(l.team)}</span>`, `<div class="sub" style="margin:0">Team <span data-notr>${esc(l.team)}</span> · ${pl(l.agents, 'agent')}</div>${anBar(l.approved, max)}
+        <div class="anNums sm"><div><small>Approved</small><b>${l.approved}</b></div><div><small>Customers</small><b>${l.customers}</b></div><div><small>Rate</small><b>${anRate(l.approved, l.rejected)}%</b></div><div><small>Target</small><b>${tp == null ? '—' : tp + '%'}</b></div><div><small>Late days</small><b>${l.late_days}</b></div></div>
+        ${l.leader_id ? `<button class="btn sm ghost anOpen" data-ag="${l.leader_id}">Open team leader page</button>` : ''}`); }).join('') || '<div class="card empty">No teams yet.</div>'}</div>`;
     bindPeople(out);
   }
   if (st.tab === 'agents') {
@@ -943,11 +966,11 @@ function anDraw(st, d) {
       <div class="anSort">Sort by: ${sorts.map(([k, l]) => `<button data-as="${k}" class="${k === st.sort ? 'on' : ''}">${l}</button>`).join('')}</div>
       ${chips('anc', [['all', 'All areas', list.length], ...cities.map(c => [c.toLowerCase().replace(/\W+/g, '-'), c, list.filter(a => a.city === c).length])])}
       <input id="anq" placeholder="Search name, team or team leader" style="margin-bottom:10px">
-      <div class="list" id="anl">${list.map((a, i) => { const tp = anTgt(a.approved, a.target, d.days);
-        return `<div class="item anRow" data-f="${(a.city || '').toLowerCase().replace(/\W+/g, '-')}" data-s="${esc((a.full_name + ' ' + (a.team || '') + ' ' + (a.leader || '')).toLowerCase())}"><span class="rk">${i + 1}</span><div class="anRm">
-        <div class="t"><button class="link" data-ag="${a.id}" data-notr>${esc(a.full_name)}</button>${a.role === 'leader' ? ' <span class="badge b-muted">Team leader</span>' : ''}</div>
+      <div class="secs" id="anl">${list.map((a, i) => { const tp = anTgt(a.approved, a.target, d.days);
+        return sec('ag_' + a.id, null, `<span class="rk">${i + 1}</span><span data-notr>${esc(a.full_name)}</span>`, `${a.approved} approved · ${anRate(a.approved, a.rejected)}% rate${a.city ? ' · ' + esc(a.city) : ''}`, `
         <div class="d">${a.city ? esc(a.city) + ' · ' : ''}Team <span data-notr>${esc(a.team || '—')}</span>${a.leader ? ` · Leader <span data-notr>${esc(a.leader)}</span>` : ''}</div>${anBar(a.approved, max)}
-        <div class="anNums sm"><div><small>Approved</small><b>${a.approved}</b></div><div><small>Customers</small><b>${a.customers}</b></div><div><small>Rate</small><b>${anRate(a.approved, a.rejected)}%</b></div><div><small>Target</small><b>${tp == null ? '—' : tp + '%'}</b></div><div><small>Days</small><b>${a.days}</b></div><div><small>Late</small><b>${a.late_days}</b></div></div></div></div>`; }).join('') || '<div class="empty">No agents yet.</div>'}</div>
+        <div class="anNums sm"><div><small>Approved</small><b>${a.approved}</b></div><div><small>Customers</small><b>${a.customers}</b></div><div><small>Rate</small><b>${anRate(a.approved, a.rejected)}%</b></div><div><small>Target</small><b>${tp == null ? '—' : tp + '%'}</b></div><div><small>Days</small><b>${a.days}</b></div><div><small>Late</small><b>${a.late_days}</b></div></div>
+        <button class="btn sm ghost anOpen" data-ag="${a.id}">Open agent page</button>`, `data-f="${(a.city || '').toLowerCase().replace(/\W+/g, '-')}" data-s="${esc((a.full_name + ' ' + (a.team || '') + ' ' + (a.leader || '')).toLowerCase())}"`); }).join('') || '<div class="empty">No agents yet.</div>'}</div>
       <button class="btn ghost hide" id="anm"></button></div>`;
     out.querySelectorAll('[data-as]').forEach(b => b.onclick = () => { st.sort = b.dataset.as; anDraw(st, d); });
     listFilter('#anl', '#anc', '#anq', '#anm', 25);
@@ -1047,6 +1070,9 @@ const shiftEnd = a => { if (!a || !a.shift_start) return null; const [h, m] = a.
   const off = new Date(u.toLocaleString('en-US', { timeZone: TZ })) - new Date(u.toLocaleString('en-US', { timeZone: 'UTC' }));
   return new Date(u.getTime() - off); };
 /* ---- shared: tile, chip filters + search + show-all for card lists ---- */
+/* heading row with a short summary; tap to open the details (remembers what was open) */
+const sec = (id, ic, title, sum, body, attrs = '') => `<details class="sec" data-sec="${id}" ${S.cache.open && S.cache.open[id] ? 'open' : ''} ${attrs}><summary>${ic ? `<span class="sxI">${svg(ic)}</span>` : ''}<span class="sxT"><b>${title}</b>${sum != null ? `<small>${sum}</small>` : ''}</span><span class="sxC">›</span></summary><div class="secB">${body}</div></details>`;
+document.addEventListener('toggle', e => { const d = e.target; if (d.matches && d.matches('details[data-sec]')) { S.cache.open = S.cache.open || {}; S.cache.open[d.dataset.sec] = d.open; } }, true);
 const aTile = (ic, label, val, sub) => `<div class="hT"><div class="hTi">${svg(ic)}</div><small>${label}</small><b>${val}</b>${sub ? `<span>${sub}</span>` : ''}</div>`;
 const chips = (id, list) => `<div class="fChips" id="${id}">${list.map(([k, l, c], i) => `<button data-f="${k}" class="${i ? '' : 'on'}">${l}${c != null ? ` <b>${c}</b>` : ''}</button>`).join('')}</div>`;
 function listFilter(listSel, chipSel, inputSel, moreSel, limit) {
