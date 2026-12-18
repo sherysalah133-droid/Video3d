@@ -3,7 +3,7 @@
 const API_URL = 'https://hsxjcmoocmbubjazoosz.supabase.co/rest/v1/rpc/';
 const API_KEY = 'sb_publishable_DPEti2Oza3YzbniP12G4nw_pKQURwC3';
 const TZ = 'Africa/Cairo';
-const APP_VERSION = '20261218124311';
+const APP_VERSION = '20261218124452';
 const LOCALE = typeof AR !== 'undefined' && AR ? 'ar-EG-u-nu-latn' : 'en-GB';
 if (typeof langBtn === 'undefined') window.langBtn = () => '';
 const APP = document.body.dataset.app || 'main';
@@ -93,6 +93,13 @@ const ICONS = {
 };
 Object.assign(ICONS, {
   check: '<path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="9"/>',
+  mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
+  phone: '<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>',
+  id: '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M6 16c.6-1.4 1.7-2 3-2s2.4.6 3 2M15 10h3M15 13h3"/>',
+  device: '<rect x="5" y="2" width="14" height="20" rx="2"/><circle cx="12" cy="18" r="1"/>',
+  globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/>',
+  lock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+  out: '<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11"/>',
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
   plus: '<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/>',
   pin: '<path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',
@@ -531,20 +538,18 @@ async function dayReport(boxId, empId, date) {
 /* ============ PROFILE ============ */
 function viewProfile() {
   const m = S.me;
-  $('#app').innerHTML = `<div class="wrap">${header()}<h1>${esc(m.full_name)}</h1><div class="sub">${esc(m.email)}</div>
-  <div class="card"><div class="list">
-   <div class="item"><span class="muted">Role</span><b>${esc(ROLE_NAME[m.role] || m.role)}</b></div>
-   <div class="item"><span class="muted">Team</span><b>${esc(m.team || '—')}</b></div>
-   <div class="item"><span class="muted">Mobile</span><b>${esc(m.phone || '—')}</b></div>
-   <div class="item"><span class="muted">Employee ID</span><b>${esc(m.employee_code || '—')}</b></div>
-   <div class="item"><span class="muted">This device</span><b>${esc(deviceLabel())}</b></div>
-   <div class="item"><span class="muted">Language</span>${langBtn()}</div></div></div>
-  ${m.role === 'admin' ? `  <div class="card"><h2>Change password</h2><div id="pm" class="msg"></div>
-   <label>Current password</label><input id="p0" type="password" autocomplete="current-password">
-   <label>New password</label><input id="p1" type="password" autocomplete="new-password">
-   <button class="btn ghost" id="pb">Update Password</button></div>` : `<div class="card"><div class="sub" style="margin:0">To change your password, ask the admin.</div></div>`}
+  const info = (ic, l, v) => `<div class="pInfo"><span class="lIc">${svg(ic)}</span><div><small>${l}</small><b>${v}</b></div></div>`;
+  $('#app').innerHTML = `<div class="wrap home rep">${header()}
+  <div class="hHero pHero"><div class="pAv">${esc(ini(m.full_name))}</div><div class="hHi"><div class="ey">My account</div><h1 data-notr>${esc(m.full_name)}</h1>
+    <div class="hTags"><span class="hTag">${svg('user')}${esc(ROLE_NAME[m.role] || m.role)}</span><span class="hTag">${svg('mail')}<span data-notr>${esc(m.email)}</span></span></div></div></div>
+  <div class="pGrid">${info('team', 'Team', esc(m.team || '—'))}${info('phone', 'Mobile', esc(m.phone || '—'))}${info('id', 'Employee ID', esc(m.employee_code || '—'))}${info('device', 'This device', esc(deviceLabel()))}</div>
+  <div class="card"><h2>${svg('menu')}Settings</h2><div class="pRow"><span class="lIc">${svg('globe')}</span><div class="pRm"><b>Language</b><small>English / العربية</small></div>${langBtn()}</div></div>
+  ${m.role === 'admin' ? `<div class="card"><h2>${svg('lock')}Change password</h2><div id="pm" class="msg"></div>
+   <div class="row"><div><label>Current password</label><input id="p0" type="password" autocomplete="current-password"></div>
+   <div><label>New password</label><input id="p1" type="password" autocomplete="new-password"></div></div>
+   <button class="btn ghost" id="pb">Update Password</button></div>` : `<div class="card"><div class="pRow"><span class="lIc">${svg('lock')}</span><div class="pRm"><b>Password</b><small>To change your password, ask the admin.</small></div></div></div>`}
   ${APP === 'main' && m.role === 'leader' ? `<div class="card"><div class="sub" style="margin:0">Approve your team's leaves and see their attendance in the <a class="y" href="leaders/">TRU Team Leaders</a> app.</div></div>` : ''}
-  <button class="btn red" id="so">Sign Out</button></div>`;
+  <button class="btn ghost pOut" id="so">${svg('out')}Sign Out</button></div>`;
   if ($('#pb')) $('#pb').onclick = () => guard($('#pb'), 'pm', async () => { await api('api_change_password', T({ p_old: $('#p0').value, p_new: $('#p1').value })); $('#p0').value = $('#p1').value = ''; msg('pm', 'Password updated.', 'ok'); });
   $('#so').onclick = () => busy($('#so'), signOut);
 }
