@@ -248,3 +248,23 @@ th{color:var(--muted);font-weight:600;font-size:12px}
 .pRow{display:flex;align-items:center;gap:12px}.pRm{flex:1;min-width:0}.pRm b{display:block;font-size:14px}.pRow .btn,.pRow button{width:auto;margin:0;flex:0 0 auto}
 .btn.pOut{color:#f87171;border-color:rgba(248,113,113,.45)}.pOut svg{width:18px;height:18px}
 @media(max-width:700px){.pGrid{grid-template-columns:1fr;gap:10px}}@media(max-width:560px){.pHero{flex-direction:row!important;align-items:center!important}.pAv{width:60px;height:60px;font-size:20px;border-radius:18px}}
+
+/* Top 5 of the day */
+.top5 .tp{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.top5 .tp:first-of-type{border-top:0}
+.rk{flex:0 0 auto;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:14px;background:rgba(255,255,255,.06);color:var(--muted)}
+.rk1{background:linear-gradient(135deg,#ffd84d,#f5b400);color:#1a1300}.rk2{background:linear-gradient(135deg,#e6ebf2,#aab4c3);color:#1a1f29}.rk3{background:linear-gradient(135deg,#e7a66b,#b86b2b);color:#1f1006}
+.tpN{flex:1;min-width:0}.tpN .link{width:auto;margin:0;font-weight:700;text-align:start;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tpN small{display:block;color:var(--muted);font-size:12px}
+.tpM{flex:0 0 auto;min-width:64px;text-align:center}.tpM b{display:block;font-size:20px;line-height:1.1}.tpM small{font-size:11px;color:var(--muted)}
+.tpM.ok b{color:var(--ok,#22c55e)}.tpM.bad b{color:var(--bad,#f87171)}
+.tpNote{margin-top:10px;font-size:12px;color:var(--muted)}
+.rTop input[type=date]{width:auto;max-width:200px;margin:0}
+@media(max-width:560px){.tpM{min-width:46px}.tpM b{font-size:17px}.top5 .av{display:none}.top5 .tp{gap:8px}}
+/* card titles, empty states and the top-5 card outside the agent pages */
+h2.hH{display:flex;align-items:center;gap:8px;font-weight:700}
+h2.hH svg{width:18px;height:18px;flex:0 0 auto;color:var(--yellow)}
+.empty{text-align:center;color:var(--muted);padding:22px 0;font-size:13px}
+.hCr .cnt{font-size:13px;font-weight:700;background:rgba(255,210,28,.14);color:var(--yellow);padding:3px 10px;border-radius:20px}
+.tpMs{display:flex;flex:0 0 auto;gap:4px}
+@media(max-width:560px){.top5 .tp{flex-wrap:wrap;row-gap:6px}.top5 .tpN{flex:1 1 calc(100% - 40px)}.top5 .tpMs{flex:1 1 100%;margin-inline-start:38px}.top5 .tpM{flex:1 1 0;min-width:0}}
+.tpN .link{display:block!important;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

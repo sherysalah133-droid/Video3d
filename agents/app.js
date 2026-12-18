@@ -3,7 +3,7 @@
 const API_URL = 'https://hsxjcmoocmbubjazoosz.supabase.co/rest/v1/rpc/';
 const API_KEY = 'sb_publishable_DPEti2Oza3YzbniP12G4nw_pKQURwC3';
 const TZ = 'Africa/Cairo';
-const APP_VERSION = '20261218125642';
+const APP_VERSION = '20261218134257';
 const LOCALE = typeof AR !== 'undefined' && AR ? 'ar-EG-u-nu-latn' : 'en-GB';
 if (typeof langBtn === 'undefined') window.langBtn = () => '';
 const APP = document.body.dataset.app || 'main';
@@ -92,6 +92,7 @@ const ICONS = {
   team: '<circle cx="9" cy="8" r="3.5"/><circle cx="17" cy="9" r="2.5"/><path d="M2 20c.8-3.5 3.6-5.5 7-5.5s6.2 2 7 5.5M16 14.5c2.8 0 4.8 1.6 5.6 4.5"/>'
 };
 Object.assign(ICONS, {
+  star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
   brief: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/>',
   check: '<path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="9"/>',
   mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
@@ -584,21 +585,48 @@ async function mgrOverview(render, date) {
   date = date || todayStr();
   const o = await api('api_admin_overview', T({ p_date: date })); refreshPending(o);
   const notIn = o.agents.filter(a => !a.check_in_at && !a.on_leave), MG = APP === 'managers', LD = APP === 'leaders' && S.me.role === 'leader';
-  render(`<div class="row" style="align-items:center;margin-bottom:12px"><h1 style="flex:2">${o.team ? 'Team ' + esc(o.team) + ' today' : 'Team today'}</h1><input id="od" type="date" value="${date}" style="flex:1"></div>
+  const onLeave = o.agents.filter(a => a.on_leave).length, pIn = pctOf(o.checked_in, o.active_agents);
+  const tile = (ic, label, val, sub) => `<div class="hT"><div class="hTi">${svg(ic)}</div><small>${label}</small><b>${val}</b><span>${sub}</span></div>`;
+  const stBadge = a => a.on_leave ? '<span class="badge b-muted">On leave</span>' : !a.check_in_at ? '<span class="badge b-bad">Not in</span>' : a.late_minutes ? `<span class="badge b-late">Late ${a.late_minutes}m</span>` : '<span class="badge b-ok">On time</span>';
+  render(`<div class="rTop"><h1>${o.team ? 'Team ' + esc(o.team) : 'Team today'}</h1><input id="od" type="date" value="${date}"></div>
+  <div class="hHero"><div class="hHi"><div class="ey">${date === todayStr() ? '<span>Today</span> · ' : ''}<span>${dt(date)}</span></div><h1>${date === todayStr() ? 'Today at a glance' : 'Day at a glance'}</h1>
+    <div class="hTags"><span class="hTag">${svg('team')}${o.active_agents} people</span><span class="hTag">${svg('list')}${o.sales} customers</span><span class="hTag">${svg('check')}<b class="y">${o.approved ?? 0}</b> approved</span></div></div>
+    <div class="hGoal"><div class="ring big" style="--p:${Math.min(100, pIn)}"><b>${pIn}%</b></div><div><small>Checked in</small><b><span class="y">${o.checked_in}</span> / ${o.active_agents}</b><span>${notIn.length} not in yet</span></div></div></div>
+  ${!MG && (o.pending_accounts + o.pending_devices + (o.pending_passwords || 0) + o.pending_leaves) ? `<div class="msg show info" style="cursor:pointer" id="pend">Waiting for you: ${isAdmin() ? `${o.pending_accounts} accounts · ${o.pending_devices} devices · ${o.pending_passwords || 0} passwords · ` : ''}${o.pending_leaves} leave requests → Review</div>` : ''}
+  <div class="hTiles">${tile('check', 'Checked in', o.checked_in, `of ${o.active_agents}`)}${tile('hist', 'Late', o.late, 'arrived late')}${tile('out', 'Not in', notIn.length, 'no check-in')}${tile('leave', 'On leave', onLeave, 'approved leave')}</div>
+  <div id="top5"><div class="card"><div class="loading"><span class="spin"></span></div></div></div>
   ${LD ? '<div id="tmBoard"><div class="loading"><span class="spin"></span></div></div>' : ''}
-  ${!MG && (o.pending_accounts + o.pending_devices + (o.pending_passwords || 0) + o.pending_leaves) ? `<div class="msg show info" style="cursor:pointer" id="pend">⏳ Waiting for you: ${isAdmin() ? `${o.pending_accounts} accounts · ${o.pending_devices} devices · ${o.pending_passwords || 0} passwords · ` : ''}${o.pending_leaves} leave requests → Review</div>` : ''}
-  <div class="grid"><div class="stat y"><small>Checked in</small><b>${o.checked_in} <span class="muted" style="font-size:14px">/ ${o.active_agents}</span></b></div><div class="stat"><small>Late</small><b>${o.late}</b></div>${MG ? `<div class="stat"><small>Not in</small><b>${notIn.length}</b></div><div class="stat"><small>On leave</small><b>${o.agents.filter(a => a.on_leave).length}</b></div>` : `<div class="stat"><small>Applications</small><b>${o.sales}</b></div><div class="stat"><small>Approved</small><b>${o.approved ?? 0}</b></div>`}</div>
   ${MG ? '' : o.day_status ? statusBoxes(o.day_status, date === todayStr() ? 'Customers today' : `Customers on ${dt(date)}`) : ''}
   ${!MG && !LD && o.month_status ? statusBoxes(o.month_status, `Customers this month (to ${dt(date)})`) : ''}
-  <div class="card"><div class="row" style="align-items:center"><h2 style="flex:2;margin:0">Agents</h2><input id="oq" placeholder="Search name or team" style="flex:2"></div>
-  <div class="tbl" style="margin-top:10px"><table><thead><tr><th>#</th><th>Agent</th><th>Team</th><th>Status</th><th>In</th><th>Out</th><th>Location</th>${MG ? '' : '<th>Applications</th>'}</tr></thead><tbody id="ob">
-  ${o.agents.map((a, i) => `<tr data-s="${esc((a.full_name + ' ' + (a.team || '')).toLowerCase())}"><td class="muted">${i + 1}</td><td><button class="link" style="width:auto;margin:0;font-weight:700" data-ag="${a.id}" data-notr>${esc(a.full_name)}</button></td><td>${esc(a.team || '—')}</td><td>${a.on_leave ? '<span class="badge b-muted">On leave</span>' : !a.check_in_at ? '<span class="badge b-bad">Not in</span>' : a.late_minutes ? `<span class="badge b-late">Late ${a.late_minutes}m</span>` : '<span class="badge b-ok">On time</span>'}</td><td>${tm(a.check_in_at)}</td><td>${tm(a.check_out_at)}</td><td>${esc(a.location_name || '—')}${a.shift ? ' · ' + esc(a.shift) : ''}</td>${MG ? '' : `<td class="y"><b>${a.sales}</b></td>`}</tr>`).join('') || '<tr><td colspan="8" class="muted center">No active agents yet.</td></tr>'}
-  </tbody></table></div><div class="sub" style="margin:10px 0 0">${notIn.length} agents not checked in.</div></div>`);
+  <div class="card"><h2 class="hH">${svg('team')}Attendance <span class="cnt">${o.agents.length}</span></h2><input id="oq" placeholder="Search name or team" style="margin-bottom:10px">
+  <div class="list" id="ob">${o.agents.map(a => `<div class="item hC" data-s="${esc((a.full_name + ' ' + (a.team || '')).toLowerCase())}"><div class="av sm" data-notr>${esc(ini(a.full_name))}</div>
+    <div class="hCm"><button class="link t" style="width:auto;margin:0;text-align:start" data-ag="${a.id}" data-notr>${esc(a.full_name)}</button><div class="d">Team ${esc(a.team || '—')}${a.check_in_at ? ` · In ${tm(a.check_in_at)}${a.check_out_at ? ' · Out ' + tm(a.check_out_at) : ''}` : ''}${a.location_name ? ` · <span data-notr>${esc(a.location_name)}</span>` : ''}</div></div>
+    <div class="hCr">${stBadge(a)}${MG ? '' : `<span class="cnt">${a.sales}</span>`}</div></div>`).join('') || '<div class="empty">No active agents yet.</div>'}</div></div>`);
+  topFive($('#top5'), date, date, true);
   $('#od').onchange = e => mgrOverview(render, e.target.value).catch(err => toast(err.message, 1));
-  $('#oq').oninput = e => { const q = e.target.value.toLowerCase(); document.querySelectorAll('#ob tr[data-s]').forEach(r => r.classList.toggle('hide', !r.dataset.s.includes(q))); };
+  $('#oq').oninput = e => { const q = e.target.value.toLowerCase(); document.querySelectorAll('#ob [data-s]').forEach(r => r.classList.toggle('hide', !r.dataset.s.includes(q))); };
   if ($('#pend')) $('#pend').onclick = () => goMgr('approvals');
   if (LD) { const [f, t] = repPeriod('month'); api('api_people_summary', T({ p_from: f, p_to: t })).then(d => { const box = $('#tmBoard'); if (!box) return; box.innerHTML = leaderBoard(d.people, d.me); bindPeople(box); }).catch(e => { const box = $('#tmBoard'); if (box) box.innerHTML = `<div class="msg show error">${esc(e.message)}</div>`; }); }
   document.querySelectorAll('[data-ag]').forEach(b => b.onclick = () => { S.cache.agentTab = 'day'; S.cache.dayDate = date; PANEL ? go('a_agent', b.dataset.ag) : go('mgr', 'agent:' + b.dataset.ag); });
+}
+/* ---- Top 5 of the day: most approved; a tie goes to the higher total (approved + rejected) ---- */
+function topCard(day, agents, single) {
+  return `<div class="card top5"><h2 class="hH">${svg('star')}${single ? 'Top 5 today' : 'Top 5'} <span class="cnt" data-notr>${dayName(day)} ${dt(day)}</span></h2>
+    ${agents.length ? agents.map(a => `<div class="tp"><span class="rk rk${a.rank}">${a.rank}</span><div class="av sm" data-notr>${esc(ini(a.full_name))}</div>
+      <div class="tpN"><button class="link" data-ag="${a.id}" data-notr>${esc(a.full_name)}</button><small>${a.role === 'leader' ? '<span>Team leader</span> · ' : ''}<span>Team ${esc(a.team || '—')}</span></small></div>
+      <div class="tpMs"><div class="tpM ok"><b>${a.approved}</b><small>Approved</small></div><div class="tpM bad"><b>${a.rejected}</b><small>Rejected</small></div><div class="tpM"><b>${a.total}</b><small>Total</small></div></div></div>`).join('')
+    : '<div class="empty">No approved or rejected customers yet.</div>'}
+    <div class="tpNote">Ranked by approved. Same approved → higher total (approved + rejected) comes first.</div></div>`;
+}
+async function topFive(box, from, to, single) {
+  if (!box) return;
+  try {
+    const days = await api('api_top_daily', T({ p_from: from, p_to: to, p_limit: 5 }));
+    if (!box.isConnected) return;
+    box.innerHTML = single ? topCard(from, (days.find(d => d.date === from) || { agents: [] }).agents, from === todayStr())
+      : days.map(d => topCard(d.date, d.agents)).join('') || '<div class="card empty">No approved or rejected customers in this period.</div>';
+    bindPeople(box);
+  } catch (e) { if (box.isConnected) box.innerHTML = e.message === '__handled__' ? '' : `<div class="msg show error">${esc(e.message)}</div>`; }
 }
 async function mgrApprovals(render) {
   const p = await api('api_admin_pending', T());
@@ -633,11 +661,15 @@ ${(p.passwords || []).length ? `  <div class="card"><h2>Password changes (${(p.p
 }
 async function mgrTeam(render) {
   const list = await api('api_admin_employees', T());
-  render(`<div class="row" style="align-items:center;margin-bottom:12px"><h1 style="flex:2">Team (${list.length})</h1><input id="tq" placeholder="Search" style="flex:2">${S.me.role === 'admin' ? '<button class="btn sm" id="tAdd" style="flex:0 0 auto">+ Add agent</button>' : ''}</div>
-  <div class="card"><div class="tbl"><table><thead><tr><th>Name</th><th>Team</th><th>Role</th><th>Status</th><th>Phones</th><th>Leave bal.</th><th></th></tr></thead><tbody id="tb">
-  ${list.map(e => `<tr data-s="${esc((e.full_name + ' ' + e.email + ' ' + (e.team || '')).toLowerCase())}"><td><b data-notr>${esc(e.full_name)}</b><div class="muted" style="font-size:11px">${esc(e.email)}</div></td><td>${esc(e.team || '—')}</td><td>${esc(ROLE_NAME[e.role] || e.role)}</td><td>${e.status === 'active' ? '<span class="badge b-ok">Active</span>' : '<span class="badge b-bad">Disabled</span>'}</td><td>${e.devices}</td><td>${e.annual_balance}</td><td style="display:flex;gap:6px"><button class="btn sm" data-v="${e.id}">Open</button>${isAdmin() ? `<button class="btn sm ghost" data-e="${e.id}">Edit</button>` : ''}</td></tr>`).join('')}
-  </tbody></table></div></div>`);
-  $('#tq').oninput = ev => { const q = ev.target.value.toLowerCase(); document.querySelectorAll('#tb tr').forEach(r => r.classList.toggle('hide', !r.dataset.s.includes(q))); };
+  const act = list.filter(e => e.status === 'active'), cnt = r => act.filter(e => e.role === r).length;
+  const tile = (ic, label, val) => `<div class="hT"><div class="hTi">${svg(ic)}</div><small>${label}</small><b>${val}</b></div>`;
+  render(`<div class="rTop"><h1>Team</h1>${S.me.role === 'admin' ? '<button class="btn sm" id="tAdd" style="width:auto">+ Add agent</button>' : ''}</div>
+  <div class="hTiles">${tile('team', 'Active people', act.length)}${tile('user', 'Agents', cnt('agent'))}${tile('star', 'Team leaders', cnt('leader'))}${tile('out', 'Disabled', list.length - act.length)}</div>
+  <div class="card"><h2 class="hH">${svg('team')}Everyone <span class="cnt">${list.length}</span></h2><input id="tq" placeholder="Search name, email or team" style="margin-bottom:10px">
+  <div class="list" id="tb">${list.map(e => `<div class="item hC" data-s="${esc((e.full_name + ' ' + e.email + ' ' + (e.team || '')).toLowerCase())}"><div class="av sm${e.role === 'leader' ? ' ld' : ''}" data-notr>${esc(ini(e.full_name))}</div>
+    <div class="hCm"><div class="t" data-notr>${esc(e.full_name)}</div><div class="d">${esc(ROLE_NAME[e.role] || e.role)} · Team ${esc(e.team || '—')} · Leave ${e.annual_balance} days${isAdmin() ? ` · ${pl(e.devices, 'device')}` : ''}</div></div>
+    <div class="hCr">${e.status === 'active' ? '' : '<span class="badge b-bad">Disabled</span>'}<button class="btn sm" data-v="${e.id}">Open</button>${isAdmin() ? `<button class="btn sm ghost" data-e="${e.id}">Edit</button>` : ''}</div></div>`).join('') || '<div class="empty">No one yet.</div>'}</div></div>`);
+  $('#tq').oninput = ev => { const q = ev.target.value.toLowerCase(); document.querySelectorAll('#tb [data-s]').forEach(r => r.classList.toggle('hide', !r.dataset.s.includes(q))); };
   document.querySelectorAll('[data-e]').forEach(b => b.onclick = () => editEmployee(list.find(x => x.id === b.dataset.e)));
   document.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { S.cache.agentTab = 'day'; S.cache.dayDate = null; PANEL ? go('a_agent', b.dataset.v) : go('mgr', 'agent:' + b.dataset.v); });
   if ($('#tAdd')) $('#tAdd').onclick = createEmployee;
@@ -668,7 +700,7 @@ function editEmployee(e) {
   });
 }
 // Reports: pick a report and a period, it shows straight away
-const REP_KINDS = () => [['overview', 'Overview'], ['performance', 'Performance'], ['sales', 'Customers'], ['attendance', 'Attendance'], ['late', 'Late arrivals'], ['leaves', 'Leaves']].filter(k => (k[0] !== 'sales' || isAdmin()) && (k[0] !== 'leaves' || APP !== 'managers'));
+const REP_KINDS = () => [['overview', 'Overview'], ['top5', 'Top 5 daily'], ['performance', 'Performance'], ['sales', 'Customers'], ['attendance', 'Attendance'], ['late', 'Late arrivals'], ['leaves', 'Leaves']].filter(k => (k[0] !== 'sales' || isAdmin()) && (k[0] !== 'leaves' || APP !== 'managers'));
 const REP_COLS = { date: 'Date', time: 'Time', agent: 'Agent', team: 'Team', sales_type: 'Sales type', location: 'Location', shift: 'Shift', shift_start: 'Shift start',
   check_in: 'Check in', check_out: 'Check out', late_minutes: 'Late (min)', applications: 'Customers', days_worked: 'Days worked', late_days: 'Late days',
   target: 'Target', achieved: 'Achieved', achieved_pct: 'Achieved %', pending: 'Pending', rejected_refused: 'Rejected / Refused', customer: 'Customer',
@@ -758,6 +790,7 @@ async function mgrReports(render) {
   const cus = () => { st.from = $('#rf').value; st.to = $('#rt2').value; if (st.from && st.to) mgrReports(render); };
   $('#rf').onchange = cus; $('#rt2').onchange = cus;
   if (st.kind === 'overview') return peopleOverview(st);
+  if (st.kind === 'top5') { $('#rout').innerHTML = '<div class="card"><div class="loading"><span class="spin"></span></div></div>'; return topFive($('#rout'), st.from, st.to); }
   let rows;
   try { rows = await api('api_admin_report', T({ p_kind: st.kind, p_from: st.from, p_to: st.to })); }
   catch (e) { if (e.message !== '__handled__') { $('#rout').innerHTML = ''; msg('rm', e.message); } return; }
