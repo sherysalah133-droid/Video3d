@@ -1,0 +1,31 @@
+[build]
+  publish = "public"
+
+# Short entry links
+[[redirects]]
+  from = "/"
+  to = "/agents/"
+  status = 301
+  force = true
+[[redirects]]
+  from = "/leaders/*"
+  to = "/agents/leaders/"
+  status = 301
+  force = true
+[[redirects]]
+  from = "/managers/*"
+  to = "/agents/managers/"
+  status = 301
+  force = true
+[[redirects]]
+  from = "/admin/*"
+  to = "/agents/admin/"
+  status = 301
+  force = true
+
+# The apps themselves: served from the published app, address stays tru-finance.netlify.app
+[[redirects]]
+  from = "/agents/*"
+  to = "https://sherysalah133-droid.github.io/Video3d/agents/:splat"
+  status = 200
+  force = true
