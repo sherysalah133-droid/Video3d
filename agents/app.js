@@ -3,7 +3,7 @@
 const API_URL = 'https://hsxjcmoocmbubjazoosz.supabase.co/rest/v1/rpc/';
 const API_KEY = 'sb_publishable_DPEti2Oza3YzbniP12G4nw_pKQURwC3';
 const TZ = 'Africa/Cairo';
-const APP_VERSION = '20261218151658';
+const APP_VERSION = '20261218152719';
 const LOCALE = typeof AR !== 'undefined' && AR ? 'ar-EG-u-nu-latn' : 'en-GB';
 if (typeof langBtn === 'undefined') window.langBtn = () => '';
 const APP = document.body.dataset.app || 'main';
@@ -657,7 +657,7 @@ async function mgrApprovals(render) {
   ${adm ? `<div class="hTiles">${aTile('user', 'New accounts', p.accounts.length, 'waiting')}${aTile('device', 'New devices', p.devices.length, 'waiting')}${aTile('lock', 'Passwords', np, 'waiting')}${aTile('leave', 'Leaves', p.leaves.length, 'waiting')}</div>` : ''}
   ${MGA ? `<div class="hTiles three">${aTile('user', 'New accounts', p.accounts.length, 'waiting')}${aTile('device', 'New devices', p.devices.length, 'waiting')}<div id="roTile">${aTile('lock', 'Reopen requests', '…', 'today')}</div></div>` : ''}
   <div id="reopen"></div>
-  ${acc ? `<div class="card"><h2 class="hH">${svg('user')}New accounts <span class="cnt">${p.accounts.length}</span></h2><div class="list">${p.accounts.map(a => `<div class="item hC"><div class="av sm" data-notr>${esc(ini(a.full_name))}</div><div class="hCm"><div class="t" data-notr>${esc(a.full_name)}</div><div class="d">${esc(a.email)} · ${esc(a.phone || '')} · ID ${esc(a.employee_code || '—')} · Team ${esc(a.team || '—')}</div></div>${yn('acc', a.id)}</div>`).join('') || '<div class="empty">Nothing waiting.</div>'}</div></div>
+  ${acc ? `<div class="card"><h2 class="hH">${svg('user')}New accounts <span class="cnt">${p.accounts.length}</span></h2><div class="list">${p.accounts.map(a => `<div class="item hC"><div class="av sm" data-notr>${esc(ini(a.full_name))}</div><div class="hCm"><div class="t" data-notr>${esc(a.full_name)}</div><div class="d">${esc(a.email)} · ${esc(a.phone || '')} · Team ${esc(a.team || '—')}</div></div>${yn('acc', a.id)}</div>`).join('') || '<div class="empty">Nothing waiting.</div>'}</div></div>
   <div class="card"><h2 class="hH">${svg('device')}New devices <span class="cnt">${p.devices.length}</span></h2><div class="list">${p.devices.map(d => `<div class="item hC"><div class="av sm" data-notr>${esc(ini(d.full_name))}</div><div class="hCm"><div class="t" data-notr>${esc(d.full_name)}</div><div class="d">${esc(d.label || 'Unknown device')} · ${dt(d.created_at)} ${tm(d.created_at)}${d.other_devices ? ` · <span style="color:var(--warn)">already has ${d.other_devices} approved device(s)</span>` : ''}</div></div>${yn('dev', d.id)}</div>`).join('') || '<div class="empty">Nothing waiting.</div>'}</div></div>
 ${(p.passwords || []).length ? `  <div class="card"><h2 class="hH">${svg('lock')}Password changes <span class="cnt">${np}</span></h2><div class="list">${(p.passwords || []).map(r => `<div class="item hC"><div class="av sm" data-notr>${esc(ini(r.full_name))}</div><div class="hCm"><div class="t" data-notr>${esc(r.full_name)}</div><div class="d">${esc(r.email)} · Team ${esc(r.team || '—')} · ${dt(r.created_at)} ${tm(r.created_at)}</div></div>${yn('pw', r.id)}</div>`).join('') || '<div class="empty">Nothing waiting.</div>'}</div></div>` : ''}` : ''}
   ${MGA ? '' : `<div class="card"><h2 class="hH">${svg('leave')}Leave requests <span class="cnt">${p.leaves.length}</span></h2>${p.leaves.length ? '' : '<div class="empty">Nothing waiting.</div>'}</div>`}
@@ -727,12 +727,14 @@ function editEmployee(e) {
   const admin = S.me.role === 'admin';
   modal(`<h2>${esc(e.full_name)}</h2><div class="sub">${esc(e.email)}</div><div id="em2" class="msg"></div>
   <label>Full name</label><input id="ef" value="${esc(e.full_name)}">
-  <div class="row"><div><label>Mobile</label><input id="ep" value="${esc(e.phone || '')}"></div><div><label>Employee ID</label><input id="ei" value="${esc(e.employee_code || '')}"></div></div>
+  ${admin ? `<label>Email</label><input id="ee" type="email" value="${esc(e.email)}">` : ''}
+  <label>Mobile</label><input id="ep" inputmode="tel" value="${esc(e.phone || '')}">
   ${admin ? `<div class="row"><div><label>Team</label><input id="et" value="${esc(e.team || '')}"></div><div><label>Role</label><select id="er">${['agent', 'leader', 'manager', 'admin'].map(r => `<option ${r === e.role ? 'selected' : ''} value="${r}">${ROLE_NAME[r]}${r === 'manager' ? ' / Head of Sales' : ''}</option>`).join('')}</select></div></div>
   <div class="row"><div><label>Annual leave balance (days)</label><input id="eb" type="number" value="${esc(e.annual_balance)}"></div><div><label>Monthly target (approvals)</label><input id="eg" type="number" min="0" inputmode="numeric" value="${e.monthly_target ?? ''}" placeholder="Default ${esc(S.cfg.monthly_target ?? '')}"></div></div>` : ''}
   <label>Status</label><select id="es"><option value="active" ${e.status === 'active' ? 'selected' : ''}>Active</option><option value="disabled" ${e.status === 'disabled' ? 'selected' : ''}>Disabled</option></select>
   <label>Set new password (optional)</label><input id="en" type="text" placeholder="Leave empty to keep">
   <label style="display:flex;gap:8px;align-items:center;font-weight:500"><input id="ed" type="checkbox" style="width:auto"> Remove all approved devices (agent must get new approval)</label>
+  ${admin ? `<label style="display:flex;gap:8px;align-items:center;font-weight:500"><input id="esk" type="checkbox" style="width:auto" ${e.skip_location ? 'checked' : ''}> Test account (can check in from anywhere)</label>` : ''}
   <button class="btn" id="esb">Save</button>${admin && e.id !== S.me.id ? '<button class="btn red" id="edel">Delete account</button>' : ''}<button class="btn ghost" onclick="closeModal()">Cancel</button>`);
   if ($('#edel')) $('#edel').onclick = () => guard($('#edel'), 'em2', async () => {
     if (!confirm(`Delete ${e.full_name}'s account and ALL their attendance, customers and leaves? This cannot be undone. To keep the history, set Status to Disabled instead.`)) return;
@@ -740,9 +742,10 @@ function editEmployee(e) {
   });
   $('#esb').onclick = () => guard($('#esb'), 'em2', async () => {
     const pw = $('#en').value.trim(); if (pw && pw.length < 8) throw new Error('Password must be at least 8 characters.');
-    await api('api_admin_update_employee', T({ p_id: e.id, p_full_name: $('#ef').value, p_phone: $('#ep').value, p_employee_code: $('#ei').value,
+    await api('api_admin_update_employee', T({ p_id: e.id, p_full_name: $('#ef').value, p_phone: $('#ep').value, p_employee_code: null,
       p_team: admin ? $('#et').value.trim() : null, p_role: admin ? $('#er').value : null, p_status: $('#es').value,
       p_annual_balance: admin ? Number($('#eb').value) : null, p_reset_devices: $('#ed').checked, p_new_password: pw || null }));
+    if (admin) { const em = $('#ee').value.trim().toLowerCase(), sk = $('#esk').checked; if (em !== e.email || sk !== !!e.skip_location) await api('api_admin_set_account_extra', T({ p_id: e.id, p_email: em, p_skip_location: sk })); }
     if (admin) { const g = $('#eg').value.trim(); if (String(e.monthly_target ?? '') !== g) await api('api_admin_set_target', T({ p_id: e.id, p_target: g === '' ? null : Number(g) })); }
     closeModal(); toast('Saved ✓');
     if (S.view === 'a_agent') go('a_agent', e.id); else if (S.view === 'mgr' && String(S.cache.lastArg || '').startsWith('agent:')) go('mgr', 'agent:' + e.id); else goMgr('team');
@@ -896,6 +899,7 @@ function editLocation(l) {
   <div class="sub" style="margin:8px 0 0">Tip: in Google Maps, long-press the place and copy the numbers. Leave both empty for no GPS check.</div>
   <label>Allowed distance (meters)</label><input id="lrad" type="number" value="${l.radius_m || 200}">
   <label style="display:flex;gap:8px;align-items:center;font-weight:500"><input id="lact" type="checkbox" style="width:auto" ${l.active === false ? '' : 'checked'}> Show to agents</label>
+  ${l.area ? `<label style="display:flex;gap:8px;align-items:center;font-weight:500"><input id="larea" type="checkbox" style="width:auto" checked> Use the mall outline (agents must be inside the mall). Untick to use the distance above instead.</label>` : ''}
   <button class="btn" id="lsave">Save</button>${l.id ? '<button class="btn red" id="ldel">Delete location</button>' : ''}<button class="btn ghost" onclick="closeModal()">Cancel</button>`);
   if ($('#ldel')) $('#ldel').onclick = () => guard($('#ldel'), 'lm2', async () => { if (!confirm('Delete this location? Past attendance keeps its name. To just hide it from agents, untick "Show to agents".')) return; await api('api_admin_delete_location', T({ p_id: l.id })); closeModal(); toast('Deleted'); goMgr('locations'); });
   $('#lhere').onclick = () => busy($('#lhere'), async () => { const p = await getOnce(); if (!p) return msg('lm2', 'Could not get your location.'); $('#llat').value = p.lat.toFixed(6); $('#llng').value = p.lng.toFixed(6); msg('lm2', `Location set (accuracy ±${Math.round(p.acc || 0)} m).`, 'ok'); });
@@ -906,6 +910,7 @@ function editLocation(l) {
   $('#lsave').onclick = () => guard($('#lsave'), 'lm2', async () => {
     const lat = $('#llat').value.trim(), lng = $('#llng').value.trim();
     await api('api_admin_save_location', T({ p_id: l.id || null, p_name: $('#lname').value, p_sales_type: $('#ltype').value, p_lat: lat === '' ? null : Number(lat), p_lng: lng === '' ? null : Number(lng), p_radius: Number($('#lrad').value) || 200, p_active: $('#lact').checked, p_city: $('#lcity').value, p_address: $('#laddr').value, p_hours: $('#lhours').value }));
+    if (l.id && l.area && !$('#larea').checked) await api('api_admin_clear_area', T({ p_id: l.id }));
     closeModal(); toast('Saved ✓'); goMgr('locations');
   });
 }
@@ -920,12 +925,13 @@ async function mgrSettings(render) {
   ${grp('pin', 'Check-in & lateness', ['late_grace_minutes', 'max_gps_accuracy_m', 'mall_edge_tolerance_m'], `<label class="sChk"><input id="xco" type="checkbox" ${s.checkout_requires_location === 'true' ? 'checked' : ''}><span>Agents must be at their location to check out</span></label>`)}
   ${grp('leave', 'Leaves & permissions', ['annual_leave_days', 'permissions_per_month', 'permission_max_hours'])}
   ${grp('lock', 'Sign-in', ['session_days'])}
-  <div class="card"><h2 class="hH">${svg('hist')}Shifts</h2><div id="xs">${shifts.map(sh => `<div class="row shift"><div><label>Name</label><input class="sn" value="${esc(sh.name)}" placeholder="Name"></div><div><label>Starts at</label><input class="st" type="time" value="${esc(sh.start)}"></div></div>`).join('')}</div>
+  <div class="card"><h2 class="hH">${svg('hist')}Shifts</h2><div id="xs">${shifts.map(sh => `<div class="row shift"><div><label>Name</label><input class="sn" value="${esc(sh.name)}" placeholder="Name"></div><div><label>Starts at</label><input class="st" type="time" value="${esc(sh.start)}"></div><button class="btn sm ghost xdel" title="Remove shift" style="flex:0 0 auto;width:auto;align-self:flex-end;margin:0">✕</button></div>`).join('')}</div>
   <button class="btn sm ghost" id="xadd" style="margin-top:12px">+ Add shift</button></div>
   <button class="btn" id="xsave" style="margin-bottom:20px">Save Settings</button>`);
-  $('#xadd').onclick = () => { const d = document.createElement('div'); d.className = 'row shift'; d.innerHTML = '<div><label>Name</label><input class="sn" placeholder="Name"></div><div><label>Starts at</label><input class="st" type="time"></div>'; $('#xs').appendChild(d); };
+  $('#xadd').onclick = () => { const d = document.createElement('div'); d.className = 'row shift'; d.innerHTML = '<div><label>Name</label><input class="sn" placeholder="Name"></div><div><label>Starts at</label><input class="st" type="time"></div><button class="btn sm ghost xdel" title="Remove shift" style="flex:0 0 auto;width:auto;align-self:flex-end;margin:0">✕</button>'; $('#xs').appendChild(d); };
+  $('#xs').addEventListener('click', ev => { const b = ev.target.closest('.xdel'); if (b) b.closest('.shift').remove(); });
   $('#xsave').onclick = () => guard($('#xsave'), 'xm', async () => {
-    const up = {}; document.querySelectorAll('[data-k]').forEach(i => { if (i.value === '' || Number(i.value) < 0) throw new Error('Please fill all numbers.'); up[i.dataset.k] = String(i.value); });
+    const up = {}; document.querySelectorAll('#app input[data-k]').forEach(i => { if (i.value === '' || Number(i.value) < 0) throw new Error('Please fill all numbers.'); up[i.dataset.k] = String(i.value); });
     up.checkout_requires_location = $('#xco').checked ? 'true' : 'false';
     const sh = [...document.querySelectorAll('.shift')].map(r => ({ name: r.querySelector('.sn').value.trim(), start: r.querySelector('.st').value })).filter(x => x.name && x.start);
     if (!sh.length) throw new Error('Add at least one shift.');
@@ -1113,7 +1119,7 @@ async function adminAgent(render, id, month) {
   const cus = d.customers.map(c => `<tr><td>${dt(c.sale_date)} ${tm(c.created_at)}</td><td><b>${esc(c.customer_name)}</b></td><td>${esc(c.phone || '')}</td><td>${badge(c.status)}</td><td>${esc(c.notes || '')}</td><td>${d.can_edit ? `<button class="btn sm ghost" data-ec="${c.id}">Edit</button>` : ''}</td></tr>`).join('');
   const lv = d.leaves.map(l => `<div class="item"><div><div class="t">${esc(l.leave_type)} ${l.leave_type === 'Permission' ? `· ${hm(l.from_time)}–${hm(l.to_time)}` : `· ${l.days} days`}</div><div class="d">${dt(l.start_date)}${l.end_date !== l.start_date ? ' → ' + dt(l.end_date) : ''}${l.reason ? ' · “' + esc(l.reason) + '”' : ''}${l.has_report ? ` · <button class="link" style="width:auto;margin:0" data-rep="${l.id}">medical report</button>` : ''}</div></div><div class="row" style="flex:0 0 auto;min-width:0;gap:6px;align-items:center">${badge(l.status)}${d.can_edit ? `<button class="btn sm ghost" data-el="${l.id}">Change</button>` : ''}</div></div>`).join('');
   const dev = d.devices.map(v => `<div class="item"><div><div class="t">${esc(v.label || 'Device')}</div><div class="d">Added ${dt(v.created_at)}</div></div><div class="row" style="flex:0 0 auto;min-width:0;gap:6px;align-items:center">${badge(v.status)}${v.status !== 'approved' ? `<button class="btn sm green" data-dv="${v.id}" data-act="approve">Approve</button>` : `<button class="btn sm ghost" data-dv="${v.id}" data-act="block">Block</button>`}<button class="btn sm ghost" data-dv="${v.id}" data-act="remove">Remove</button></div></div>`).join('');
-  render(`<div class="card"><div class="row" style="align-items:center"><div style="flex:3"><h1 data-notr>${esc(e.full_name)}</h1><div class="sub" style="margin:0">${esc(e.email)} · ${esc(e.phone || 'no mobile')} · ID ${esc(e.employee_code || '—')}<br>${esc(ROLE_NAME[e.role] || e.role)} · Team ${esc(e.team || '—')} · ${e.status === 'active' ? '<span class="badge b-ok">Active</span>' : '<span class="badge b-bad">Disabled</span>'} · Leave balance ${esc(e.annual_balance)}</div></div>${d.can_edit ? '<button class="btn sm ghost" id="aEdit" style="flex:0 0 auto">Edit profile</button>' : ''}</div></div>
+  render(`<div class="card"><div class="row" style="align-items:center"><div style="flex:3"><h1 data-notr>${esc(e.full_name)}</h1><div class="sub" style="margin:0">${esc(e.email)} · ${esc(e.phone || 'no mobile')}<br>${esc(ROLE_NAME[e.role] || e.role)} · Team ${esc(e.team || '—')} · ${e.status === 'active' ? '<span class="badge b-ok">Active</span>' : '<span class="badge b-bad">Disabled</span>'} · Leave balance ${esc(e.annual_balance)}</div></div>${d.can_edit ? '<button class="btn sm ghost" id="aEdit" style="flex:0 0 auto">Edit profile</button>' : ''}</div></div>
   <select id="aMonth" style="margin-bottom:12px">${months.map(m => `<option value="${m}" ${m === month ? 'selected' : ''}>${new Date(m + '-01T12:00:00').toLocaleDateString(LOCALE, { month: 'long', year: 'numeric' })}</option>`).join('')}</select>
   <div class="grid"><div class="stat y"><small>Days worked</small><b>${t.days}</b></div><div class="stat"><small>Late days</small><b>${t.late_days} <span class="muted" style="font-size:14px">· ${t.late_minutes} min</span></b></div><div class="stat"><small>Applications</small><b>${t.sales}</b></div>${t.approved != null ? `<div class="stat"><small>Target · achieved</small><b>${t.approved} <span class="muted" style="font-size:14px">/ ${t.target ?? '—'}</span></b>${t.target ? `<div class="bar"><i style="width:${Math.min(100, Math.round(t.approved / t.target * 100))}%"></i></div><div class="muted" style="font-size:12px;margin-top:6px">${Math.round(t.approved / t.target * 100)}% achieved</div>` : ''}</div>` : ''}</div>
   ${t.approved != null ? statusBoxes(t, 'Customers this month') : ''}
@@ -1220,7 +1226,7 @@ async function adminCustomers(render, f) {
 }
 async function adminActivity(render) {
   const rows = await api('api_admin_activity', T());
-  const names = { create_employee: 'Added account', delete_employee: 'Deleted account', device_approve: 'Approved device', device_block: 'Blocked device', device_remove: 'Removed device', add_attendance: 'Added attendance', edit_attendance: 'Fixed attendance', delete_attendance: 'Deleted attendance', edit_customer: 'Edited customer', delete_customer: 'Deleted customer', leave_approved: 'Approved leave', leave_rejected: 'Rejected leave', leave_pending: 'Reset leave to pending', delete_leave: 'Deleted leave', delete_location: 'Deleted location', team_leader_changed: 'Changed team leader', day_reopened: 'Reopened day', reopen_refused: 'Refused to reopen day', account_approved: 'Approved account', account_rejected: 'Rejected account', device_approved: 'Approved device', device_rejected: 'Rejected device' };
+  const names = { create_employee: 'Added account', delete_employee: 'Deleted account', device_approve: 'Approved device', device_block: 'Blocked device', device_remove: 'Removed device', add_attendance: 'Added attendance', edit_attendance: 'Fixed attendance', delete_attendance: 'Deleted attendance', edit_customer: 'Edited customer', delete_customer: 'Deleted customer', leave_approved: 'Approved leave', leave_rejected: 'Rejected leave', leave_pending: 'Reset leave to pending', delete_leave: 'Deleted leave', delete_location: 'Deleted location', team_leader_changed: 'Changed team leader', day_reopened: 'Reopened day', reopen_refused: 'Refused to reopen day', account_approved: 'Approved account', account_rejected: 'Rejected account', device_approved: 'Approved device', device_rejected: 'Rejected device', email_changed: 'Changed email', test_account_changed: 'Changed test account', outline_removed: 'Removed mall outline' };
   const grp = a => /reopen/.test(a) ? 'att' : /leave/.test(a) ? 'leave' : /device/.test(a) ? 'device' : /customer/.test(a) ? 'customer' : /attendance/.test(a) ? 'att' : 'people';
   const ic = { leave: 'leave', device: 'device', customer: 'list', att: 'hist', people: 'user' };
   const days = []; rows.forEach(r => { const d = String(r.at).slice(0, 10); if (!days.length || days[days.length - 1][0] !== d) days.push([d, []]); days[days.length - 1][1].push(r); });
