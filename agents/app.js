@@ -3,7 +3,7 @@
 const API_URL = 'https://hsxjcmoocmbubjazoosz.supabase.co/rest/v1/rpc/';
 const API_KEY = 'sb_publishable_DPEti2Oza3YzbniP12G4nw_pKQURwC3';
 const TZ = 'Africa/Cairo';
-const APP_VERSION = '20261218114230';
+const APP_VERSION = '20261218114704';
 const LOCALE = typeof AR !== 'undefined' && AR ? 'ar-EG-u-nu-latn' : 'en-GB';
 if (typeof langBtn === 'undefined') window.langBtn = () => '';
 const APP = document.body.dataset.app || 'main';
@@ -811,7 +811,7 @@ function createEmployee() {
   <button class="btn" id="nsave">Create account</button><button class="btn ghost" onclick="closeModal()">Cancel</button>`);
   $('#nsave').onclick = () => guard($('#nsave'), 'cm2', async () => {
     await api('api_admin_create_employee', T({ p_email: $('#ne').value, p_full_name: $('#nf').value, p_phone: $('#np').value, p_employee_code: $('#nc').value, p_team: $('#nt').value, p_role: $('#nr').value, p_password: $('#npw').value }));
-    const info = `TRU Finance\nLink: https://sherysalah133-droid.github.io/Video3d/tru-portal/\nEmail: ${$('#ne').value.trim().toLowerCase()}\nPassword: ${$('#npw').value}`;
+    const info = `TRU Finance\nLink: ${location.origin + location.pathname.replace(/admin\/.*$/, '')}\nEmail: ${$('#ne').value.trim().toLowerCase()}\nPassword: ${$('#npw').value}`;
     modal(`<h2>Account created ✓</h2><div class="sub">Send this to the agent. Only you can change their password (Team → Edit).</div><textarea readonly style="min-height:110px">${esc(info)}</textarea><button class="btn" id="cp2">Copy</button><button class="btn ghost" id="cl2">Done</button>`);
     $('#cp2').onclick = () => { if (navigator.clipboard) navigator.clipboard.writeText(info).then(() => toast('Copied ✓'), () => toast('Select the text and copy it', 1)); };
     $('#cl2').onclick = () => { closeModal(); goMgr('team'); };
