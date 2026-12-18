@@ -3,7 +3,7 @@
 const API_URL = 'https://hsxjcmoocmbubjazoosz.supabase.co/rest/v1/rpc/';
 const API_KEY = 'sb_publishable_DPEti2Oza3YzbniP12G4nw_pKQURwC3';
 const TZ = 'Africa/Cairo';
-const APP_VERSION = '20261218150025';
+const APP_VERSION = '20261218150910';
 const LOCALE = typeof AR !== 'undefined' && AR ? 'ar-EG-u-nu-latn' : 'en-GB';
 if (typeof langBtn === 'undefined') window.langBtn = () => '';
 const APP = document.body.dataset.app || 'main';
@@ -670,12 +670,14 @@ ${(p.passwords || []).length ? `  <div class="card"><h2 class="hH">${svg('lock')
   document.querySelectorAll('[data-a]').forEach(b => b.onclick = () => busy(b, async () => {
     const y = b.dataset.y === '1', id = b.dataset.id;
     try {
-      if (b.dataset.a === 'acc') await api('api_admin_review_account', T({ p_id: id, p_approve: y, p_team: null, p_role: null }));
+      let r = {};
+      if (b.dataset.a === 'acc') r = await api('api_admin_review_account', T({ p_id: id, p_approve: y, p_team: null, p_role: null }));
       if (b.dataset.a === 'pw') await api('api_admin_password_request', T({ p_id: id, p_approve: y }));
-      if (b.dataset.a === 'dev') await api('api_admin_review_device', T({ p_id: id, p_approve: y }));
+      if (b.dataset.a === 'dev') r = await api('api_admin_review_device', T({ p_id: id, p_approve: y }));
+      if (r && r.already) { toast('Already done by someone else ✓'); goMgr('approvals'); return; }
       if (b.dataset.a === 'lv') { let note = null; if (!y) { note = prompt('Reason for rejecting (optional):'); if (note === null) return; } await api('api_admin_review_leave', T({ p_id: id, p_approve: y, p_note: note })); }
       toast(y ? 'Approved ✓' : 'Rejected'); goMgr('approvals');
-    } catch (e) { if (e.message !== '__handled__') toast(e.message, 1); }
+    } catch (e) { if (e.message !== '__handled__') { toast(e.message, 1); if (/already/i.test(e.message)) goMgr('approvals'); } }
   }));
   document.querySelectorAll('[data-rep]').forEach(b => b.onclick = () => showReport(b.dataset.rep));
   reopenBox($('#reopen'), () => goMgr('approvals'), MGA ? n => { const t = $('#roTile'); if (t) t.innerHTML = aTile('lock', 'Reopen requests', n, 'today'); } : null, MGA);
@@ -693,7 +695,7 @@ async function reopenBox(box, again, onCount, showEmpty) {
     <div class="hCr"><button class="btn sm green" data-ro="${r.id}" data-y="1">Reopen</button><button class="btn sm ghost" data-ro="${r.id}" data-y="0">Refuse</button></div></div>`).join('')}</div></div>`;
   bindPeople(box);
   box.querySelectorAll('[data-ro]').forEach(b => b.onclick = () => busy(b, async () => {
-    try { await api('api_reopen_day', T({ p_id: b.dataset.ro, p_approve: b.dataset.y === '1' })); toast(b.dataset.y === '1' ? 'Day reopened ✓' : 'Refused'); again(); } catch (e) { if (e.message !== '__handled__') toast(e.message, 1); }
+    try { const r = await api('api_reopen_day', T({ p_id: b.dataset.ro, p_approve: b.dataset.y === '1' })); toast(r && r.already ? 'Already done by someone else ✓' : b.dataset.y === '1' ? 'Day reopened ✓' : 'Refused'); again(); } catch (e) { if (e.message !== '__handled__') toast(e.message, 1); }
   }));
 }
 async function mgrTeam(render) {
@@ -1215,7 +1217,7 @@ async function adminCustomers(render, f) {
 }
 async function adminActivity(render) {
   const rows = await api('api_admin_activity', T());
-  const names = { create_employee: 'Added account', delete_employee: 'Deleted account', device_approve: 'Approved device', device_block: 'Blocked device', device_remove: 'Removed device', add_attendance: 'Added attendance', edit_attendance: 'Fixed attendance', delete_attendance: 'Deleted attendance', edit_customer: 'Edited customer', delete_customer: 'Deleted customer', leave_approved: 'Approved leave', leave_rejected: 'Rejected leave', leave_pending: 'Reset leave to pending', delete_leave: 'Deleted leave', delete_location: 'Deleted location', team_leader_changed: 'Changed team leader', day_reopened: 'Reopened day', reopen_refused: 'Refused to reopen day' };
+  const names = { create_employee: 'Added account', delete_employee: 'Deleted account', device_approve: 'Approved device', device_block: 'Blocked device', device_remove: 'Removed device', add_attendance: 'Added attendance', edit_attendance: 'Fixed attendance', delete_attendance: 'Deleted attendance', edit_customer: 'Edited customer', delete_customer: 'Deleted customer', leave_approved: 'Approved leave', leave_rejected: 'Rejected leave', leave_pending: 'Reset leave to pending', delete_leave: 'Deleted leave', delete_location: 'Deleted location', team_leader_changed: 'Changed team leader', day_reopened: 'Reopened day', reopen_refused: 'Refused to reopen day', account_approved: 'Approved account', account_rejected: 'Rejected account', device_approved: 'Approved device', device_rejected: 'Rejected device' };
   const grp = a => /reopen/.test(a) ? 'att' : /leave/.test(a) ? 'leave' : /device/.test(a) ? 'device' : /customer/.test(a) ? 'customer' : /attendance/.test(a) ? 'att' : 'people';
   const ic = { leave: 'leave', device: 'device', customer: 'list', att: 'hist', people: 'user' };
   const days = []; rows.forEach(r => { const d = String(r.at).slice(0, 10); if (!days.length || days[days.length - 1][0] !== d) days.push([d, []]); days[days.length - 1][1].push(r); });
@@ -1249,3 +1251,8 @@ window.addEventListener('pageshow', e => { if (e.persisted && S.token) go(S.view
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.token && S.view === 'a_home' && !$('.modalBg')) go('a_home'); });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.token && S.view === 'mgr' && (S.cache.mgrTab || 'overview') === 'overview' && !$('.modalBg')) go('mgr', 'overview'); });
 boot();
+// keep approvals in step between admin, managers and leaders: refresh when the app comes back and every minute
+const apprView = () => S.token && (S.view === 'a_appr' || (S.view === 'mgr' && S.cache.mgrTab === 'approvals'));
+const apprBusy = () => $('.modalBg') || (document.activeElement && /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) || document.querySelector('button[disabled]');
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && apprView() && !apprBusy()) goMgr('approvals'); });
+setInterval(() => { if (!document.hidden && apprView() && !apprBusy()) goMgr('approvals'); }, 60000);
