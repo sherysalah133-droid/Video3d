@@ -3,7 +3,7 @@
 const API_URL = 'https://hsxjcmoocmbubjazoosz.supabase.co/rest/v1/rpc/';
 const API_KEY = 'sb_publishable_DPEti2Oza3YzbniP12G4nw_pKQURwC3';
 const TZ = 'Africa/Cairo';
-const APP_VERSION = '20261218180847';
+const APP_VERSION = '20261218185924';
 const LOCALE = typeof AR !== 'undefined' && AR ? 'ar-EG-u-nu-latn' : 'en-GB';
 if (typeof langBtn === 'undefined') window.langBtn = () => '';
 const APP = document.body.dataset.app || 'main';
@@ -327,7 +327,7 @@ async function viewToday() {
     <label>Status *</label>${stPick('cs', '')}
     <label id="cxl">Notes (optional)</label><textarea id="cx" rows="2"></textarea>
     <button class="btn" id="cb">Save Customer</button></div>`}
-  <div class="hSide"><div class="card"><h2 class="hH">${svg('list')}Today's customers <span class="cnt">${d.today_sales}</span></h2><div class="list">${d.recent_customers.length ? d.recent_customers.map(c => `<div class="item hC"><div class="av sm">${esc(ini(c.customer_name))}</div><div class="hCm"><div class="t" data-notr>${esc(c.customer_name)}</div><div class="d">${esc(c.phone || '')} · ${tm(c.created_at)}${c.notes ? ' · “' + esc(c.notes) + '”' : ''}</div></div><div class="hCr">${badge(c.status)}<button class="btn sm ghost" data-cst="${c.id}">Change</button></div></div>`).join('') : '<div class="empty">No customers yet today.</div>'}</div></div>
+  <div class="hSide"><div class="card"><h2 class="hH">${svg('list')}Today's customers <span class="cnt">${d.today_sales}</span></h2><div class="list">${d.recent_customers.length ? d.recent_customers.map(c => `<div class="item hC"><div class="av sm">${esc(ini(c.customer_name))}</div><div class="hCm"><div class="t" data-notr>${esc(c.customer_name)}</div><div class="d">${esc(c.phone || '')} · ${tm(c.created_at)}${c.notes ? ' · “' + esc(c.notes) + '”' : ''}</div></div><div class="hCr">${badge(c.status)}<button class="btn sm ghost" data-cst="${c.id}">${a.check_out_at ? 'Change' : svg('edit') + 'Edit'}</button></div></div>`).join('') : '<div class="empty">No customers yet today.</div>'}</div></div>
   ${a.check_out_at ? `<div class="card hOut dClosed"><div><h2>${svg('lock')}Day closed</h2><div class="sub" style="margin:0">You checked out at ${tm(a.check_out_at)}.${a.early_minutes ? ` That was ${a.early_minutes} min before the end of your shift, so it is recorded as leaving early.` : ''} To work again today, your team leader or manager must reopen your day.</div></div><div id="rqm" class="msg"></div>
     ${a.reopen_requested_at ? `<div class="msg show info" style="margin:0">Request sent at ${tm(a.reopen_requested_at)} · waiting for approval</div>` : '<button class="btn ghost" id="rq">Ask to reopen my day</button>'}</div>`
   : `<div class="card hOut"><div><h2>End of shift</h2><div class="sub" style="margin:0">${shiftEnd(a) ? `Your shift ends at ${tm(shiftEnd(a).toISOString())} (9 hours). ` : ''}You must be at your location to check out.</div></div><div id="om" class="msg"></div><button class="btn ghost" id="ob">Check Out</button></div>`}
@@ -335,11 +335,17 @@ async function viewToday() {
   </div>`;
   document.querySelectorAll('[data-cst]').forEach(b => b.onclick = () => {
     const c = d.recent_customers.find(x => x.id === b.dataset.cst);
-    modal(`<h2>Customer status</h2><div class="sub"><span data-notr>${esc(c.customer_name)}</span> · ${esc(c.phone || '')}</div><div id="sm2" class="msg"></div>
+    const open = !a.check_out_at;
+    modal(`<h2>${open ? 'Edit customer' : 'Customer status'}</h2><div class="sub"><span data-notr>${esc(c.customer_name)}</span> · ${esc(c.phone || '')}</div><div id="sm2" class="msg"></div>
+    ${open ? `<label>Customer name *</label><input id="en2" autocomplete="off" value="${esc(c.customer_name)}"><label>Mobile number *</label><input id="ep2" type="tel" inputmode="tel" autocomplete="off" value="${esc(c.phone || '')}">` : ''}
     <label>Status</label>${stPick('ss2', c.status)}<label id="sx2l">Notes (optional)</label><textarea id="sx2" rows="2">${esc(c.notes || '')}</textarea>
-    <button class="btn" id="ssv">Save</button><button class="btn ghost" onclick="closeModal()">Cancel</button>`);
+    <button class="btn" id="ssv">Save</button>${open ? `<button class="btn ghost pOut" id="sdl" style="margin-top:10px">${svg('out')}Delete customer</button>` : ''}<button class="btn ghost" style="margin-top:10px" onclick="closeModal()">Close</button>`);
     stWatch('ss2', 'sx2l');
-    $('#ssv').onclick = () => guard($('#ssv'), 'sm2', async () => { await api('api_set_customer_status', T({ p_id: c.id, p_status: stVal('ss2', 'sx2'), p_notes: $('#sx2').value })); closeModal(); toast('Saved ✓'); go('today'); });
+    $('#ssv').onclick = () => guard($('#ssv'), 'sm2', async () => {
+      if (open) await api('api_edit_customer', T({ p_id: c.id, p_name: $('#en2').value, p_phone: $('#ep2').value, p_status: stVal('ss2', 'sx2'), p_notes: $('#sx2').value }));
+      else await api('api_set_customer_status', T({ p_id: c.id, p_status: stVal('ss2', 'sx2'), p_notes: $('#sx2').value }));
+      closeModal(); toast('Saved ✓'); go('today'); });
+    if (open) $('#sdl').onclick = () => guard($('#sdl'), 'sm2', async () => { if (!confirm(tr('Delete this customer?'))) return; await api('api_delete_customer', T({ p_id: c.id })); closeModal(); toast('Customer deleted'); go('today'); });
   });
   if (!a.check_out_at) {
     stWatch('cs', 'cxl');
@@ -423,7 +429,7 @@ async function viewLeaves() {
   const usedPerm = h.leaves.filter(l => l.leave_type === 'Permission' && l.status !== 'rejected' && l.start_date.slice(0, 7) === todayStr().slice(0, 7)).length;
   const pend = h.leaves.filter(l => l.status === 'pending').length, appr = h.leaves.filter(l => l.status === 'approved').length, permMax = S.cfg.permissions_per_month;
   const tile = (ic, label, val, sub) => `<div class="hT"><div class="hTi">${svg(ic)}</div><small>${label}</small><b>${val}</b><span>${sub}</span></div>`;
-  const TYPES = [['Annual', 'Annual leave', 'leave'], ['Casual', 'Casual leave', 'sun'], ['Sick', 'Sick leave', 'plus'], ['Permission', 'Permission (hours)', 'hist']];
+  const TYPES = [['Annual', 'Annual leave', 'leave'], ['Emergency', 'Emergency leave', 'sun'], ['Sick', 'Sick leave', 'plus'], ['Permission', 'Permission (hours)', 'hist']];
   const dBlk = d => `<div class="dBlk"><b>${new Date(d + 'T12:00:00').getDate()}</b><small>${new Date(d + 'T12:00:00').toLocaleDateString(LOCALE, { month: 'short' })}</small></div>`;
   $('#app').innerHTML = `<div class="wrap home rep">${header()}
   <div class="rTop"><div><div class="ey">Time off</div><h1>Leaves & Permissions</h1></div></div>
