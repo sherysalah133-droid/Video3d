@@ -242,9 +242,9 @@ th{color:var(--muted);font-weight:600;font-size:12px}
 /* profile */
 .pHero{justify-content:flex-start}.pAv{flex:0 0 auto;width:76px;height:76px;border-radius:22px;display:grid;place-items:center;font-size:26px;font-weight:800;color:var(--navy);background:linear-gradient(135deg,#FFD21C,#ffb703);box-shadow:0 10px 26px rgba(255,210,28,.3)}
 .pHero h1{margin-bottom:6px}
-.pGrid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:14px}
+.pGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:14px}
 .pInfo{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;min-width:0}.pInfo>div{min-width:0}
 .pInfo small,.pRm small{display:block;color:var(--muted);font-size:12px}.pInfo b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pRow{display:flex;align-items:center;gap:12px}.pRm{flex:1;min-width:0}.pRm b{display:block;font-size:14px}.pRow .btn,.pRow button{width:auto;margin:0;flex:0 0 auto}
 .btn.pOut{color:#f87171;border-color:rgba(248,113,113,.45)}.pOut svg{width:18px;height:18px}
-@media(max-width:340px){.pGrid{grid-template-columns:1fr}}@media(max-width:560px){.pInfo{flex-direction:column;align-items:flex-start;gap:8px;padding:12px 14px}.pHero{flex-direction:row!important;align-items:center!important}.pAv{width:60px;height:60px;font-size:20px;border-radius:18px}}
+@media(max-width:700px){.pGrid{grid-template-columns:1fr;gap:10px}}@media(max-width:560px){.pHero{flex-direction:row!important;align-items:center!important}.pAv{width:60px;height:60px;font-size:20px;border-radius:18px}}
