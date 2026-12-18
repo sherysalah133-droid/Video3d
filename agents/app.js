@@ -3,7 +3,7 @@
 const API_URL = 'https://hsxjcmoocmbubjazoosz.supabase.co/rest/v1/rpc/';
 const API_KEY = 'sb_publishable_DPEti2Oza3YzbniP12G4nw_pKQURwC3';
 const TZ = 'Africa/Cairo';
-const APP_VERSION = '20261218125212';
+const APP_VERSION = '20261218125642';
 const LOCALE = typeof AR !== 'undefined' && AR ? 'ar-EG-u-nu-latn' : 'en-GB';
 if (typeof langBtn === 'undefined') window.langBtn = () => '';
 const APP = document.body.dataset.app || 'main';
@@ -976,6 +976,24 @@ async function adminBackup(render) {
     toast('Backup downloaded ✓');
   });
 }
+// Managers choose which team leader an agent works under (the agent joins that leader's team).
+async function leaderPicker(e, again) {
+  const box = document.createElement('div'); box.className = 'card';
+  box.innerHTML = '<div class="loading"><span class="spin"></span></div>';
+  $('#aMonth').before(box);
+  try {
+    const ls = await api('api_leaders', T());
+    const norm = x => String(x || '').toLowerCase().trim(), cur = ls.find(l => norm(l.team) === norm(e.team));
+    box.innerHTML = `<div class="pRow"><span class="lIc">${svg('user')}</span><div class="pRm"><b>Team leader</b><small>${cur ? `<span data-notr>${esc(cur.full_name)}</span> · Team <span data-notr>${esc(cur.team)}</span>` : 'No team leader yet'}</small></div></div>
+      <div class="row" style="margin-top:10px;align-items:flex-end"><div style="flex:3"><label>Change team leader</label><select id="tlSel"><option value="">Choose…</option>${ls.map(l => `<option value="${l.id}" ${cur && cur.id === l.id ? 'selected' : ''} data-notr>${esc(l.full_name)} — ${esc(l.team)}</option>`).join('')}</select></div>
+      <button class="btn" id="tlSave" style="flex:1">Save</button></div>`;
+    $('#tlSave').onclick = () => busy($('#tlSave'), async () => {
+      const v = $('#tlSel').value; if (!v) return toast('Choose a team leader.', 1);
+      if (cur && v === cur.id) return toast('Already under this team leader.');
+      try { const r = await api('api_set_team_leader', T({ p_agent: e.id, p_leader: v })); toast(`Now under ${r.leader} ✓`); again(); } catch (err) { if (err.message !== '__handled__') toast(err.message, 1); }
+    });
+  } catch (err) { box.remove(); }
+}
 async function adminAgent(render, id, month) {
   month = month || S.cache.agentMonth || todayStr().slice(0, 7);
   const d = await api('api_admin_agent', T({ p_id: id, p_month: month + '-01' }));
@@ -997,6 +1015,7 @@ async function adminAgent(render, id, month) {
   <div class="card ${tab === 'dev' ? '' : 'hide'}"><h2>Devices</h2><div class="list">${dev || '<div class="muted center">No devices yet.</div>'}</div></div>`);
   const again = () => S.view === 'a_agent' ? go('a_agent', id) : go('mgr', 'agent:' + id);
   $('#aMonth').onchange = ev => { S.cache.agentMonth = ev.target.value; again(); };
+  if (e.role === 'agent' && ['manager', 'admin'].includes(S.me.role)) leaderPicker(e, again);
   document.querySelectorAll('[data-at]').forEach(b => b.onclick = () => { S.cache.agentTab = b.dataset.at; again(); });
   if (tab === 'day') dayReport('agDay', id, S.cache.dayDate);
   if ($('#aEdit')) $('#aEdit').onclick = () => editEmployee(Object.assign({}, e, { devices: d.devices.filter(v => v.status === 'approved').length }));
