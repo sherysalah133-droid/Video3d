@@ -3,7 +3,7 @@
 const API_URL = 'https://hsxjcmoocmbubjazoosz.supabase.co/rest/v1/rpc/';
 const API_KEY = 'sb_publishable_DPEti2Oza3YzbniP12G4nw_pKQURwC3';
 const TZ = 'Africa/Cairo';
-const APP_VERSION = '20261218123254';
+const APP_VERSION = '20261218123721';
 const LOCALE = typeof AR !== 'undefined' && AR ? 'ar-EG-u-nu-latn' : 'en-GB';
 if (typeof langBtn === 'undefined') window.langBtn = () => '';
 const APP = document.body.dataset.app || 'main';
@@ -93,6 +93,7 @@ const ICONS = {
 };
 Object.assign(ICONS, {
   check: '<path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="9"/>',
+  pin: '<path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',
   list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
   menu: '<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>'
 });
@@ -285,24 +286,28 @@ async function viewToday() {
   S.me = d.employee;
   if (!d.attendance) return viewCheckIn();
   const a = d.attendance, pctD = Math.min(100, Math.round(d.today_sales / Math.max(1, d.daily_target) * 100)), ach = d.month_approved || 0, tgt = d.monthly_target || 0, pctT = tgt ? Math.round(ach / tgt * 100) : 0;
-  $('#app').innerHTML = `<div class="wrap">${header(`<span class="chip">${esc(a.shift)} · ${esc(a.location_name || a.sales_type)}</span>`)}
-  <h1>Hi, ${esc(S.me.full_name.split(' ')[0])} 👋</h1>
-  <div class="sub">Checked in at <b class="y">${tm(a.check_in_at)}</b>${a.late_minutes ? ` · <span class="badge b-late">Late ${a.late_minutes} min</span>` : ' · <span class="badge b-ok">On time</span>'}${a.check_out_at ? ` · Checked out ${tm(a.check_out_at)}` : ''}</div>
-  <div class="grid">
-    <div class="stat y" style="grid-column:1/-1"><small>Monthly target · achieved (approved)</small><b>${ach} <span class="muted" style="font-size:14px">/ ${tgt}</span></b><div class="bar"><i style="width:${Math.min(100, pctT)}%"></i></div><div class="muted" style="font-size:12px;margin-top:6px">${pctT}% achieved · ${Math.max(0, tgt - ach)} left</div></div>
-    <div class="stat"><small>Today's customers</small><b>${d.today_sales} <span class="muted" style="font-size:14px">/ ${d.daily_target}</span></b><div class="bar"><i style="width:${pctD}%"></i></div><div class="muted" style="font-size:12px;margin-top:6px">${d.today_approved || 0} approved</div></div>
-    <div class="stat"><small>Customers this month</small><b>${d.month_sales}</b><div class="muted" style="font-size:12px;margin-top:6px">${ach} approved</div></div>
-    <div class="stat"><small>Days worked · late</small><b>${d.month_days} <span class="muted" style="font-size:14px">· ${d.month_late} late</span></b></div>
-    <div class="stat"><small>Annual leave left</small><b>${esc(S.me.annual_balance)} <span class="muted" style="font-size:14px">days</span></b></div>
+  const tile = (ic, label, val, sub, bar) => `<div class="hT"><div class="hTi">${svg(ic)}</div><small>${label}</small><b>${val}</b>${bar != null ? `<div class="bar"><i style="width:${bar}%"></i></div>` : ''}<span>${sub}</span></div>`;
+  $('#app').innerHTML = `<div class="wrap home">${header()}
+  <div class="hHero"><div class="hHi"><div class="ey">${dt(todayStr())}</div><h1>Hi, ${esc(S.me.full_name.split(' ')[0])} 👋</h1>
+    <div class="hTags"><span class="hTag">${svg('hist')}Checked in <b class="y">${tm(a.check_in_at)}</b></span>${a.late_minutes ? `<span class="badge b-late">Late ${a.late_minutes} min</span>` : '<span class="badge b-ok">On time</span>'}${a.check_out_at ? `<span class="hTag">Checked out ${tm(a.check_out_at)}</span>` : ''}</div>
+    <div class="hTags"><span class="hTag">${svg('pin')}<span data-notr>${esc(a.location_name || a.sales_type)}</span></span><span class="hTag">${esc(a.shift)}</span></div></div>
+    <div class="hGoal"><div class="ring big" style="--p:${Math.min(100, pctT)}"><b>${pctT}%</b></div><div><small>Monthly target</small><b><span class="y">${ach}</span> / ${tgt}</b><span>${Math.max(0, tgt - ach)} left to reach your target</span></div></div></div>
+  <div class="hTiles">
+    ${tile('list', "Today's customers", `${d.today_sales} <em>/ ${d.daily_target}</em>`, `${d.today_approved || 0} approved`, pctD)}
+    ${tile('hist', 'Customers this month', d.month_sales, `${ach} approved`)}
+    ${tile('check', 'Days worked', d.month_days, `${d.month_late} late`)}
+    ${tile('leave', 'Annual leave left', `${esc(S.me.annual_balance)} <em>days</em>`, 'balance')}
   </div>
-  ${a.check_out_at ? '' : `<div class="card"><h2>Add customer</h2><div id="cm" class="msg"></div>
-    <label>Customer name *</label><input id="cn" autocomplete="off">
-    <label>Mobile number *</label><input id="cp" type="tel" inputmode="tel" autocomplete="off">
+  <div class="hCols">
+  ${a.check_out_at ? '' : `<div class="card hAdd"><h2>${svg('user')}Add customer</h2><div id="cm" class="msg"></div>
+    <div class="row"><div><label>Customer name *</label><input id="cn" autocomplete="off"></div>
+    <div><label>Mobile number *</label><input id="cp" type="tel" inputmode="tel" autocomplete="off"></div></div>
     <label>Status *</label>${stPick('cs', '')}
     <label id="cxl">Notes (optional)</label><textarea id="cx" rows="2"></textarea>
     <button class="btn" id="cb">Save Customer</button></div>`}
-  <div class="card"><h2>Today's customers (${d.today_sales})</h2><div class="list">${d.recent_customers.length ? d.recent_customers.map(c => `<div class="item"><div><div class="t">${esc(c.customer_name)}</div><div class="d">${esc(c.phone || '')} · ${tm(c.created_at)}${c.notes ? ' · “' + esc(c.notes) + '”' : ''}</div></div><div class="row" style="flex:0 0 auto;min-width:0;gap:6px;align-items:center">${badge(c.status)}<button class="btn sm ghost" style="width:auto;flex:0 0 auto" data-cst="${c.id}">Change</button></div></div>`).join('') : '<div class="muted center">No customers yet today.</div>'}</div></div>
-  ${a.check_out_at ? '' : `<div class="card"><h2>End of shift</h2><div id="om" class="msg"></div><div class="sub" style="margin:0">You must be at your location to check out.</div><button class="btn ghost" id="ob">Check Out</button></div>`}
+  <div class="hSide"><div class="card"><h2 class="hH">${svg('list')}Today's customers <span class="cnt">${d.today_sales}</span></h2><div class="list">${d.recent_customers.length ? d.recent_customers.map(c => `<div class="item hC"><div class="av sm">${esc(ini(c.customer_name))}</div><div class="hCm"><div class="t" data-notr>${esc(c.customer_name)}</div><div class="d">${esc(c.phone || '')} · ${tm(c.created_at)}${c.notes ? ' · “' + esc(c.notes) + '”' : ''}</div></div><div class="hCr">${badge(c.status)}<button class="btn sm ghost" data-cst="${c.id}">Change</button></div></div>`).join('') : '<div class="empty">No customers yet today.</div>'}</div></div>
+  ${a.check_out_at ? '' : `<div class="card hOut"><div><h2>End of shift</h2><div class="sub" style="margin:0">You must be at your location to check out.</div></div><div id="om" class="msg"></div><button class="btn ghost" id="ob">Check Out</button></div>`}
+  </div></div>
   </div>`;
   document.querySelectorAll('[data-cst]').forEach(b => b.onclick = () => {
     const c = d.recent_customers.find(x => x.id === b.dataset.cst);
