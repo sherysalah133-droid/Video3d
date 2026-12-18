@@ -3,7 +3,7 @@
 const API_URL = 'https://hsxjcmoocmbubjazoosz.supabase.co/rest/v1/rpc/';
 const API_KEY = 'sb_publishable_DPEti2Oza3YzbniP12G4nw_pKQURwC3';
 const TZ = 'Africa/Cairo';
-const APP_VERSION = '20261218144844';
+const APP_VERSION = '20261218145041';
 const LOCALE = typeof AR !== 'undefined' && AR ? 'ar-EG-u-nu-latn' : 'en-GB';
 if (typeof langBtn === 'undefined') window.langBtn = () => '';
 const APP = document.body.dataset.app || 'main';
@@ -164,7 +164,7 @@ function showLogin(note, kind) {
   setNav(null);
   $('#app').innerHTML = authShell(`<h1>Welcome back</h1><div class="sub">Sign in to continue to ${esc(APP_INFO.name)}</div>
   <div class="card"><div id="lm" class="msg"></div>
-  <label>Company Email</label><div class="ifld"><span class="ic">${AUTH_IC.mail}</span><input id="em" type="email" autocomplete="username" placeholder="name@trufinance.app" value="${esc(store('TRU_LOGIN_EMAIL') || '')}"></div>
+  <label>Email</label><div class="ifld"><span class="ic">${AUTH_IC.mail}</span><input id="em" type="email" autocomplete="username" placeholder="name@example.com" value="${esc(store('TRU_LOGIN_EMAIL') || '')}"></div>
   <label>Password</label><div class="ifld"><span class="ic">${AUTH_IC.lock}</span><input id="pw" type="password" autocomplete="current-password" placeholder="Enter your password"><button type="button" class="eye" data-eye="pw" aria-label="Show password">${AUTH_IC.eye}</button></div>
   <button class="btn" id="lb">Sign In</button>
   <div class="or"><span>or</span></div>
@@ -187,7 +187,7 @@ function showSignup() {
   $('#app').innerHTML = authShell(`<h1>Create account</h1><div class="sub">Your manager will approve it</div>
   <div class="card"><div id="sm" class="msg"></div>
   <label>Full name</label><input id="fn" autocomplete="name">
-  <label>Company Email</label><input id="em" type="email" placeholder="name@trufinance.app">
+  <label>Email</label><input id="em" type="email" placeholder="name@example.com">
   <div class="row"><div><label>Mobile</label><input id="ph" type="tel" inputmode="tel"></div><div><label>Employee ID</label><input id="ec"></div></div>
   <label>Team / Area</label><input id="tm" placeholder="e.g. Cairo, Giza, Alex">
   <label>Password (8+ characters)</label><input id="pw" type="password" autocomplete="new-password">
@@ -967,7 +967,7 @@ function adminMore() {
 }
 function createEmployee() {
   modal(`<h2>Add agent</h2><div class="sub">The account is active right away. Their first phone still needs your approval.</div><div id="cm2" class="msg"></div>
-  <label>Full name</label><input id="nf"><label>Company email</label><input id="ne" type="email" placeholder="name@trufinance.app">
+  <label>Full name</label><input id="nf"><label>Email</label><input id="ne" type="email" placeholder="name@example.com">
   <div class="row"><div><label>Mobile</label><input id="np" type="tel"></div><div><label>Employee ID</label><input id="nc"></div></div>
   <div class="row"><div><label>Team</label><input id="nt"></div><div><label>Role</label><select id="nr"><option value="agent">Agent</option><option value="leader">Team Leader</option><option value="manager">Sales Manager / Head of Sales</option><option value="admin">Admin</option></select></div></div>
   <label>Temporary password (8+)</label><input id="npw" value="${'Tru' + Math.floor(10000 + Math.random() * 89999) + '!'}">
