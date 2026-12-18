@@ -3,7 +3,7 @@
 const API_URL = 'https://hsxjcmoocmbubjazoosz.supabase.co/rest/v1/rpc/';
 const API_KEY = 'sb_publishable_DPEti2Oza3YzbniP12G4nw_pKQURwC3';
 const TZ = 'Africa/Cairo';
-const APP_VERSION = '20261218172323';
+const APP_VERSION = '20261218172910';
 const LOCALE = typeof AR !== 'undefined' && AR ? 'ar-EG-u-nu-latn' : 'en-GB';
 if (typeof langBtn === 'undefined') window.langBtn = () => '';
 const APP = document.body.dataset.app || 'main';
@@ -598,7 +598,7 @@ async function refreshPending(o) {
 async function mgrOverview(render, date) {
   date = date || todayStr();
   const o = await api('api_admin_overview', T({ p_date: date })); refreshPending(o);
-  const notIn = o.agents.filter(a => !a.check_in_at && !a.on_leave), MG = APP === 'managers', LD = APP === 'leaders' && S.me.role === 'leader';
+  const notIn = o.agents.filter(a => !a.check_in_at && !a.on_leave), MG = APP === 'managers', LD = APP === 'leaders' && S.me.role === 'leader', SX = MG || APP === 'leaders';
   const onLeave = o.agents.filter(a => a.on_leave).length, pIn = pctOf(o.checked_in, o.active_agents);
   const tile = (ic, label, val, sub) => `<div class="hT"><div class="hTi">${svg(ic)}</div><small>${label}</small><b>${val}</b><span>${sub}</span></div>`;
   const stBadge = a => a.on_leave ? '<span class="badge b-muted">On leave</span>' : !a.check_in_at ? '<span class="badge b-bad">Not in</span>' : a.late_minutes ? `<span class="badge b-late">Late ${a.late_minutes}m</span>${earlyBadge(a, 1)}` : a.early_minutes ? earlyBadge(a, 1) : '<span class="badge b-ok">On time</span>';
@@ -609,22 +609,23 @@ async function mgrOverview(render, date) {
   ${MG ? (o.pending_accounts + o.pending_devices + (o.pending_reopens || 0) ? `<div class="msg show info" style="cursor:pointer" id="pend">Waiting for you: ${o.pending_accounts} accounts · ${o.pending_devices} devices · ${o.pending_reopens || 0} reopen requests → Review</div>` : '')
     : (o.pending_accounts + o.pending_devices + (o.pending_passwords || 0) + o.pending_leaves) ? `<div class="msg show info" style="cursor:pointer" id="pend">Waiting for you: ${isAdmin() ? `${o.pending_accounts} accounts · ${o.pending_devices} devices · ${o.pending_passwords || 0} passwords · ` : ''}${o.pending_leaves} leave requests → Review</div>` : ''}
   <div class="hTiles">${tile('list', 'Customers', o.sales, 'added today')}${tile('check', 'Approved', o.approved ?? 0, `${pctOf(o.approved ?? 0, o.sales)}% of customers`)}${tile('hist', 'Late', o.late, 'arrived late')}${tile('out', 'Not in', notIn.length, `${onLeave} on leave`)}</div>
-  ${MG ? `<div class="secs">
+  ${SX ? `<div class="secs">
+    ${LD ? sec('h_board', 'chart', 'My team this month', '<span id="bdSum">…</span>', '<div id="tmBoard"><div class="loading"><span class="spin"></span></div></div>') : ''}
+    ${!MG && o.day_status ? sec('h_cust', 'list', date === todayStr() ? 'Customers today' : `Customers on ${dt(date)}`, `${o.day_status.approved || 0} approved · ${o.day_status.rejected || 0} rejected · ${o.day_status.pending || 0} pending · ${o.day_status.refused || 0} refused`, statusBoxes(o.day_status, date === todayStr() ? 'Customers today' : `Customers on ${dt(date)}`)) : ''}
     ${sec('h_att', 'team', 'Attendance', `${o.checked_in} in · ${o.late} late · ${notIn.length} not in · ${onLeave} on leave`, '<div id="attBody"></div>')}
     ${sec('h_top', 'star', date === todayStr() ? 'Top 5 today' : 'Top 5', '<span id="topSum">…</span>', '<div id="top5"></div>')}
     <div id="roWrap" class="hide">${sec('h_ro', 'lock', 'Reopen requests', '<span id="roSum"></span>', '<div id="reopen"></div>')}</div></div>` : `<div id="reopen"></div>
   <div id="top5"><div class="card"><div class="loading"><span class="spin"></span></div></div></div>`}
-  ${LD ? '<div id="tmBoard"><div class="loading"><span class="spin"></span></div></div>' : ''}
-  ${MG ? '' : o.day_status ? statusBoxes(o.day_status, date === todayStr() ? 'Customers today' : `Customers on ${dt(date)}`) : ''}
+  ${SX ? '' : o.day_status ? statusBoxes(o.day_status, date === todayStr() ? 'Customers today' : `Customers on ${dt(date)}`) : ''}
   ${!MG && !LD && o.month_status ? statusBoxes(o.month_status, `Customers this month (to ${dt(date)})`) : ''}
   <div class="card"><h2 class="hH">${svg('team')}Attendance <span class="cnt">${o.agents.length}</span></h2><div class="fChips" id="ofc">${[['all', 'All', o.agents.length], ['notin', 'Not in', notIn.length], ['late', 'Late / left early', o.agents.filter(a => a.late_minutes || a.early_minutes).length], ['leave', 'On leave', onLeave], ['in', 'On time', o.agents.filter(a => a.check_in_at && !a.late_minutes && !a.early_minutes).length]].map(([k, l, c], i) => `<button data-f="${k}" class="${i ? '' : 'on'}">${l} <b>${c}</b></button>`).join('')}</div>
   <input id="oq" placeholder="Search name or team" style="margin-bottom:10px">
   <div class="list" id="ob">${o.agents.map(a => `<div class="item hC" data-f="${a.on_leave ? 'leave' : !a.check_in_at ? 'notin' : a.late_minutes || a.early_minutes ? 'late' : 'in'}" data-s="${esc((a.full_name + ' ' + (a.team || '')).toLowerCase())}"><div class="av sm" data-notr>${esc(ini(a.full_name))}</div>
     <div class="hCm"><button class="link t" style="width:auto;margin:0;text-align:start" data-ag="${a.id}" data-notr>${esc(a.full_name)}</button><div class="d">Team ${esc(a.team || '—')}${a.check_in_at ? ` · In ${tm(a.check_in_at)}${a.check_out_at ? ' · Out ' + tm(a.check_out_at) : ''}` : ''}${a.location_name ? ` · <span data-notr>${esc(a.location_name)}</span>` : ''}</div></div>
     <div class="hCr">${stBadge(a)}${MG ? '' : `<span class="cnt">${a.sales}</span>`}</div></div>`).join('') || '<div class="empty">No active agents yet.</div>'}</div><button class="btn ghost hide" id="omore"></button></div>`);
-  if (MG) { const card = $('#ob').closest('.card'); card.querySelector('h2').remove(); $('#attBody').appendChild(card); }
+  if (SX) { const card = $('#ob').closest('.card'); card.querySelector('h2').remove(); $('#attBody').appendChild(card); }
   topFive($('#top5'), date, date, true).then(() => { const s = $('#topSum'); if (!s) return; const f = document.querySelector('#top5 .tp'); s.innerHTML = f ? `1. <span data-notr>${esc(f.querySelector('.tpN .link').textContent)}</span> · ${f.querySelector('.tpM.ok b').textContent} approved` : 'No results yet'; });
-  if (date === todayStr()) reopenBox($('#reopen'), () => mgrOverview(render, date), MG ? n => { if ($('#roWrap')) { $('#roWrap').classList.toggle('hide', !n); $('#roSum').innerHTML = `<span class="y">${n} waiting</span>`; } } : null);
+  if (date === todayStr()) reopenBox($('#reopen'), () => mgrOverview(render, date), SX ? n => { if ($('#roWrap')) { $('#roWrap').classList.toggle('hide', !n); $('#roSum').innerHTML = `<span class="y">${n} waiting</span>`; } } : null);
   $('#od').onchange = e => mgrOverview(render, e.target.value).catch(err => toast(err.message, 1));
   const of = { f: 'all', all: false };
   const filt = () => { const q = $('#oq').value.toLowerCase(); let shown = 0, match = 0;
@@ -634,7 +635,7 @@ async function mgrOverview(render, date) {
   document.querySelectorAll('#ofc button').forEach(b => b.onclick = () => { of.f = b.dataset.f; of.all = false; document.querySelectorAll('#ofc button').forEach(x => x.classList.toggle('on', x === b)); filt(); });
   filt();
   if ($('#pend')) $('#pend').onclick = () => goMgr('approvals');
-  if (LD) { const [f, t] = repPeriod('month'); api('api_people_summary', T({ p_from: f, p_to: t })).then(d => { const box = $('#tmBoard'); if (!box) return; box.innerHTML = leaderBoard(d.people, d.me); bindPeople(box); }).catch(e => { const box = $('#tmBoard'); if (box) box.innerHTML = `<div class="msg show error">${esc(e.message)}</div>`; }); }
+  if (LD) { const [f, t] = repPeriod('month'); api('api_people_summary', T({ p_from: f, p_to: t })).then(d => { const box = $('#tmBoard'); if (!box) return; box.innerHTML = leaderBoard(d.people, d.me); bindPeople(box); const bs = $('#bdSum'); if (bs) { const t = sumP(d.people); bs.textContent = `${pctOf(t.approved, t.target)}% of target · ${t.approved} approved · ${pl(d.people.filter(p => p.role === 'agent').length, 'agent')}`; } }).catch(e => { const box = $('#tmBoard'); if (box) box.innerHTML = `<div class="msg show error">${esc(e.message)}</div>`; }); }
   document.querySelectorAll('[data-ag]').forEach(b => b.onclick = () => { S.cache.agentTab = 'day'; S.cache.dayDate = date; PANEL ? go('a_agent', b.dataset.ag) : go('mgr', 'agent:' + b.dataset.ag); });
 }
 /* ---- Top 5 of the day: most approved; a tie goes to the higher total (approved + rejected) ---- */
@@ -687,6 +688,13 @@ ${(p.passwords || []).length ? `  <div class="card"><h2 class="hH">${svg('lock')
     const t = document.createElement('div'); t.innerHTML = sec('ap_ro', 'lock', 'Reopen requests', '<span id="roSum2">…</span>', ''); holder.appendChild(t.firstElementChild); holder.querySelector('[data-sec="ap_ro"] .secB').appendChild(ro);
     [[/New accounts/, 'ap_acc', 'user', 'New accounts', p.accounts.length], [/New devices/, 'ap_dev', 'device', 'New devices', p.devices.length]].forEach(([re, id, ic, title, n]) => { const d = wrap(byTitle(re), id, ic, title, n); if (d) holder.appendChild(d); });
   }
+  if (APP === 'leaders') { // team leaders: leave requests and decided ones as headings
+    const cards = [...document.querySelectorAll('#app .card')], head = cards.find(c => c.querySelector('h2') && /Leave requests/.test(c.querySelector('h2').textContent)), dec = cards.find(c => c.querySelector('h2') && /Decided in/.test(c.querySelector('h2').textContent));
+    if (head) { const t = document.createElement('div'); t.innerHTML = `<div class="secs">${sec('lv_req', 'leave', 'Leave requests', p.leaves.length ? `<span class="y">${p.leaves.length} waiting</span>` : 'Nothing waiting', '')}${dec ? sec('lv_dec', 'hist', 'Decided in the last 30 days', pl((p.decided || []).length, 'request'), '') : ''}</div>`; const box = t.firstElementChild; head.replaceWith(box);
+      const b1 = box.querySelector('[data-sec="lv_req"] .secB'); if (!p.leaves.length) b1.innerHTML = '<div class="empty">Nothing waiting.</div>'; document.querySelectorAll('#app .card.rv').forEach(c => b1.appendChild(c));
+      if (dec) { dec.querySelector('h2').remove(); box.querySelector('[data-sec="lv_dec"] .secB').appendChild(dec); } }
+    const ro = $('#reopen'); if (ro) { const t = document.createElement('div'); t.innerHTML = `<div id="roWrap" class="hide secs">${sec('lv_ro', 'lock', 'Reopen requests', '<span id="roSum2">…</span>', '')}</div>`; const w = t.firstElementChild; ro.replaceWith(w); w.querySelector('.secB').appendChild(ro); }
+  }
   document.querySelectorAll('[data-ag]').forEach(b => b.onclick = () => PANEL ? go('a_agent', b.dataset.ag) : go('mgr', 'agent:' + b.dataset.ag));
   document.querySelectorAll('[data-a]').forEach(b => b.onclick = () => busy(b, async () => {
     const y = b.dataset.y === '1', id = b.dataset.id;
@@ -701,7 +709,7 @@ ${(p.passwords || []).length ? `  <div class="card"><h2 class="hH">${svg('lock')
     } catch (e) { if (e.message !== '__handled__') { toast(e.message, 1); if (/already/i.test(e.message)) goMgr('approvals'); } }
   }));
   document.querySelectorAll('[data-rep]').forEach(b => b.onclick = () => showReport(b.dataset.rep));
-  reopenBox($('#reopen'), () => goMgr('approvals'), MGA ? n => { const s2 = $('#roSum2'); if (s2) s2.innerHTML = n ? `<span class="y">${n} waiting</span>` : 'Nothing waiting'; } : null, MGA);
+  reopenBox($('#reopen'), () => goMgr('approvals'), MGA || APP === 'leaders' ? n => { const s2 = $('#roSum2'); if (s2) s2.innerHTML = n ? `<span class="y">${n} waiting</span>` : 'Nothing waiting'; if ($('#roWrap')) $('#roWrap').classList.toggle('hide', !n); } : null, MGA);
 }
 // Agents who checked out and ask to work again today
 async function reopenBox(box, again, onCount, showEmpty) {
@@ -829,7 +837,7 @@ function leaderBoard(people, meId) {
 function bindPeople(root) {
   root.querySelectorAll('[data-ag]').forEach(b => b.onclick = () => { S.cache.agentTab = 'day'; S.cache.dayDate = null; PANEL ? go('a_agent', b.dataset.ag) : go('mgr', 'agent:' + b.dataset.ag); });
 }
-const REP_SECS = () => APP === 'managers' || ADMIN_APP;
+const REP_SECS = () => APP === 'managers' || APP === 'leaders' || ADMIN_APP;
 async function peopleOverview(st) {
   let d;
   try { d = await api('api_people_summary', T({ p_from: st.from, p_to: st.to })); }

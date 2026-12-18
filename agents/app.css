@@ -352,3 +352,4 @@ details.sec[open]>summary{border-bottom:1px solid var(--line)}
 .anOpen{margin-top:12px;width:auto}
 .secB .item.hC{flex-wrap:wrap}.secB .item.hC .hCm{flex:1 1 160px}.secB .item.hC>.row{flex:1 1 100%!important;justify-content:flex-end}.secB .item.hC>.row .btn{flex:1}
 .sxT>small .y{color:var(--yellow)}
+.secB .card.rv{background:rgba(255,255,255,.04);border:1px solid var(--line);padding:16px;padding-inline-start:22px;margin-bottom:10px}
