@@ -3,7 +3,7 @@
 const API_URL = 'https://hsxjcmoocmbubjazoosz.supabase.co/rest/v1/rpc/';
 const API_KEY = 'sb_publishable_DPEti2Oza3YzbniP12G4nw_pKQURwC3';
 const TZ = 'Africa/Cairo';
-const APP_VERSION = '20261218172910';
+const APP_VERSION = '20261218173437';
 const LOCALE = typeof AR !== 'undefined' && AR ? 'ar-EG-u-nu-latn' : 'en-GB';
 if (typeof langBtn === 'undefined') window.langBtn = () => '';
 const APP = document.body.dataset.app || 'main';
@@ -598,7 +598,7 @@ async function refreshPending(o) {
 async function mgrOverview(render, date) {
   date = date || todayStr();
   const o = await api('api_admin_overview', T({ p_date: date })); refreshPending(o);
-  const notIn = o.agents.filter(a => !a.check_in_at && !a.on_leave), MG = APP === 'managers', LD = APP === 'leaders' && S.me.role === 'leader', SX = MG || APP === 'leaders';
+  const notIn = o.agents.filter(a => !a.check_in_at && !a.on_leave), MG = APP === 'managers', LD = APP === 'leaders' && S.me.role === 'leader', SX = MG || APP === 'leaders' || ADMIN_APP;
   const onLeave = o.agents.filter(a => a.on_leave).length, pIn = pctOf(o.checked_in, o.active_agents);
   const tile = (ic, label, val, sub) => `<div class="hT"><div class="hTi">${svg(ic)}</div><small>${label}</small><b>${val}</b><span>${sub}</span></div>`;
   const stBadge = a => a.on_leave ? '<span class="badge b-muted">On leave</span>' : !a.check_in_at ? '<span class="badge b-bad">Not in</span>' : a.late_minutes ? `<span class="badge b-late">Late ${a.late_minutes}m</span>${earlyBadge(a, 1)}` : a.early_minutes ? earlyBadge(a, 1) : '<span class="badge b-ok">On time</span>';
@@ -611,13 +611,14 @@ async function mgrOverview(render, date) {
   <div class="hTiles">${tile('list', 'Customers', o.sales, 'added today')}${tile('check', 'Approved', o.approved ?? 0, `${pctOf(o.approved ?? 0, o.sales)}% of customers`)}${tile('hist', 'Late', o.late, 'arrived late')}${tile('out', 'Not in', notIn.length, `${onLeave} on leave`)}</div>
   ${SX ? `<div class="secs">
     ${LD ? sec('h_board', 'chart', 'My team this month', '<span id="bdSum">…</span>', '<div id="tmBoard"><div class="loading"><span class="spin"></span></div></div>') : ''}
+    ${ADMIN_APP && o.month_status ? sec('h_month', 'chart', 'Customers this month', `${o.month_status.approved || 0} approved · ${o.month_status.rejected || 0} rejected · ${o.month_status.pending || 0} pending · ${o.month_status.refused || 0} refused`, statusBoxes(o.month_status, `Customers this month (to ${dt(date)})`)) : ''}
     ${!MG && o.day_status ? sec('h_cust', 'list', date === todayStr() ? 'Customers today' : `Customers on ${dt(date)}`, `${o.day_status.approved || 0} approved · ${o.day_status.rejected || 0} rejected · ${o.day_status.pending || 0} pending · ${o.day_status.refused || 0} refused`, statusBoxes(o.day_status, date === todayStr() ? 'Customers today' : `Customers on ${dt(date)}`)) : ''}
     ${sec('h_att', 'team', 'Attendance', `${o.checked_in} in · ${o.late} late · ${notIn.length} not in · ${onLeave} on leave`, '<div id="attBody"></div>')}
     ${sec('h_top', 'star', date === todayStr() ? 'Top 5 today' : 'Top 5', '<span id="topSum">…</span>', '<div id="top5"></div>')}
     <div id="roWrap" class="hide">${sec('h_ro', 'lock', 'Reopen requests', '<span id="roSum"></span>', '<div id="reopen"></div>')}</div></div>` : `<div id="reopen"></div>
   <div id="top5"><div class="card"><div class="loading"><span class="spin"></span></div></div></div>`}
   ${SX ? '' : o.day_status ? statusBoxes(o.day_status, date === todayStr() ? 'Customers today' : `Customers on ${dt(date)}`) : ''}
-  ${!MG && !LD && o.month_status ? statusBoxes(o.month_status, `Customers this month (to ${dt(date)})`) : ''}
+  ${!SX && o.month_status ? statusBoxes(o.month_status, `Customers this month (to ${dt(date)})`) : ''}
   <div class="card"><h2 class="hH">${svg('team')}Attendance <span class="cnt">${o.agents.length}</span></h2><div class="fChips" id="ofc">${[['all', 'All', o.agents.length], ['notin', 'Not in', notIn.length], ['late', 'Late / left early', o.agents.filter(a => a.late_minutes || a.early_minutes).length], ['leave', 'On leave', onLeave], ['in', 'On time', o.agents.filter(a => a.check_in_at && !a.late_minutes && !a.early_minutes).length]].map(([k, l, c], i) => `<button data-f="${k}" class="${i ? '' : 'on'}">${l} <b>${c}</b></button>`).join('')}</div>
   <input id="oq" placeholder="Search name or team" style="margin-bottom:10px">
   <div class="list" id="ob">${o.agents.map(a => `<div class="item hC" data-f="${a.on_leave ? 'leave' : !a.check_in_at ? 'notin' : a.late_minutes || a.early_minutes ? 'late' : 'in'}" data-s="${esc((a.full_name + ' ' + (a.team || '')).toLowerCase())}"><div class="av sm" data-notr>${esc(ini(a.full_name))}</div>
@@ -688,7 +689,13 @@ ${(p.passwords || []).length ? `  <div class="card"><h2 class="hH">${svg('lock')
     const t = document.createElement('div'); t.innerHTML = sec('ap_ro', 'lock', 'Reopen requests', '<span id="roSum2">…</span>', ''); holder.appendChild(t.firstElementChild); holder.querySelector('[data-sec="ap_ro"] .secB').appendChild(ro);
     [[/New accounts/, 'ap_acc', 'user', 'New accounts', p.accounts.length], [/New devices/, 'ap_dev', 'device', 'New devices', p.devices.length]].forEach(([re, id, ic, title, n]) => { const d = wrap(byTitle(re), id, ic, title, n); if (d) holder.appendChild(d); });
   }
-  if (APP === 'leaders') { // team leaders: leave requests and decided ones as headings
+  if (ADMIN_APP) { // admin: accounts, devices and passwords as headings
+    const ts = document.querySelector('#app .hTiles'); if (ts) ts.remove();
+    const byT = re => [...document.querySelectorAll('#app .card')].find(c => c.querySelector('h2') && re.test(c.querySelector('h2').textContent));
+    const first = byT(/New accounts/); if (first) { const holder = document.createElement('div'); holder.className = 'secs'; first.before(holder);
+      [[/New accounts/, 'ap_acc', 'user', 'New accounts', p.accounts.length], [/New devices/, 'ap_dev', 'device', 'New devices', p.devices.length], [/Password changes/, 'ap_pw', 'lock', 'Password changes', np]].forEach(([re, id, ic, title, n]) => { const card = byT(re); if (!card) return; card.querySelector('h2').remove(); const t = document.createElement('div'); t.innerHTML = sec(id, ic, title, n ? `<span class="y">${n} waiting</span>` : 'Nothing waiting', ''); const d = t.firstElementChild; d.querySelector('.secB').appendChild(card); holder.appendChild(d); }); }
+  }
+  if (APP === 'leaders' || ADMIN_APP) { // leave requests and decided ones as headings
     const cards = [...document.querySelectorAll('#app .card')], head = cards.find(c => c.querySelector('h2') && /Leave requests/.test(c.querySelector('h2').textContent)), dec = cards.find(c => c.querySelector('h2') && /Decided in/.test(c.querySelector('h2').textContent));
     if (head) { const t = document.createElement('div'); t.innerHTML = `<div class="secs">${sec('lv_req', 'leave', 'Leave requests', p.leaves.length ? `<span class="y">${p.leaves.length} waiting</span>` : 'Nothing waiting', '')}${dec ? sec('lv_dec', 'hist', 'Decided in the last 30 days', pl((p.decided || []).length, 'request'), '') : ''}</div>`; const box = t.firstElementChild; head.replaceWith(box);
       const b1 = box.querySelector('[data-sec="lv_req"] .secB'); if (!p.leaves.length) b1.innerHTML = '<div class="empty">Nothing waiting.</div>'; document.querySelectorAll('#app .card.rv').forEach(c => b1.appendChild(c));
@@ -709,7 +716,7 @@ ${(p.passwords || []).length ? `  <div class="card"><h2 class="hH">${svg('lock')
     } catch (e) { if (e.message !== '__handled__') { toast(e.message, 1); if (/already/i.test(e.message)) goMgr('approvals'); } }
   }));
   document.querySelectorAll('[data-rep]').forEach(b => b.onclick = () => showReport(b.dataset.rep));
-  reopenBox($('#reopen'), () => goMgr('approvals'), MGA || APP === 'leaders' ? n => { const s2 = $('#roSum2'); if (s2) s2.innerHTML = n ? `<span class="y">${n} waiting</span>` : 'Nothing waiting'; if ($('#roWrap')) $('#roWrap').classList.toggle('hide', !n); } : null, MGA);
+  reopenBox($('#reopen'), () => goMgr('approvals'), MGA || APP === 'leaders' || ADMIN_APP ? n => { const s2 = $('#roSum2'); if (s2) s2.innerHTML = n ? `<span class="y">${n} waiting</span>` : 'Nothing waiting'; if ($('#roWrap')) $('#roWrap').classList.toggle('hide', !n); } : null, MGA);
 }
 // Agents who checked out and ask to work again today
 async function reopenBox(box, again, onCount, showEmpty) {
@@ -738,14 +745,16 @@ async function mgrTeam(render) {
   <div class="list" id="tb">${list.map(e => `<div class="item hC" data-f="${e.status !== 'active' ? 'off' : e.role}" data-s="${esc((e.full_name + ' ' + e.email + ' ' + (e.team || '')).toLowerCase())}"><div class="av sm${e.role === 'leader' ? ' ld' : ''}" data-notr>${esc(ini(e.full_name))}</div>
     <div class="hCm"><div class="t" data-notr>${esc(e.full_name)}</div><div class="d">${esc(ROLE_NAME[e.role] || e.role)} · Team ${esc(e.team || '—')} · Leave ${e.annual_balance} days${isAdmin() ? ` · ${pl(e.devices, 'device')}` : ''}</div></div>
     <div class="hCr">${e.status === 'active' ? '' : '<span class="badge b-bad">Disabled</span>'}<button class="btn sm" data-v="${e.id}">Open</button>${isAdmin() ? `<button class="btn sm ghost" data-e="${e.id}">Edit</button>` : ''}</div></div>`).join('') || '<div class="empty">No one yet.</div>'}</div><button class="btn ghost hide" id="tmore"></button></div>`);
-  if (APP === 'managers') {
+  if (APP === 'managers' || ADMIN_APP) {
     const box = $('#tb').closest('.card'), teams = [...new Set(act.map(e => e.team || ''))].sort((a, b) => (!a) - (!b) || a.localeCompare(b));
-    const row = e => `<div class="item hC" data-s="${esc((e.full_name + ' ' + e.email + ' ' + (e.team || '')).toLowerCase())}"><div class="av sm${e.role === 'leader' ? ' ld' : ''}" data-notr>${esc(ini(e.full_name))}</div><div class="hCm"><div class="t" data-notr>${esc(e.full_name)}</div><div class="d">${esc(ROLE_NAME[e.role] || e.role)}${e.status === 'active' ? '' : ' · <span class="badge b-bad">Disabled</span>'}</div></div><div class="hCr"><button class="btn sm" data-v="${e.id}">Open</button></div></div>`;
+    const row = e => `<div class="item hC" data-s="${esc((e.full_name + ' ' + e.email + ' ' + (e.team || '')).toLowerCase())}"><div class="av sm${e.role === 'leader' ? ' ld' : ''}" data-notr>${esc(ini(e.full_name))}</div><div class="hCm"><div class="t" data-notr>${esc(e.full_name)}</div><div class="d">${esc(ROLE_NAME[e.role] || e.role)}${isAdmin() ? ` · Leave ${e.annual_balance} days · ${pl(e.devices, 'device')}` : ''}${e.status === 'active' ? '' : ' · <span class="badge b-bad">Disabled</span>'}</div></div><div class="hCr"><button class="btn sm" data-v="${e.id}">Open</button>${isAdmin() ? `<button class="btn sm ghost" data-e="${e.id}">Edit</button>` : ''}</div></div>`;
     const grp = (id, title, people) => { const ld = people.filter(e => e.role === 'leader'), ag = people.filter(e => e.role !== 'leader');
       return sec(id, 'team', title, `${ld.length ? 'Leader ' + ld.map(e => `<span data-notr>${esc(e.full_name)}</span>`).join(', ') : 'No team leader'} · ${pl(ag.length, 'agent')}`, `<div class="list">${[...ld, ...ag].map(row).join('')}</div>`, `data-grp`); };
     box.outerHTML = `<input id="tq2" placeholder="Search name, email or team" style="margin-bottom:10px"><div class="secs" id="tgs">${teams.map(t => grp('t_' + t, t ? (/^team\b/i.test(t) ? '' : 'Team ') + '<span data-notr>' + esc(t) + '</span>' : 'No team', act.filter(e => (e.team || '') === t))).join('')}${list.length - act.length ? grp('t__off', 'Disabled', list.filter(e => e.status !== 'active')) : ''}</div>`;
     $('#tq2').oninput = e => { const q = e.target.value.toLowerCase().trim(); document.querySelectorAll('#tgs details').forEach(d => { let any = false; d.querySelectorAll('[data-s]').forEach(r => { const ok = !q || r.dataset.s.includes(q); r.classList.toggle('hide', !ok); any = any || ok; }); d.classList.toggle('hide', !any); if (q) d.open = any; }); };
     document.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { S.cache.agentTab = 'day'; S.cache.dayDate = null; go('a_agent', b.dataset.v); });
+    document.querySelectorAll('[data-e]').forEach(b => b.onclick = () => editEmployee(list.find(x => x.id === b.dataset.e)));
+    if ($('#tAdd')) $('#tAdd').onclick = createEmployee;
     return;
   }
   const tf = { f: 'all', all: false };
@@ -1080,7 +1089,16 @@ async function mgrLocations(render) {
     <div class="hCm"><div class="t" data-notr>${esc(l.name)}</div><div class="d">${esc(l.sales_type)}${l.city ? ' · <span data-notr>' + esc(l.city) + '</span>' : ''} · ${l.area ? 'Mall outline ✓ (must be inside)' : l.latitude != null ? `GPS · ${l.radius_m} m` : 'No GPS check (any place)'}</div>${l.address ? `<div class="d" data-notr>${esc(l.address)}</div>` : ''}</div>
     <div class="hCr">${l.active ? '' : '<span class="badge b-muted">Hidden</span>'}<button class="btn sm ghost" data-l="${l.id}">Edit</button></div></div>`).join('') || '<div class="empty">No locations yet. Add the malls, branches and booths where agents check in.</div>'}</div>
   <button class="btn ghost hide" id="lmore"></button></div>`);
-  listFilter('#ll', '#lfc', '#lq', '#lmore', 20);
+  { // group locations by city: one heading per city
+    const card = $('#ll').closest('.card'), rows = [...card.querySelectorAll('#ll .item')], by = {};
+    list.forEach((l, i) => { const k = l.active ? (l.city || '') : '__hidden'; (by[k] = by[k] || []).push([l, rows[i]]); });
+    const keys = Object.keys(by).sort((x, y) => (x === '__hidden') - (y === '__hidden') || (x === '') - (y === '') || by[y].length - by[x].length || x.localeCompare(y));
+    const t = document.createElement('div'); t.innerHTML = `<input id="lq2" placeholder="Search name, city or address" style="margin-bottom:10px"><div class="secs" id="lgs">${keys.map(k => { const g = by[k].map(x => x[0]);
+      return sec('lc_' + k, k === '__hidden' ? 'out' : 'pin', k === '__hidden' ? 'Hidden' : k ? `<span data-notr>${esc(k)}</span>` : 'No city', `${pl(g.length, 'location')} · ${g.filter(l => l.area || l.latitude != null).length} with GPS${g.some(l => !l.area && l.latitude == null) ? ` · <span class="y">${g.filter(l => !l.area && l.latitude == null).length} without GPS</span>` : ''}`, '<div class="list"></div>'); }).join('')}</div>`;
+    card.replaceWith(...t.childNodes);
+    keys.forEach(k => { const box = document.querySelector(`[data-sec="lc_${CSS.escape(k)}"] .list`); by[k].forEach(([, r]) => box.appendChild(r)); });
+    $('#lq2').oninput = e => { const q = e.target.value.toLowerCase().trim(); document.querySelectorAll('#lgs > details').forEach(d => { let any = false; d.querySelectorAll('[data-s]').forEach(r => { const ok = !q || r.dataset.s.includes(q); r.classList.toggle('hide', !ok); any = any || ok; }); d.classList.toggle('hide', !any); if (q) d.open = any; }); };
+  }
   $('#ln').onclick = () => editLocation({});
   document.querySelectorAll('[data-l]').forEach(b => b.onclick = () => editLocation(list.find(x => x.id === b.dataset.l)));
 }
@@ -1121,19 +1139,19 @@ async function mgrSettings(render) {
   const F = [['daily_target', 'Daily customer target per agent'], ['monthly_target', 'Default monthly target per agent (approved customers)'], ['late_grace_minutes', 'Late after (minutes past shift start)'], ['max_gps_accuracy_m', 'Reject GPS weaker than (meters)'], ['mall_edge_tolerance_m', 'Extra meters allowed at the mall edge (GPS error)'], ['permissions_per_month', 'Permissions allowed per month'], ['permission_max_hours', 'Max hours per permission'], ['annual_leave_days', 'Annual leave days for new agents'], ['session_days', 'Stay signed in (days)']];
   const shifts = JSON.parse(s.shifts || '[]');
   const L = Object.fromEntries(F), fld = k => `<div class="sF"><label>${L[k]}</label><input data-k="${k}" type="number" inputmode="numeric" value="${esc(s[k])}"></div>`;
-  const grp = (ic, t, keys, extra) => `<div class="card"><h2 class="hH">${svg(ic)}${t}</h2><div class="sGrid">${keys.map(fld).join('')}</div>${extra || ''}</div>`;
+  const grp = (ic, t, keys, extra, sum) => sec('st_' + keys[0], ic, t, sum, `<div class="sGrid">${keys.map(fld).join('')}</div>${extra || ''}`);
   render(`<div class="rTop"><h1>Settings</h1></div><div class="sub" style="margin-top:-6px">Rules for the whole company</div><div id="xm" class="msg"></div>
-  ${grp('star', 'Targets', ['daily_target', 'monthly_target'])}
-  ${grp('pin', 'Check-in & lateness', ['late_grace_minutes', 'max_gps_accuracy_m', 'mall_edge_tolerance_m'], `<label class="sChk"><input id="xco" type="checkbox" ${s.checkout_requires_location === 'true' ? 'checked' : ''}><span>Agents must be at their location to check out</span></label>`)}
-  ${grp('leave', 'Leaves & permissions', ['annual_leave_days', 'permissions_per_month', 'permission_max_hours'])}
-  ${grp('lock', 'Sign-in', ['session_days'])}
-  <div class="card"><h2 class="hH">${svg('hist')}Shifts</h2><div id="xs">${shifts.map(sh => `<div class="row shift"><div><label>Name</label><input class="sn" value="${esc(sh.name)}" placeholder="Name"></div><div><label>Starts at</label><input class="st" type="time" value="${esc(sh.start)}"></div><button class="btn sm ghost xdel" title="Remove shift" style="flex:0 0 auto;width:auto;align-self:flex-end;margin:0">✕</button></div>`).join('')}</div>
-  <button class="btn sm ghost" id="xadd" style="margin-top:12px">+ Add shift</button></div>
+  <div class="secs">${grp('star', 'Targets', ['daily_target', 'monthly_target'], '', `${esc(s.daily_target)} a day · ${esc(s.monthly_target)} a month`)}
+  ${grp('pin', 'Check-in & lateness', ['late_grace_minutes', 'max_gps_accuracy_m', 'mall_edge_tolerance_m'], `<label class="sChk"><input id="xco" type="checkbox" ${s.checkout_requires_location === 'true' ? 'checked' : ''}><span>Agents must be at their location to check out</span></label>`, `Late after ${esc(s.late_grace_minutes)} min · GPS ${esc(s.max_gps_accuracy_m)} m`)}
+  ${grp('leave', 'Leaves & permissions', ['annual_leave_days', 'permissions_per_month', 'permission_max_hours'], '', `${esc(s.annual_leave_days)} days a year · ${esc(s.permissions_per_month)} permissions a month`)}
+  ${grp('lock', 'Sign-in', ['session_days'], '', `Stay signed in ${esc(s.session_days)} days`)}
+  ${sec('st_shifts', 'hist', 'Shifts', shifts.map(sh => `${esc(sh.name)} ${esc(sh.start)}`).join(' · ') || 'No shifts yet', `<div id="xs">${shifts.map(sh => `<div class="row shift"><div><label>Name</label><input class="sn" value="${esc(sh.name)}" placeholder="Name"></div><div><label>Starts at</label><input class="st" type="time" value="${esc(sh.start)}"></div><button class="btn sm ghost xdel" title="Remove shift" style="flex:0 0 auto;width:auto;align-self:flex-end;margin:0">✕</button></div>`).join('')}</div>
+  <button class="btn sm ghost" id="xadd" style="margin-top:12px">+ Add shift</button>`)}</div>
   <button class="btn" id="xsave" style="margin-bottom:20px">Save Settings</button>`);
   $('#xadd').onclick = () => { const d = document.createElement('div'); d.className = 'row shift'; d.innerHTML = '<div><label>Name</label><input class="sn" placeholder="Name"></div><div><label>Starts at</label><input class="st" type="time"></div><button class="btn sm ghost xdel" title="Remove shift" style="flex:0 0 auto;width:auto;align-self:flex-end;margin:0">✕</button>'; $('#xs').appendChild(d); };
   $('#xs').addEventListener('click', ev => { const b = ev.target.closest('.xdel'); if (b) b.closest('.shift').remove(); });
   $('#xsave').onclick = () => guard($('#xsave'), 'xm', async () => {
-    const up = {}; document.querySelectorAll('#app input[data-k]').forEach(i => { if (i.value === '' || Number(i.value) < 0) throw new Error('Please fill all numbers.'); up[i.dataset.k] = String(i.value); });
+    const up = {}; document.querySelectorAll('#app input[data-k]').forEach(i => { if (i.value === '' || Number(i.value) < 0) { const d = i.closest('details'); if (d) d.open = true; throw new Error('Please fill all numbers.'); } up[i.dataset.k] = String(i.value); });
     up.checkout_requires_location = $('#xco').checked ? 'true' : 'false';
     const sh = [...document.querySelectorAll('.shift')].map(r => ({ name: r.querySelector('.sn').value.trim(), start: r.querySelector('.st').value })).filter(x => x.name && x.start);
     if (!sh.length) throw new Error('Add at least one shift.');
