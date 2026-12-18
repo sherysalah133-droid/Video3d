@@ -3,7 +3,7 @@
 const API_URL = 'https://hsxjcmoocmbubjazoosz.supabase.co/rest/v1/rpc/';
 const API_KEY = 'sb_publishable_DPEti2Oza3YzbniP12G4nw_pKQURwC3';
 const TZ = 'Africa/Cairo';
-const APP_VERSION = '20261218124952';
+const APP_VERSION = '20261218125212';
 const LOCALE = typeof AR !== 'undefined' && AR ? 'ar-EG-u-nu-latn' : 'en-GB';
 if (typeof langBtn === 'undefined') window.langBtn = () => '';
 const APP = document.body.dataset.app || 'main';
@@ -92,6 +92,7 @@ const ICONS = {
   team: '<circle cx="9" cy="8" r="3.5"/><circle cx="17" cy="9" r="2.5"/><path d="M2 20c.8-3.5 3.6-5.5 7-5.5s6.2 2 7 5.5M16 14.5c2.8 0 4.8 1.6 5.6 4.5"/>'
 };
 Object.assign(ICONS, {
+  brief: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/>',
   check: '<path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="9"/>',
   mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
   phone: '<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>',
@@ -536,13 +537,23 @@ async function dayReport(boxId, empId, date) {
 }
 
 /* ============ PROFILE ============ */
+// The manager (senior) over this person's team leader, from the ORG structure on the welcome page.
+function myManager(m) {
+  const norm = x => String(x || '').toLowerCase().replace(/\s+/g, ' ').trim();
+  const has = (full, short) => { const f = norm(full).split(' '); return norm(short).split(' ').every(w => f.includes(w)); };
+  const leaders = m.role === 'leader' ? [m.full_name] : String((S.cfg && S.cfg.team_leader) || '').split(',');
+  for (const t of ORG.teams) for (const [ln] of t.leaders) if (leaders.some(l => l.trim() && has(l, ln))) return t.name;
+  const team = norm(m.team);
+  for (const t of ORG.teams) if (team && ((t.teamLabel && norm(t.teamLabel).includes(team)) || (t.teamLabel && team.includes('direct') && norm(t.teamLabel).includes('direct')))) return t.name;
+  return '';
+}
 function viewProfile() {
   const m = S.me;
   const info = (ic, l, v) => `<div class="pInfo"><span class="lIc">${svg(ic)}</span><div><small>${l}</small><b>${v}</b></div></div>`;
   $('#app').innerHTML = `<div class="wrap home rep">${header()}
   <div class="hHero pHero"><div class="pAv">${esc(ini(m.full_name))}</div><div class="hHi"><div class="ey">My account</div><h1 data-notr>${esc(m.full_name)}</h1>
     <div class="hTags"><span class="hTag">${svg('user')}${esc(ROLE_NAME[m.role] || m.role)}</span><span class="hTag">${svg('mail')}<span data-notr>${esc(m.email)}</span></span></div></div></div>
-  <div class="pGrid">${info('team', 'Team', esc(m.team || '—'))}${m.role === 'agent' ? info('user', 'Team leader', `<span data-notr>${esc((S.cfg && S.cfg.team_leader) || '—')}</span>`) : ''}${info('phone', 'Mobile', esc(m.phone || '—'))}</div>
+  <div class="pGrid">${info('team', 'Team', esc(m.team || '—'))}${m.role === 'agent' ? info('user', 'Team leader', `<span data-notr>${esc((S.cfg && S.cfg.team_leader) || '—')}</span>`) : ''}${['agent', 'leader'].includes(m.role) ? info('brief', 'My manager', `<span data-notr>${esc(myManager(m) || '—')}</span>`) : ''}${info('phone', 'Mobile', esc(m.phone || '—'))}</div>
   <div class="card"><h2>${svg('menu')}Settings</h2><div class="pRow"><span class="lIc">${svg('globe')}</span><div class="pRm"><b>Language</b><small>English / العربية</small></div>${langBtn()}</div></div>
   ${m.role === 'admin' ? `<div class="card"><h2>${svg('lock')}Change password</h2><div id="pm" class="msg"></div>
    <div class="row"><div><label>Current password</label><input id="p0" type="password" autocomplete="current-password"></div>
