@@ -3,7 +3,7 @@
 const API_URL = 'https://hsxjcmoocmbubjazoosz.supabase.co/rest/v1/rpc/';
 const API_KEY = 'sb_publishable_DPEti2Oza3YzbniP12G4nw_pKQURwC3';
 const TZ = 'Africa/Cairo';
-const APP_VERSION = '20261218134257';
+const APP_VERSION = '20261218134947';
 const LOCALE = typeof AR !== 'undefined' && AR ? 'ar-EG-u-nu-latn' : 'en-GB';
 if (typeof langBtn === 'undefined') window.langBtn = () => '';
 const APP = document.body.dataset.app || 'main';
@@ -590,21 +590,28 @@ async function mgrOverview(render, date) {
   const stBadge = a => a.on_leave ? '<span class="badge b-muted">On leave</span>' : !a.check_in_at ? '<span class="badge b-bad">Not in</span>' : a.late_minutes ? `<span class="badge b-late">Late ${a.late_minutes}m</span>` : '<span class="badge b-ok">On time</span>';
   render(`<div class="rTop"><h1>${o.team ? 'Team ' + esc(o.team) : 'Team today'}</h1><input id="od" type="date" value="${date}"></div>
   <div class="hHero"><div class="hHi"><div class="ey">${date === todayStr() ? '<span>Today</span> · ' : ''}<span>${dt(date)}</span></div><h1>${date === todayStr() ? 'Today at a glance' : 'Day at a glance'}</h1>
-    <div class="hTags"><span class="hTag">${svg('team')}${o.active_agents} people</span><span class="hTag">${svg('list')}${o.sales} customers</span><span class="hTag">${svg('check')}<b class="y">${o.approved ?? 0}</b> approved</span></div></div>
+    <div class="hTags"><span class="hTag">${svg('team')}${o.active_agents} people</span><span class="hTag">${svg('hist')}${o.late} late</span><span class="hTag">${svg('leave')}${onLeave} on leave</span></div></div>
     <div class="hGoal"><div class="ring big" style="--p:${Math.min(100, pIn)}"><b>${pIn}%</b></div><div><small>Checked in</small><b><span class="y">${o.checked_in}</span> / ${o.active_agents}</b><span>${notIn.length} not in yet</span></div></div></div>
   ${!MG && (o.pending_accounts + o.pending_devices + (o.pending_passwords || 0) + o.pending_leaves) ? `<div class="msg show info" style="cursor:pointer" id="pend">Waiting for you: ${isAdmin() ? `${o.pending_accounts} accounts · ${o.pending_devices} devices · ${o.pending_passwords || 0} passwords · ` : ''}${o.pending_leaves} leave requests → Review</div>` : ''}
-  <div class="hTiles">${tile('check', 'Checked in', o.checked_in, `of ${o.active_agents}`)}${tile('hist', 'Late', o.late, 'arrived late')}${tile('out', 'Not in', notIn.length, 'no check-in')}${tile('leave', 'On leave', onLeave, 'approved leave')}</div>
+  <div class="hTiles">${tile('list', 'Customers', o.sales, 'added today')}${tile('check', 'Approved', o.approved ?? 0, `${pctOf(o.approved ?? 0, o.sales)}% of customers`)}${tile('hist', 'Late', o.late, 'arrived late')}${tile('out', 'Not in', notIn.length, `${onLeave} on leave`)}</div>
   <div id="top5"><div class="card"><div class="loading"><span class="spin"></span></div></div></div>
   ${LD ? '<div id="tmBoard"><div class="loading"><span class="spin"></span></div></div>' : ''}
   ${MG ? '' : o.day_status ? statusBoxes(o.day_status, date === todayStr() ? 'Customers today' : `Customers on ${dt(date)}`) : ''}
   ${!MG && !LD && o.month_status ? statusBoxes(o.month_status, `Customers this month (to ${dt(date)})`) : ''}
-  <div class="card"><h2 class="hH">${svg('team')}Attendance <span class="cnt">${o.agents.length}</span></h2><input id="oq" placeholder="Search name or team" style="margin-bottom:10px">
-  <div class="list" id="ob">${o.agents.map(a => `<div class="item hC" data-s="${esc((a.full_name + ' ' + (a.team || '')).toLowerCase())}"><div class="av sm" data-notr>${esc(ini(a.full_name))}</div>
+  <div class="card"><h2 class="hH">${svg('team')}Attendance <span class="cnt">${o.agents.length}</span></h2><div class="fChips" id="ofc">${[['all', 'All', o.agents.length], ['notin', 'Not in', notIn.length], ['late', 'Late', o.agents.filter(a => a.late_minutes).length], ['leave', 'On leave', onLeave], ['in', 'On time', o.agents.filter(a => a.check_in_at && !a.late_minutes).length]].map(([k, l, c], i) => `<button data-f="${k}" class="${i ? '' : 'on'}">${l} <b>${c}</b></button>`).join('')}</div>
+  <input id="oq" placeholder="Search name or team" style="margin-bottom:10px">
+  <div class="list" id="ob">${o.agents.map(a => `<div class="item hC" data-f="${a.on_leave ? 'leave' : !a.check_in_at ? 'notin' : a.late_minutes ? 'late' : 'in'}" data-s="${esc((a.full_name + ' ' + (a.team || '')).toLowerCase())}"><div class="av sm" data-notr>${esc(ini(a.full_name))}</div>
     <div class="hCm"><button class="link t" style="width:auto;margin:0;text-align:start" data-ag="${a.id}" data-notr>${esc(a.full_name)}</button><div class="d">Team ${esc(a.team || '—')}${a.check_in_at ? ` · In ${tm(a.check_in_at)}${a.check_out_at ? ' · Out ' + tm(a.check_out_at) : ''}` : ''}${a.location_name ? ` · <span data-notr>${esc(a.location_name)}</span>` : ''}</div></div>
-    <div class="hCr">${stBadge(a)}${MG ? '' : `<span class="cnt">${a.sales}</span>`}</div></div>`).join('') || '<div class="empty">No active agents yet.</div>'}</div></div>`);
+    <div class="hCr">${stBadge(a)}${MG ? '' : `<span class="cnt">${a.sales}</span>`}</div></div>`).join('') || '<div class="empty">No active agents yet.</div>'}</div><button class="btn ghost hide" id="omore"></button></div>`);
   topFive($('#top5'), date, date, true);
   $('#od').onchange = e => mgrOverview(render, e.target.value).catch(err => toast(err.message, 1));
-  $('#oq').oninput = e => { const q = e.target.value.toLowerCase(); document.querySelectorAll('#ob [data-s]').forEach(r => r.classList.toggle('hide', !r.dataset.s.includes(q))); };
+  const of = { f: 'all', all: false };
+  const filt = () => { const q = $('#oq').value.toLowerCase(); let shown = 0, match = 0;
+    document.querySelectorAll('#ob [data-s]').forEach(r => { const ok = r.dataset.s.includes(q) && (of.f === 'all' || r.dataset.f === of.f); if (ok) match++; const vis = ok && (of.all || q || shown < 10); if (vis) shown++; r.classList.toggle('hide', !vis); });
+    const mb = $('#omore'); mb.classList.toggle('hide', of.all || !!q || match <= 10); mb.textContent = `Show all ${match}`; };
+  $('#oq').oninput = filt; $('#omore').onclick = () => { of.all = true; filt(); };
+  document.querySelectorAll('#ofc button').forEach(b => b.onclick = () => { of.f = b.dataset.f; of.all = false; document.querySelectorAll('#ofc button').forEach(x => x.classList.toggle('on', x === b)); filt(); });
+  filt();
   if ($('#pend')) $('#pend').onclick = () => goMgr('approvals');
   if (LD) { const [f, t] = repPeriod('month'); api('api_people_summary', T({ p_from: f, p_to: t })).then(d => { const box = $('#tmBoard'); if (!box) return; box.innerHTML = leaderBoard(d.people, d.me); bindPeople(box); }).catch(e => { const box = $('#tmBoard'); if (box) box.innerHTML = `<div class="msg show error">${esc(e.message)}</div>`; }); }
   document.querySelectorAll('[data-ag]').forEach(b => b.onclick = () => { S.cache.agentTab = 'day'; S.cache.dayDate = date; PANEL ? go('a_agent', b.dataset.ag) : go('mgr', 'agent:' + b.dataset.ag); });
@@ -665,11 +672,18 @@ async function mgrTeam(render) {
   const tile = (ic, label, val) => `<div class="hT"><div class="hTi">${svg(ic)}</div><small>${label}</small><b>${val}</b></div>`;
   render(`<div class="rTop"><h1>Team</h1>${S.me.role === 'admin' ? '<button class="btn sm" id="tAdd" style="width:auto">+ Add agent</button>' : ''}</div>
   <div class="hTiles">${tile('team', 'Active people', act.length)}${tile('user', 'Agents', cnt('agent'))}${tile('star', 'Team leaders', cnt('leader'))}${tile('out', 'Disabled', list.length - act.length)}</div>
-  <div class="card"><h2 class="hH">${svg('team')}Everyone <span class="cnt">${list.length}</span></h2><input id="tq" placeholder="Search name, email or team" style="margin-bottom:10px">
-  <div class="list" id="tb">${list.map(e => `<div class="item hC" data-s="${esc((e.full_name + ' ' + e.email + ' ' + (e.team || '')).toLowerCase())}"><div class="av sm${e.role === 'leader' ? ' ld' : ''}" data-notr>${esc(ini(e.full_name))}</div>
+  <div class="card"><h2 class="hH">${svg('team')}Everyone <span class="cnt">${list.length}</span></h2><div class="fChips" id="tfc">${[['all', 'All', list.length], ['agent', 'Agents', list.filter(e => e.role === 'agent').length], ['leader', 'Team leaders', list.filter(e => e.role === 'leader').length], ['off', 'Disabled', list.length - act.length]].map(([k, l, c], i) => `<button data-f="${k}" class="${i ? '' : 'on'}">${l} <b>${c}</b></button>`).join('')}</div>
+  <input id="tq" placeholder="Search name, email or team" style="margin-bottom:10px">
+  <div class="list" id="tb">${list.map(e => `<div class="item hC" data-f="${e.status !== 'active' ? 'off' : e.role}" data-s="${esc((e.full_name + ' ' + e.email + ' ' + (e.team || '')).toLowerCase())}"><div class="av sm${e.role === 'leader' ? ' ld' : ''}" data-notr>${esc(ini(e.full_name))}</div>
     <div class="hCm"><div class="t" data-notr>${esc(e.full_name)}</div><div class="d">${esc(ROLE_NAME[e.role] || e.role)} · Team ${esc(e.team || '—')} · Leave ${e.annual_balance} days${isAdmin() ? ` · ${pl(e.devices, 'device')}` : ''}</div></div>
-    <div class="hCr">${e.status === 'active' ? '' : '<span class="badge b-bad">Disabled</span>'}<button class="btn sm" data-v="${e.id}">Open</button>${isAdmin() ? `<button class="btn sm ghost" data-e="${e.id}">Edit</button>` : ''}</div></div>`).join('') || '<div class="empty">No one yet.</div>'}</div></div>`);
-  $('#tq').oninput = ev => { const q = ev.target.value.toLowerCase(); document.querySelectorAll('#tb [data-s]').forEach(r => r.classList.toggle('hide', !r.dataset.s.includes(q))); };
+    <div class="hCr">${e.status === 'active' ? '' : '<span class="badge b-bad">Disabled</span>'}<button class="btn sm" data-v="${e.id}">Open</button>${isAdmin() ? `<button class="btn sm ghost" data-e="${e.id}">Edit</button>` : ''}</div></div>`).join('') || '<div class="empty">No one yet.</div>'}</div><button class="btn ghost hide" id="tmore"></button></div>`);
+  const tf = { f: 'all', all: false };
+  const tfilt = () => { const q = $('#tq').value.toLowerCase(); let shown = 0, match = 0;
+    document.querySelectorAll('#tb [data-s]').forEach(r => { const ok = r.dataset.s.includes(q) && (tf.f === 'all' || r.dataset.f === tf.f); if (ok) match++; const vis = ok && (tf.all || q || shown < 15); if (vis) shown++; r.classList.toggle('hide', !vis); });
+    const mb = $('#tmore'); mb.classList.toggle('hide', tf.all || !!q || match <= 15); mb.textContent = `Show all ${match}`; };
+  $('#tq').oninput = tfilt; $('#tmore').onclick = () => { tf.all = true; tfilt(); };
+  document.querySelectorAll('#tfc button').forEach(b => b.onclick = () => { tf.f = b.dataset.f; tf.all = false; document.querySelectorAll('#tfc button').forEach(x => x.classList.toggle('on', x === b)); tfilt(); });
+  tfilt();
   document.querySelectorAll('[data-e]').forEach(b => b.onclick = () => editEmployee(list.find(x => x.id === b.dataset.e)));
   document.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { S.cache.agentTab = 'day'; S.cache.dayDate = null; PANEL ? go('a_agent', b.dataset.v) : go('mgr', 'agent:' + b.dataset.v); });
   if ($('#tAdd')) $('#tAdd').onclick = createEmployee;

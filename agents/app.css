@@ -268,3 +268,17 @@ h2.hH svg{width:18px;height:18px;flex:0 0 auto;color:var(--yellow)}
 .tpMs{display:flex;flex:0 0 auto;gap:4px}
 @media(max-width:560px){.top5 .tp{flex-wrap:wrap;row-gap:6px}.top5 .tpN{flex:1 1 calc(100% - 40px)}.top5 .tpMs{flex:1 1 100%;margin-inline-start:38px}.top5 .tpM{flex:1 1 0;min-width:0}}
 .tpN .link{display:block!important;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* filter chips, show-all, and comfortable tap sizes (44px+ per Apple / Google guidance) */
+.fChips{display:flex;gap:8px;overflow-x:auto;margin-bottom:10px;padding-bottom:2px;scrollbar-width:none}
+.fChips::-webkit-scrollbar{display:none}
+.fChips button{flex:0 0 auto;min-height:40px;padding:8px 14px;border-radius:20px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--muted);font:inherit;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
+.fChips button b{margin-inline-start:4px;color:var(--text,#fff)}
+.fChips button.on{background:var(--yellow);border-color:var(--yellow);color:var(--navy)}.fChips button.on b{color:var(--navy)}
+#omore,#tmore{margin-top:10px;width:100%}
+.btn.sm{min-height:38px;padding-inline:14px}
+.btn:not(.sm){min-height:46px}
+.repk button,.perk button{min-height:44px}
+#nav button{min-height:52px}
+input,select{min-height:46px}
+.tpM small,.hT span{font-size:12px}
