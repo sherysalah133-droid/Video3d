@@ -3,16 +3,17 @@
 const API_URL = 'https://hsxjcmoocmbubjazoosz.supabase.co/rest/v1/rpc/';
 const API_KEY = 'sb_publishable_DPEti2Oza3YzbniP12G4nw_pKQURwC3';
 const TZ = 'Africa/Cairo';
-const APP_VERSION = '20261218173437';
+const APP_VERSION = '20261218175148';
 const LOCALE = typeof AR !== 'undefined' && AR ? 'ar-EG-u-nu-latn' : 'en-GB';
 if (typeof langBtn === 'undefined') window.langBtn = () => '';
 const APP = document.body.dataset.app || 'main';
-const ADMIN_APP = APP === 'admin', VIEW_APP = APP === 'managers' || APP === 'leaders', PANEL = ADMIN_APP || VIEW_APP;
+const ADMIN_APP = APP === 'admin', ATT_APP = APP === 'attendance', VIEW_APP = APP === 'managers' || APP === 'leaders' || ATT_APP, PANEL = ADMIN_APP || VIEW_APP;
 const APP_INFO = {
   main: { name: 'TRU Finance', sub: 'SALES OPERATIONS' },
   admin: { name: 'TRU Admin', sub: 'MANAGEMENT', roles: ['admin'] },
   managers: { name: 'TRU Sales Managers', sub: 'HEAD OF SALES · SALES MANAGER', roles: ['manager', 'admin'] },
-  leaders: { name: 'TRU Team Leaders', sub: 'TEAM LEADERS', roles: ['leader', 'admin'] } }[APP];
+  leaders: { name: 'TRU Team Leaders', sub: 'TEAM LEADERS', roles: ['leader', 'admin'] },
+  attendance: { name: 'TRU Attendance', sub: 'WHO IS AT WORK', roles: ['manager', 'admin', 'leader'] } }[APP];
 const ROLE_APP = { agent: ['TRU Finance', ''], leader: ['TRU Team Leaders', 'leaders/'], manager: ['TRU Sales Managers', 'managers/'], admin: ['TRU Admin', 'admin/'] };
 const ROLE_NAME = { agent: 'Agent', leader: 'Team Leader', manager: 'Sales Manager', admin: 'Admin' };
 const BASE = APP === 'main' ? './' : '../';
@@ -69,6 +70,7 @@ const $ = s => document.querySelector(s);
 const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const tm = v => v ? new Date(v).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: TZ }) : '—';
 const dt = v => v ? new Date(String(v).length <= 10 ? v + 'T12:00:00' : v).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short', timeZone: TZ }) : '—';
+const dtw = v => v ? new Date(String(v).length <= 10 ? v + 'T12:00:00' : v).toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'short', timeZone: TZ }) : '—';
 const dayName = v => new Date(v + 'T12:00:00').toLocaleDateString(LOCALE, { weekday: 'short', timeZone: TZ });
 const money = v => Number(v || 0).toLocaleString('en-US');
 const hm = v => v ? String(v).slice(0, 5) : '';
@@ -225,7 +227,7 @@ async function boot() {
   try { S.cfg = await api('api_config', T()); S.me = S.cfg.employee; }
   catch (e) { if (e.message !== '__handled__') { $('#app').innerHTML = `<div class="wrap"><div class="card center"><p>${esc(e.message)}</p><button class="btn" onclick="boot()">Try again</button></div></div>`; } return; }
   const wrongApp = () => { const [n, path] = ROLE_APP[S.me.role]; $('#app').innerHTML = `<div class="wrap"><div class="authCard"><div class="logo big">TRU</div><h1>Use ${esc(n)}</h1><div class="sub">Your account (${esc(ROLE_NAME[S.me.role])}) uses the ${esc(n)} app.</div><a class="btn" href="${BASE + path}">Open ${esc(n)}</a><button class="btn ghost" id="so2">Sign out</button></div></div>`; $('#so2').onclick = () => signOut(); };
-  if (VIEW_APP) { if (!APP_INFO.roles.includes(S.me.role)) return wrongApp(); return go(APP === 'leaders' && S.me.role === 'leader' ? 'today' : 'a_home'); }
+  if (VIEW_APP) { if (!APP_INFO.roles.includes(S.me.role)) return wrongApp(); return go(ATT_APP ? 'at_live' : APP === 'leaders' && S.me.role === 'leader' ? 'today' : 'a_home'); }
   if (APP === 'main' && S.me.role === 'manager') return wrongApp();
   if (ADMIN_APP) {
     if (S.me.role !== 'admin') return wrongApp();
@@ -235,6 +237,7 @@ async function boot() {
 }
 function navItems() {
   const r = S.me.role, items = [];
+  if (ATT_APP) return [['at_live', 'Today', 'home'], ['at_days', 'Days', 'hist'], ['at_people', 'People', 'team'], ['profile', 'Account', 'user']];
   if (APP === 'managers') return [['a_home', 'Home', 'home'], ['a_appr', 'Approvals', 'check'], ['a_team', 'Team', 'team'], ['a_anal', 'Analysis', 'chart'], ['a_reports', 'Reports', 'list'], ['profile', 'Account', 'user']];
   if (APP === 'leaders' && r === 'leader') return [['today', 'Home', 'home'], ['a_home', 'My team', 'team'], ['a_appr', 'Leaves', 'check'], ['a_reports', 'Reports', 'list'], ['profile', 'Account', 'user']];
   if (VIEW_APP) return [['a_home', 'Home', 'home'], ['a_appr', 'Leaves', 'check'], ['a_team', 'Team', 'team'], ['a_reports', 'Reports', 'list'], ['profile', 'Account', 'user']];
@@ -258,8 +261,8 @@ function go(view, arg) {
     a_home: () => mgrOverview(adminRender()), a_appr: () => mgrApprovals(adminRender()), a_team: () => mgrTeam(adminRender()),
     a_data: () => adminCustomers(adminRender()), a_more: adminMore, a_reports: () => mgrReports(adminRender(ADMIN_APP)), a_anal: () => mgrAnalysis(adminRender(ADMIN_APP)),
     a_locs: () => mgrLocations(adminRender(true)), a_backup: () => adminBackup(adminRender(true)), a_settings: () => mgrSettings(adminRender(true)), a_activity: () => adminActivity(adminRender(true)),
-    a_agent: id => adminAgent(adminRender(true), id) };
-  const navKey = (ADMIN_APP ? { a_anal: 'a_more', a_reports: 'a_more', a_backup: 'a_more', a_locs: 'a_more', a_settings: 'a_more', a_activity: 'a_more', profile: 'a_more', a_agent: 'a_team' } : VIEW_APP ? { a_agent: APP === 'leaders' && S.me.role === 'leader' ? 'a_home' : 'a_team' } : {})[view] || view;
+    a_agent: id => adminAgent(adminRender(true), id), at_live: d => attLive(adminRender(), d), at_days: () => attDays(adminRender()), at_people: () => attPeople(adminRender()) };
+  const navKey = (ADMIN_APP ? { a_anal: 'a_more', a_reports: 'a_more', a_backup: 'a_more', a_locs: 'a_more', a_settings: 'a_more', a_activity: 'a_more', profile: 'a_more', a_agent: 'a_team' } : VIEW_APP ? { a_agent: ATT_APP ? 'at_people' : APP === 'leaders' && S.me.role === 'leader' ? 'a_home' : 'a_team' } : {})[view] || view;
   setNav(navKey);
   $('#app').innerHTML = '<div class="loading"><span class="spin"></span></div>';
   Promise.resolve(V[view](arg)).catch(e => { if (e.message !== '__handled__') $('#app').innerHTML = `<div class="wrap">${header()}<div class="card center"><p>${esc(e.message)}</p><button class="btn" id="rt">Try again</button></div></div>`, $('#rt') && ($('#rt').onclick = () => go(view, arg)); });
@@ -995,6 +998,81 @@ async function repTable(box, sumEl, kind, st) {
     const csv = '\ufeff' + [cols.map(c => q(REP_COLS[c] || c)).join(','), ...rows.map(r => cols.map(c => q(r[c])).join(','))].join('\r\n');
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = `TRU-${title.replace(/\W+/g, '-')}-${st.from}-to-${st.to}.csv`; document.body.appendChild(a); a.click(); a.remove();
   };
+}
+/* ============ ATTENDANCE APP ============ */
+const plp = n => n === 1 ? '1 person' : n + ' people';
+const attRow = (a, extra) => `<div class="item hC" data-s="${esc((a.full_name + ' ' + (a.team || '') + ' ' + (a.location_name || '')).toLowerCase())}"><div class="av sm" data-notr>${esc(ini(a.full_name))}</div>
+  <div class="hCm"><button class="link t" style="width:auto;margin:0;text-align:start" data-ag="${a.id}" data-notr>${esc(a.full_name)}</button><div class="d">Team ${esc(a.team || '—')}${a.check_in_at ? ` · In ${tm(a.check_in_at)}${a.check_out_at ? ' · Out ' + tm(a.check_out_at) : ''}` : ''}${extra || ''}</div></div>
+  <div class="hCr">${a.on_leave ? '<span class="badge b-muted">On leave</span>' : !a.check_in_at ? '<span class="badge b-bad">Not in</span>' : a.late_minutes ? `<span class="badge b-late">Late ${a.late_minutes}m</span>${earlyBadge(a, 1)}` : a.early_minutes ? earlyBadge(a, 1) : a.check_out_at ? '<span class="badge b-muted">Left</span>' : '<span class="badge b-ok">On time</span>'}</div></div>`;
+const attSearch = (inp, holder) => { $(inp).oninput = e => { const q = e.target.value.toLowerCase().trim(); document.querySelectorAll(holder + ' > details').forEach(d => { let any = false; d.querySelectorAll('[data-s]').forEach(r => { const ok = !q || r.dataset.s.includes(q); r.classList.toggle('hide', !ok); any = any || ok; }); d.classList.toggle('hide', !any); if (q) d.open = any; }); }; };
+const attOpen = root => root.querySelectorAll('[data-ag]').forEach(b => b.onclick = () => { S.cache.agentTab = 'day'; S.cache.dayDate = S.cache.attDate || null; go('a_agent', b.dataset.ag); });
+async function attLive(render, date) {
+  date = date || S.cache.attDate || todayStr(); S.cache.attDate = date;
+  const o = await api('api_admin_overview', T({ p_date: date })), A = o.agents, today = date === todayStr();
+  const notIn = A.filter(a => !a.check_in_at && !a.on_leave), leave = A.filter(a => a.on_leave), inn = A.filter(a => a.check_in_at), here = inn.filter(a => !a.check_out_at);
+  const late = inn.filter(a => a.late_minutes), early = inn.filter(a => a.early_minutes), pIn = pctOf(inn.length, o.active_agents);
+  const locs = {}; inn.forEach(a => (locs[a.location_name || ''] = locs[a.location_name || ''] || []).push(a));
+  const lk = Object.keys(locs).sort((x, y) => (x === '') - (y === '') || locs[y].length - locs[x].length || x.localeCompare(y));
+  const lst = list => `<div class="list">${list.map(a => attRow(a)).join('') || '<div class="empty">No one.</div>'}</div>`;
+  render(`<div class="rTop"><h1>${today ? 'Attendance today' : 'Attendance'}</h1><input id="atd" type="date" value="${date}" max="${todayStr()}"></div>
+  <div class="hHero"><div class="hHi"><div class="ey">${today ? '<span>Live</span> · ' : ''}<span>${dt(date)}</span></div><h1>${today ? 'Who is at work' : 'Who came to work'}</h1>
+    <div class="hTags"><span class="hTag">${svg('team')}${o.active_agents} people</span><span class="hTag">${svg('hist')}${late.length} late</span><span class="hTag">${svg('leave')}${leave.length} on leave</span></div></div>
+    <div class="hGoal"><div class="ring big" style="--p:${Math.min(100, pIn)}"><b>${pIn}%</b></div><div><small>Checked in</small><b><span class="y">${inn.length}</span> / ${o.active_agents}</b><span>${notIn.length} not in${today ? ' yet' : ''}</span></div></div></div>
+  <div class="hTiles">${aTile('pin', today ? 'At work now' : 'Came to work', today ? here.length : inn.length, today ? `${inn.length - here.length} already left` : `${pl(lk.length, 'location')}`)}${aTile('hist', 'Late', late.length, `${late.reduce((t, a) => t + (a.late_minutes || 0), 0)} min in total`)}${aTile('out', today ? 'Not in yet' : 'Did not come', notIn.length, `${leave.length} on leave`)}${aTile('lock', 'Left early', early.length, `${early.reduce((t, a) => t + (a.early_minutes || 0), 0)} min in total`)}</div>
+  ${today ? `<div class="sub" style="margin:0 0 10px">Updated ${new Date().toTimeString().slice(0, 5)} · refreshes every minute</div>` : ''}
+  <input id="atq" placeholder="Search name, team or location" style="margin-bottom:10px">
+  <div class="secs" id="ats">
+  ${sec('at_notin', 'out', today ? 'Not in yet' : 'Did not come', notIn.length ? `<span class="y">${plp(notIn.length)}</span>` : 'Everyone came ✓', lst(notIn))}
+  ${sec('at_late', 'hist', 'Late', late.length ? `${plp(late.length)} · longest ${Math.max(...late.map(a => a.late_minutes))} min` : 'No one late ✓', lst([...late].sort((x, y) => y.late_minutes - x.late_minutes)))}
+  ${early.length ? sec('at_early', 'lock', 'Left early', `${plp(early.length)}`, lst(early)) : ''}
+  ${lk.map(k => { const g = locs[k];
+    return sec('at_l_' + k, 'pin', k ? `<span data-notr>${esc(k)}</span>` : 'No location', `${today ? `${g.filter(a => !a.check_out_at).length} here now · ` : ''}${g.length} came · ${g.filter(a => a.late_minutes).length} late`, `<div class="list">${[...g].sort((x, y) => String(x.check_in_at).localeCompare(String(y.check_in_at))).map(a => attRow(a, a.shift ? ` · <span data-notr>${esc(a.shift)}</span>` : '')).join('')}</div>`); }).join('')}
+  ${leave.length ? sec('at_leave', 'leave', 'On leave', plp(leave.length), lst(leave)) : ''}
+  </div>`);
+  $('#atd').onchange = e => { S.cache.attDate = e.target.value || todayStr(); go('at_live'); };
+  attSearch('#atq', '#ats'); attOpen($('#app'));
+  clearInterval(S.attTimer); if (today) S.attTimer = setInterval(() => { if (S.view !== 'at_live') return clearInterval(S.attTimer); if (!document.hidden && !document.querySelector('#atq').value && !$('.modalBg')) { const y = scrollY; go('at_live'); setTimeout(() => scrollTo(0, y), 400); } }, 60000);
+}
+const attPeriods = [['today', 'Today'], ['yesterday', 'Yesterday'], ['week', 'Last 7 days'], ['month', 'This month'], ['lastmonth', 'Last month'], ['custom', 'Choose dates']];
+function attTop(title, st, again) {
+  if (st.period !== 'custom') [st.from, st.to] = repPeriod(st.period);
+  return [`<h1>${title}</h1><div class="perk">${attPeriods.map(([k, l]) => `<button data-rp="${k}" class="${k === st.period ? 'on' : ''}">${l}</button>`).join('')}</div>
+  <div class="row ${st.period === 'custom' ? '' : 'hide'}" id="rcus"><div><label>From</label><input id="rf" type="date" value="${st.from}"></div><div><label>To</label><input id="rt2" type="date" value="${st.to}"></div></div><div id="rm" class="msg"></div>`,
+  () => { document.querySelectorAll('[data-rp]').forEach(b => b.onclick = () => { st.period = b.dataset.rp; again(); }); const cus = () => { st.from = $('#rf').value; st.to = $('#rt2').value; if (st.from && st.to) again(); }; $('#rf').onchange = cus; $('#rt2').onchange = cus; }];
+}
+const attCsv = (rows, name, st) => { if (!rows.length) return; const cols = Object.keys(rows[0]), q = v => { v = v == null ? '' : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+  const csv = '\ufeff' + [cols.map(c => q(REP_COLS[c] || c)).join(','), ...rows.map(r => cols.map(c => q(r[c])).join(','))].join('\r\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = `TRU-${name}-${st.from}-to-${st.to}.csv`; document.body.appendChild(a); a.click(); a.remove(); };
+async function attDays(render) {
+  const st = S.cache.attD = Object.assign({ period: 'week' }, S.cache.attD || {}), [top, bind] = attTop('Days', st, () => go('at_days'));
+  render(top + '<div id="aout"><div class="loading"><span class="spin"></span></div></div>'); bind();
+  let rows; try { rows = await api('api_admin_report', T({ p_kind: 'attendance', p_from: st.from, p_to: st.to })); } catch (e) { if (e.message !== '__handled__') { $('#aout').innerHTML = ''; msg('rm', e.message); } return; }
+  if (!$('#aout')) return;
+  const by = {}; rows.forEach(r => (by[r.date] = by[r.date] || []).push(r)); const days = Object.keys(by).sort().reverse();
+  const tl = rows.filter(r => r.late_minutes).length;
+  $('#aout').innerHTML = `<div class="hTiles">${aTile('hist', 'Days', days.length, `${dt(st.from)} → ${dt(st.to)}`)}${aTile('team', 'Check-ins', rows.length, '')}${aTile('out', 'Late', tl, `${rows.reduce((t, r) => t + (r.late_minutes || 0), 0)} min in total`)}${aTile('lock', 'Left early', rows.filter(r => r.left_early_minutes).length, `${rows.reduce((t, r) => t + (r.left_early_minutes || 0), 0)} min in total`)}</div>
+  <div class="row" style="align-items:center;gap:8px;margin-bottom:10px"><input id="adq" placeholder="Search name, team or location" style="flex:1;margin:0"><button class="btn sm ghost" id="adx" style="flex:0 0 auto">Download Excel</button></div>
+  <div class="secs" id="ads">${days.map(d => { const g = by[d], lt = g.filter(r => r.late_minutes).length, ea = g.filter(r => r.left_early_minutes).length;
+    return sec('ad_' + d, 'hist', dtw(d), `${g.length} came · ${lt ? `<span class="y">${lt} late</span>` : '0 late'}${ea ? ` · ${ea} left early` : ''}`, `<div class="list">${g.map(r => `<div class="item hC" data-s="${esc((r.agent + ' ' + (r.team || '') + ' ' + (r.location || '')).toLowerCase())}"><div class="av sm" data-notr>${esc(ini(r.agent))}</div><div class="hCm"><div class="t" data-notr>${esc(r.agent)}</div><div class="d">Team ${esc(r.team || '—')}${r.location ? ` · <span data-notr>${esc(r.location)}</span>` : ''} · In ${esc(r.check_in || '—')}${r.check_out ? ' · Out ' + esc(r.check_out) : ''}</div></div><div class="hCr">${r.late_minutes ? `<span class="badge b-late">Late ${r.late_minutes}m</span>` : '<span class="badge b-ok">On time</span>'}${r.left_early_minutes ? ` <span class="badge b-late">Left early ${r.left_early_minutes}m</span>` : ''}</div></div>`).join('')}</div>`); }).join('') || '<div class="card empty">No check-ins in this period.</div>'}</div>`;
+  attSearch('#adq', '#ads'); $('#adx').onclick = () => attCsv(rows, 'Attendance', st);
+}
+async function attPeople(render) {
+  const st = S.cache.attP = Object.assign({ period: 'month' }, S.cache.attP || {}), [top, bind] = attTop('People', st, () => go('at_people'));
+  render(top + '<div id="aout"><div class="loading"><span class="spin"></span></div></div>'); bind();
+  let d, rows; try { [d, rows] = await Promise.all([api('api_people_summary', T({ p_from: st.from, p_to: st.to })), api('api_admin_report', T({ p_kind: 'attendance', p_from: st.from, p_to: st.to }))]); } catch (e) { if (e.message !== '__handled__') { $('#aout').innerHTML = ''; msg('rm', e.message); } return; }
+  if (!$('#aout')) return;
+  const ppl = d.people.filter(p => p.role === 'agent' || p.role === 'leader'), by = {}; rows.forEach(r => (by[r.agent] = by[r.agent] || []).push(r)); Object.values(by).forEach(g => g.sort((a, b) => String(b.date).localeCompare(String(a.date))));
+  const sort = st.sort || 'late', key = { late: p => -(p.late_days * 10000 + (p.late_minutes || 0)), days: p => -p.days_worked, name: () => 0 }[sort];
+  const list = [...ppl].sort((a, b) => key(a) - key(b) || a.full_name.localeCompare(b.full_name));
+  const s = sumP(ppl);
+  $('#aout').innerHTML = `<div class="hTiles">${aTile('team', 'People', ppl.length, `${ppl.filter(p => !p.days_worked).length} did not come at all`)}${aTile('hist', 'Days worked', s.days_worked, `${dt(st.from)} → ${dt(st.to)}`)}${aTile('out', 'Late days', s.late_days, `${s.late_minutes} min in total`)}${aTile('lock', 'Left early', rows.filter(r => r.left_early_minutes).length, `${rows.reduce((t, r) => t + (r.left_early_minutes || 0), 0)} min in total`)}</div>
+  <div class="anSort" style="margin-bottom:10px"><span>Sort by:</span>${[['late', 'Most late'], ['days', 'Days worked'], ['name', 'Name']].map(([k, l]) => `<button data-as="${k}" class="${k === sort ? 'on' : ''}">${l}</button>`).join('')}</div>
+  <div class="row" style="align-items:center;gap:8px;margin-bottom:10px"><input id="apq" placeholder="Search name or team" style="flex:1;margin:0"><button class="btn sm ghost" id="apx" style="flex:0 0 auto">Download Excel</button></div>
+  <div class="secs" id="aps">${list.map(p => { const g = by[p.full_name] || [], ea = g.filter(r => r.left_early_minutes).length;
+    return sec('ap_' + p.id, null, `<span data-notr>${esc(p.full_name)}</span>`, `${pl(p.days_worked, 'day')} · ${p.late_days ? `<span class="y">${p.late_days} late (${p.late_minutes || 0} min)</span>` : '0 late'}${ea ? ` · ${ea} left early` : ''}`, `<div class="sub" style="margin:0 0 8px">Team <span data-notr>${esc(p.team || '—')}</span> · ${esc(ROLE_NAME[p.role] || '')}</div><div class="list">${g.map(r => `<div class="item hC"><div class="hCm"><div class="t">${dtw(r.date)}</div><div class="d">${r.location ? `<span data-notr>${esc(r.location)}</span> · ` : ''}In ${esc(r.check_in || '—')}${r.check_out ? ' · Out ' + esc(r.check_out) : ''}</div></div><div class="hCr">${r.late_minutes ? `<span class="badge b-late">Late ${r.late_minutes}m</span>` : '<span class="badge b-ok">On time</span>'}${r.left_early_minutes ? ` <span class="badge b-late">Left early ${r.left_early_minutes}m</span>` : ''}</div></div>`).join('') || '<div class="empty">No check-ins in this period.</div>'}</div><button class="btn sm ghost" data-ag="${p.id}" style="margin-top:10px">Open agent page</button>`, `data-x data-s="${esc((p.full_name + ' ' + (p.team || '')).toLowerCase())}"`); }).join('') || '<div class="card empty">No one yet.</div>'}</div>`;
+  document.querySelectorAll('[data-as]').forEach(b => b.onclick = () => { st.sort = b.dataset.as; attPeople(render); });
+  $('#apq').oninput = e => { const q = e.target.value.toLowerCase().trim(); document.querySelectorAll('#aps > details').forEach(x => x.classList.toggle('hide', !!q && !x.dataset.s.includes(q))); };
+  $('#apx').onclick = () => attCsv(rows, 'Attendance', st); attOpen($('#aout'));
 }
 /* ============ ANALYSIS (managers) ============ */
 async function mgrAnalysis(render) {
