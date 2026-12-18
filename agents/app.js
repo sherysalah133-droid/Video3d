@@ -3,7 +3,7 @@
 const API_URL = 'https://hsxjcmoocmbubjazoosz.supabase.co/rest/v1/rpc/';
 const API_KEY = 'sb_publishable_DPEti2Oza3YzbniP12G4nw_pKQURwC3';
 const TZ = 'Africa/Cairo';
-const APP_VERSION = '20261218134947';
+const APP_VERSION = '20261218135728';
 const LOCALE = typeof AR !== 'undefined' && AR ? 'ar-EG-u-nu-latn' : 'en-GB';
 if (typeof langBtn === 'undefined') window.langBtn = () => '';
 const APP = document.body.dataset.app || 'main';
@@ -640,11 +640,13 @@ async function mgrApprovals(render) {
   S.cache.pendingCount = p.accounts.length + p.devices.length + (p.passwords || []).length + p.leaves.length; setNav('mgr');
   const yn = (kind, id) => `<div class="row" style="flex:0 0 auto;min-width:0;gap:6px"><button class="btn sm green" data-a="${kind}" data-id="${id}" data-y="1">Approve</button><button class="btn sm ghost" data-a="${kind}" data-id="${id}" data-y="0">Reject</button></div>`;
   const adm = isAdmin();
-  render(`<h1>${adm ? 'Approvals' : 'Leave approvals'}</h1><div class="sub">${adm ? 'New accounts, new devices, password changes and leave requests' : 'Annual, sick (medical) and permission requests from your team'}</div>
-  ${adm ? `<div class="card"><h2>New accounts (${p.accounts.length})</h2><div class="list">${p.accounts.map(a => `<div class="item"><div><div class="t">${esc(a.full_name)}</div><div class="d">${esc(a.email)} · ${esc(a.phone || '')} · ID ${esc(a.employee_code || '—')} · Team ${esc(a.team || '—')}</div></div>${yn('acc', a.id)}</div>`).join('') || '<div class="muted center">Nothing waiting.</div>'}</div></div>
-  <div class="card"><h2>New devices (${p.devices.length})</h2><div class="list">${p.devices.map(d => `<div class="item"><div><div class="t">${esc(d.full_name)}</div><div class="d">${esc(d.label || 'Unknown device')} · ${dt(d.created_at)} ${tm(d.created_at)}${d.other_devices ? ` · <span style="color:var(--warn)">already has ${d.other_devices} approved device(s)</span>` : ''}</div></div>${yn('dev', d.id)}</div>`).join('') || '<div class="muted center">Nothing waiting.</div>'}</div></div>
-${(p.passwords || []).length ? `  <div class="card"><h2>Password changes (${(p.passwords || []).length})</h2><div class="list">${(p.passwords || []).map(r => `<div class="item"><div><div class="t">${esc(r.full_name)}</div><div class="d">${esc(r.email)} · Team ${esc(r.team || '—')} · ${dt(r.created_at)} ${tm(r.created_at)}</div></div>${yn('pw', r.id)}</div>`).join('') || '<div class="muted center">Nothing waiting.</div>'}</div></div>` : ''}</div></div>` : ''}
-  <div class="card"><h2>Leave requests (${p.leaves.length})</h2>${p.leaves.length ? '' : '<div class="muted center">Nothing waiting.</div>'}</div>
+  const np = (p.passwords || []).length;
+  render(`<div class="rTop"><h1>${adm ? 'Approvals' : 'Leave approvals'}</h1></div><div class="sub" style="margin-top:-6px">${adm ? 'New accounts, new devices, password changes and leave requests' : 'Annual, sick (medical) and permission requests from your team'}</div>
+  ${adm ? `<div class="hTiles">${aTile('user', 'New accounts', p.accounts.length, 'waiting')}${aTile('device', 'New devices', p.devices.length, 'waiting')}${aTile('lock', 'Passwords', np, 'waiting')}${aTile('leave', 'Leaves', p.leaves.length, 'waiting')}</div>` : ''}
+  ${adm ? `<div class="card"><h2 class="hH">${svg('user')}New accounts <span class="cnt">${p.accounts.length}</span></h2><div class="list">${p.accounts.map(a => `<div class="item hC"><div class="av sm" data-notr>${esc(ini(a.full_name))}</div><div class="hCm"><div class="t" data-notr>${esc(a.full_name)}</div><div class="d">${esc(a.email)} · ${esc(a.phone || '')} · ID ${esc(a.employee_code || '—')} · Team ${esc(a.team || '—')}</div></div>${yn('acc', a.id)}</div>`).join('') || '<div class="empty">Nothing waiting.</div>'}</div></div>
+  <div class="card"><h2 class="hH">${svg('device')}New devices <span class="cnt">${p.devices.length}</span></h2><div class="list">${p.devices.map(d => `<div class="item hC"><div class="av sm" data-notr>${esc(ini(d.full_name))}</div><div class="hCm"><div class="t" data-notr>${esc(d.full_name)}</div><div class="d">${esc(d.label || 'Unknown device')} · ${dt(d.created_at)} ${tm(d.created_at)}${d.other_devices ? ` · <span style="color:var(--warn)">already has ${d.other_devices} approved device(s)</span>` : ''}</div></div>${yn('dev', d.id)}</div>`).join('') || '<div class="empty">Nothing waiting.</div>'}</div></div>
+${(p.passwords || []).length ? `  <div class="card"><h2 class="hH">${svg('lock')}Password changes <span class="cnt">${np}</span></h2><div class="list">${(p.passwords || []).map(r => `<div class="item hC"><div class="av sm" data-notr>${esc(ini(r.full_name))}</div><div class="hCm"><div class="t" data-notr>${esc(r.full_name)}</div><div class="d">${esc(r.email)} · Team ${esc(r.team || '—')} · ${dt(r.created_at)} ${tm(r.created_at)}</div></div>${yn('pw', r.id)}</div>`).join('') || '<div class="empty">Nothing waiting.</div>'}</div></div>` : ''}` : ''}
+  <div class="card"><h2 class="hH">${svg('leave')}Leave requests <span class="cnt">${p.leaves.length}</span></h2>${p.leaves.length ? '' : '<div class="empty">Nothing waiting.</div>'}</div>
   ${p.leaves.map(l => { const perm = l.leave_type === 'Permission', ann = l.leave_type === 'Annual';
     const ini = l.full_name.split(' ').filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase(), left = ann ? l.annual_balance - l.days : 0;
     return `<div class="card rv rv-${esc(l.leave_type.toLowerCase())}"><div class="rvh"><div class="av" data-notr>${esc(ini)}</div><div style="flex:1;min-width:0"><button class="link rvn" data-ag="${l.employee_id}" data-notr>${esc(l.full_name)}</button><div class="sub" style="margin:2px 0 0">Team ${esc(l.team || '—')}${l.phone ? ' · ' + esc(l.phone) : ''}</div></div><span class="rvt">${esc(l.leave_type)}</span></div>
@@ -652,7 +654,7 @@ ${(p.passwords || []).length ? `  <div class="card"><h2>Password changes (${(p.p
     ${ann ? `<div class="bal"><div class="row" style="justify-content:space-between;align-items:baseline;margin:0"><small>Balance after approval</small><b>${l.annual_balance} → <span class="${left < 0 ? 'neg' : ''}">${left}</span> days</b></div><div class="balbar"><i style="width:${Math.max(0, Math.min(100, left / Math.max(1, l.annual_balance) * 100))}%"></i><i class="use" style="width:${Math.min(100, l.days / Math.max(1, l.annual_balance) * 100)}%"></i></div></div>` : ''}
     ${l.reason ? `<div class="rvr">“${esc(l.reason)}”</div>` : ''}${l.has_report ? `<button class="link" style="width:auto;margin-top:10px" data-rep="${l.id}">View medical report</button>` : ''}
     <div class="rva"><button class="btn ghost" data-a="lv" data-id="${l.id}" data-y="0">Reject</button><button class="btn" data-a="lv" data-id="${l.id}" data-y="1">Approve</button></div></div>`; }).join('')}
-  <div class="card"><h2>Decided in the last 30 days (${(p.decided || []).length})</h2><div class="list">${(p.decided || []).map(l => `<div class="item"><div><div class="t">${esc(l.full_name)} · ${esc(l.leave_type)}</div><div class="d">Team ${esc(l.team || '—')} · ${dt(l.start_date)}${l.end_date !== l.start_date ? ' → ' + dt(l.end_date) : ''} ${l.leave_type === 'Permission' ? `· ${hm(l.from_time)}–${hm(l.to_time)}` : `· ${l.days} days`}${l.reason ? ' · “' + esc(l.reason) + '”' : ''}</div><div class="d">by ${esc(l.reviewed_by || '—')} · ${dt(l.reviewed_at)} ${tm(l.reviewed_at)}${l.review_note ? ' · “' + esc(l.review_note) + '”' : ''}</div></div>${badge(l.status)}</div>`).join('') || '<div class="muted center">No decisions yet.</div>'}</div></div>`);
+  <div class="card"><h2 class="hH">${svg('hist')}Decided in the last 30 days <span class="cnt">${(p.decided || []).length}</span></h2><div class="list">${(p.decided || []).map(l => `<div class="item hC"><div class="av sm" data-notr>${esc(ini(l.full_name))}</div><div class="hCm"><div class="t"><span data-notr>${esc(l.full_name)}</span> · ${esc(l.leave_type)}</div><div class="d">Team ${esc(l.team || '—')} · ${dt(l.start_date)}${l.end_date !== l.start_date ? ' → ' + dt(l.end_date) : ''} ${l.leave_type === 'Permission' ? `· ${hm(l.from_time)}–${hm(l.to_time)}` : `· ${l.days} days`}${l.reason ? ' · “' + esc(l.reason) + '”' : ''}</div><div class="d">by ${esc(l.reviewed_by || '—')} · ${dt(l.reviewed_at)} ${tm(l.reviewed_at)}${l.review_note ? ' · “' + esc(l.review_note) + '”' : ''}</div></div>${badge(l.status)}</div>`).join('') || '<div class="empty">No decisions yet.</div>'}</div></div>`);
   document.querySelectorAll('[data-ag]').forEach(b => b.onclick = () => PANEL ? go('a_agent', b.dataset.ag) : go('mgr', 'agent:' + b.dataset.ag));
   document.querySelectorAll('[data-a]').forEach(b => b.onclick = () => busy(b, async () => {
     const y = b.dataset.y === '1', id = b.dataset.id;
@@ -831,8 +833,16 @@ async function mgrReports(render) {
 }
 async function mgrLocations(render) {
   const list = await api('api_admin_locations', T());
-  render(`<div class="row" style="align-items:center;margin-bottom:12px"><h1 style="flex:2">Locations (${list.length})</h1><button class="btn sm" id="ln" style="flex:0 0 auto">+ Add location</button></div>
-  <div class="card"><div class="list">${list.map(l => `<div class="item"><div><div class="t">${esc(l.name)} ${l.active ? '' : '<span class="badge b-muted">Hidden</span>'}</div><div class="d">${esc(l.sales_type)}${l.city ? ' · ' + esc(l.city) : ''} · ${l.area ? 'Mall outline ✓ (must be inside)' : l.latitude != null ? `GPS ${(+l.latitude).toFixed(5)}, ${(+l.longitude).toFixed(5)} · ${l.radius_m} m` : 'No GPS check (any place)'}</div>${l.address ? `<div class="d" data-notr>${esc(l.address)}</div>` : ''}</div><button class="btn sm ghost" data-l="${l.id}">Edit</button></div>`).join('') || '<div class="muted center">No locations yet. Add the malls, branches and booths where agents check in.</div>'}</div></div>`);
+  const types = [...new Set(list.map(l => l.sales_type).filter(Boolean))];
+  render(`<div class="rTop"><h1>Locations</h1><button class="btn sm" id="ln" style="width:auto">+ Add location</button></div>
+  <div class="hTiles">${aTile('pin', 'All locations', list.length)}${aTile('check', 'Active', list.filter(l => l.active).length)}${aTile('globe', 'With mall outline', list.filter(l => l.area).length)}${aTile('out', 'Hidden', list.filter(l => !l.active).length)}</div>
+  <div class="card">${chips('lfc', [['all', 'All', list.length], ...types.map(t => [t.toLowerCase().replace(/\W+/g, '-'), t, list.filter(l => l.sales_type === t).length]), ['hidden', 'Hidden', list.filter(l => !l.active).length]])}
+  <input id="lq" placeholder="Search name, city or address" style="margin-bottom:10px">
+  <div class="list" id="ll">${list.map(l => `<div class="item hC" data-f="${esc(String(l.sales_type || '').toLowerCase().replace(/\W+/g, '-'))}${l.active ? '' : ' hidden'}" data-s="${esc((l.name + ' ' + (l.city || '') + ' ' + (l.address || '') + ' ' + (l.sales_type || '')).toLowerCase())}"><span class="lIc">${svg('pin')}</span>
+    <div class="hCm"><div class="t" data-notr>${esc(l.name)}</div><div class="d">${esc(l.sales_type)}${l.city ? ' · <span data-notr>' + esc(l.city) + '</span>' : ''} · ${l.area ? 'Mall outline ✓ (must be inside)' : l.latitude != null ? `GPS · ${l.radius_m} m` : 'No GPS check (any place)'}</div>${l.address ? `<div class="d" data-notr>${esc(l.address)}</div>` : ''}</div>
+    <div class="hCr">${l.active ? '' : '<span class="badge b-muted">Hidden</span>'}<button class="btn sm ghost" data-l="${l.id}">Edit</button></div></div>`).join('') || '<div class="empty">No locations yet. Add the malls, branches and booths where agents check in.</div>'}</div>
+  <button class="btn ghost hide" id="lmore"></button></div>`);
+  listFilter('#ll', '#lfc', '#lq', '#lmore', 20);
   $('#ln').onclick = () => editLocation({});
   document.querySelectorAll('[data-l]').forEach(b => b.onclick = () => editLocation(list.find(x => x.id === b.dataset.l)));
 }
@@ -870,13 +880,17 @@ async function mgrSettings(render) {
   const s = await api('api_admin_settings', T({ p_updates: null }));
   const F = [['daily_target', 'Daily customer target per agent'], ['monthly_target', 'Default monthly target per agent (approved customers)'], ['late_grace_minutes', 'Late after (minutes past shift start)'], ['max_gps_accuracy_m', 'Reject GPS weaker than (meters)'], ['mall_edge_tolerance_m', 'Extra meters allowed at the mall edge (GPS error)'], ['permissions_per_month', 'Permissions allowed per month'], ['permission_max_hours', 'Max hours per permission'], ['annual_leave_days', 'Annual leave days for new agents'], ['session_days', 'Stay signed in (days)']];
   const shifts = JSON.parse(s.shifts || '[]');
-  render(`<h1>Settings</h1><div class="sub">Rules for the whole company</div><div class="card"><div id="xm" class="msg"></div>
-  <div class="row">${F.map(([k, l]) => `<div style="min-width:220px"><label>${l}</label><input data-k="${k}" type="number" value="${esc(s[k])}"></div>`).join('')}</div>
-  <label style="display:flex;gap:8px;align-items:center;font-weight:500;margin-top:16px"><input id="xco" type="checkbox" style="width:auto" ${s.checkout_requires_location === 'true' ? 'checked' : ''}> Agents must be at their location to check out</label>
-  <h2 style="margin-top:20px">Shifts</h2><div id="xs">${shifts.map(sh => `<div class="row shift"><div><input class="sn" value="${esc(sh.name)}" placeholder="Name"></div><div><input class="st" type="time" value="${esc(sh.start)}"></div></div>`).join('')}</div>
-  <button class="btn sm ghost" id="xadd" style="margin-top:10px">+ Add shift</button>
-  <button class="btn" id="xsave">Save Settings</button></div>`);
-  $('#xadd').onclick = () => { const d = document.createElement('div'); d.className = 'row shift'; d.innerHTML = '<div><input class="sn" placeholder="Name"></div><div><input class="st" type="time"></div>'; $('#xs').appendChild(d); };
+  const L = Object.fromEntries(F), fld = k => `<div class="sF"><label>${L[k]}</label><input data-k="${k}" type="number" inputmode="numeric" value="${esc(s[k])}"></div>`;
+  const grp = (ic, t, keys, extra) => `<div class="card"><h2 class="hH">${svg(ic)}${t}</h2><div class="sGrid">${keys.map(fld).join('')}</div>${extra || ''}</div>`;
+  render(`<div class="rTop"><h1>Settings</h1></div><div class="sub" style="margin-top:-6px">Rules for the whole company</div><div id="xm" class="msg"></div>
+  ${grp('star', 'Targets', ['daily_target', 'monthly_target'])}
+  ${grp('pin', 'Check-in & lateness', ['late_grace_minutes', 'max_gps_accuracy_m', 'mall_edge_tolerance_m'], `<label class="sChk"><input id="xco" type="checkbox" ${s.checkout_requires_location === 'true' ? 'checked' : ''}><span>Agents must be at their location to check out</span></label>`)}
+  ${grp('leave', 'Leaves & permissions', ['annual_leave_days', 'permissions_per_month', 'permission_max_hours'])}
+  ${grp('lock', 'Sign-in', ['session_days'])}
+  <div class="card"><h2 class="hH">${svg('hist')}Shifts</h2><div id="xs">${shifts.map(sh => `<div class="row shift"><div><label>Name</label><input class="sn" value="${esc(sh.name)}" placeholder="Name"></div><div><label>Starts at</label><input class="st" type="time" value="${esc(sh.start)}"></div></div>`).join('')}</div>
+  <button class="btn sm ghost" id="xadd" style="margin-top:12px">+ Add shift</button></div>
+  <button class="btn" id="xsave" style="margin-bottom:20px">Save Settings</button>`);
+  $('#xadd').onclick = () => { const d = document.createElement('div'); d.className = 'row shift'; d.innerHTML = '<div><label>Name</label><input class="sn" placeholder="Name"></div><div><label>Starts at</label><input class="st" type="time"></div>'; $('#xs').appendChild(d); };
   $('#xsave').onclick = () => guard($('#xsave'), 'xm', async () => {
     const up = {}; document.querySelectorAll('[data-k]').forEach(i => { if (i.value === '' || Number(i.value) < 0) throw new Error('Please fill all numbers.'); up[i.dataset.k] = String(i.value); });
     up.checkout_requires_location = $('#xco').checked ? 'true' : 'false';
@@ -884,7 +898,7 @@ async function mgrSettings(render) {
     if (!sh.length) throw new Error('Add at least one shift.');
     up.shifts = JSON.stringify(sh);
     await api('api_admin_settings', T({ p_updates: up })); S.cfg = await api('api_config', T());
-    msg('xm', 'Settings saved.', 'ok');
+    msg('xm', 'Settings saved.', 'ok'); toast('Settings saved ✓'); window.scrollTo(0, 0);
   });
 }
 
@@ -900,19 +914,29 @@ function adminRender(withBack) {
     if (withBack) $('#bk').onclick = () => S.prev ? go(S.prev[0], S.prev[1]) : go('a_more');
   };
 }
+/* ---- shared: tile, chip filters + search + show-all for card lists ---- */
+const aTile = (ic, label, val, sub) => `<div class="hT"><div class="hTi">${svg(ic)}</div><small>${label}</small><b>${val}</b>${sub ? `<span>${sub}</span>` : ''}</div>`;
+const chips = (id, list) => `<div class="fChips" id="${id}">${list.map(([k, l, c], i) => `<button data-f="${k}" class="${i ? '' : 'on'}">${l}${c != null ? ` <b>${c}</b>` : ''}</button>`).join('')}</div>`;
+function listFilter(listSel, chipSel, inputSel, moreSel, limit) {
+  const st = { f: 'all', all: false };
+  const run = () => { const q = inputSel && $(inputSel) ? $(inputSel).value.toLowerCase() : ''; let shown = 0, match = 0;
+    document.querySelectorAll(listSel + ' [data-s]').forEach(r => { const ok = r.dataset.s.includes(q) && (st.f === 'all' || (r.dataset.f || '').split(' ').includes(st.f)); if (ok) match++; const vis = ok && (st.all || q || shown < limit); if (vis) shown++; r.classList.toggle('hide', !vis); });
+    const mb = moreSel && $(moreSel); if (mb) { mb.classList.toggle('hide', st.all || !!q || match <= limit); mb.textContent = `Show all ${match}`; } };
+  if (inputSel && $(inputSel)) $(inputSel).oninput = run;
+  if (moreSel && $(moreSel)) $(moreSel).onclick = () => { st.all = true; run(); };
+  document.querySelectorAll(chipSel + ' button').forEach(b => b.onclick = () => { st.f = b.dataset.f; st.all = false; document.querySelectorAll(chipSel + ' button').forEach(x => x.classList.toggle('on', x === b)); run(); });
+  run();
+}
 function adminMore() {
-  const admin = S.me.role === 'admin';
-  const item = (k, t, d) => `<div class="item" style="cursor:pointer" data-go="${k}"><div><div class="t">${t}</div><div class="d">${d}</div></div><span class="y">›</span></div>`;
-  $('#app').innerHTML = `<div class="wrap">${header()}<h1>More</h1><div class="sub">${esc(S.me.full_name)} · ${esc(S.me.email)}</div>
-  <div class="card"><div class="list">
-   ${item('a_reports', 'Reports', 'Performance, attendance, customers, leaves · download for Excel')}
-   ${admin ? item('a_locs', 'Locations', 'Malls, booths and branches with GPS') : ''}
-   ${admin ? item('a_settings', 'Settings', 'Targets, shifts, late rule, permission limits') : ''}
-   ${admin ? item('a_activity', 'Activity log', 'Who changed what') : ''}
-   ${admin ? item('a_backup', 'Backup', 'Download all data to one Excel file') : ''}
-   ${item('profile', 'My account', 'Change password, sign out')}
-  </div></div>
-  <div class="card"><div class="sub" style="margin:0">Agents use the TRU Finance app: <a class="y" href="../">open it</a>.</div></div></div>`;
+  const admin = S.me.role === 'admin', m = S.me;
+  const item = (k, ic, t, d) => `<button class="mItem" data-go="${k}"><span class="lIc">${svg(ic)}</span><span class="mTx"><b>${t}</b><small>${d}</small></span><span class="mGo">›</span></button>`;
+  $('#app').innerHTML = `<div class="wrap">${header()}
+  <div class="hHero pHero"><div class="pAv" data-notr>${esc(ini(m.full_name))}</div><div class="hHi"><div class="ey">${esc(ROLE_NAME[m.role] || m.role)}</div><h1 data-notr>${esc(m.full_name)}</h1><div class="hTags"><span class="hTag">${svg('mail')}<span data-notr>${esc(m.email)}</span></span></div></div></div>
+  <h2 class="hH mH">${svg('list')}Reports & data</h2>
+  <div class="mGrid">${item('a_reports', 'list', 'Reports', 'Performance, top 5, attendance, customers, leaves')}${admin ? item('a_backup', 'lock', 'Backup', 'Download everything to one Excel file') : ''}${admin ? item('a_activity', 'hist', 'Activity log', 'Who changed what, and when') : ''}</div>
+  ${admin ? `<h2 class="hH mH">${svg('menu')}Company setup</h2><div class="mGrid">${item('a_locs', 'pin', 'Locations', 'Malls, booths and branches with GPS')}${item('a_settings', 'menu', 'Settings', 'Targets, shifts, late rule, permissions')}</div>` : ''}
+  <h2 class="hH mH">${svg('user')}Account</h2>
+  <div class="mGrid">${item('profile', 'user', 'My account', 'Language, password, sign out')}<a class="mItem" href="../"><span class="lIc">${svg('home')}</span><span class="mTx"><b>Agents app</b><small>Open TRU Finance (agents)</small></span><span class="mGo">›</span></a></div></div>`;
   document.querySelectorAll('[data-go]').forEach(x => x.onclick = () => go(x.dataset.go));
 }
 function createEmployee() {
@@ -968,7 +992,7 @@ function xlsxBlob(sheets) { // [{name, rows:[{col:val}]}]
 }
 const GAS_BACKUP = "// TRU Finance \u2013 automatic monthly backup to Google Drive\n// Run \"setup\" once. After that it runs by itself on the 1st of every month.\nconst TRU_URL = 'https://hsxjcmoocmbubjazoosz.supabase.co/rest/v1/rpc/api_backup_auto';\nconst TRU_APIKEY = '__APIKEY__';\nconst TRU_KEY = '__KEY__';\nconst TRU_FOLDER = 'TRU Backups';\n\nfunction setup() {\n  ScriptApp.getProjectTriggers().filter(function (t) { return t.getHandlerFunction() === 'backupNow'; }).forEach(function (t) { ScriptApp.deleteTrigger(t); });\n  ScriptApp.newTrigger('backupNow').timeBased().onMonthDay(1).atHour(7).inTimezone('Africa/Cairo').create();\n  backupNow();\n}\n\nfunction truCall_(part, from, to) {\n  const r = UrlFetchApp.fetch(TRU_URL, { method: 'post', contentType: 'application/json', headers: { apikey: TRU_APIKEY },\n    payload: JSON.stringify({ p_key: TRU_KEY, p_part: part, p_from: from || null, p_to: to || null }), muteHttpExceptions: true });\n  if (r.getResponseCode() !== 200) throw new Error('TRU backup failed: ' + r.getContentText());\n  return JSON.parse(r.getContentText());\n}\n\nfunction backupNow() {\n  const info = truCall_('start');\n  const ymd = function (x) { return Utilities.formatDate(x, 'UTC', 'yyyy-MM-dd'); };\n  const att = [], cus = [], lv = [];\n  let d = new Date(info.first_date.slice(0, 7) + '-01T12:00:00Z');\n  while (ymd(d) <= info.today) {\n    const a = ymd(d), b = ymd(new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0, 12)));\n    Array.prototype.push.apply(att, truCall_('attendance', a, b));\n    Array.prototype.push.apply(cus, truCall_('customers', a, b));\n    Array.prototype.push.apply(lv, truCall_('leaves', a, b));\n    d = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1, 12));\n  }\n  const sheets = [['Employees', truCall_('employees')], ['Attendance', att], ['Customers', cus], ['Leaves', lv], ['Locations', truCall_('locations')], ['Settings', truCall_('settings')]];\n  const ss = SpreadsheetApp.create('TRU Backup ' + info.today);\n  sheets.forEach(function (s, i) {\n    const name = s[0], rows = s[1];\n    const sh = i === 0 ? ss.getSheets()[0].setName(name) : ss.insertSheet(name);\n    const cols = rows.length ? Object.keys(rows[0]) : ['No data'];\n    const values = [cols].concat(rows.map(function (r) { return cols.map(function (c) { const v = r[c]; return v === null || v === undefined ? '' : typeof v === 'boolean' ? (v ? 'Yes' : 'No') : v; }); }));\n    if (values.length > sh.getMaxRows()) sh.insertRowsAfter(sh.getMaxRows(), values.length - sh.getMaxRows());\n    if (cols.length > sh.getMaxColumns()) sh.insertColumnsAfter(sh.getMaxColumns(), cols.length - sh.getMaxColumns());\n    cols.forEach(function (c, j) { if (/Mobile|Employee ID|Phone/.test(c)) sh.getRange(1, j + 1, values.length, 1).setNumberFormat('@'); });\n    sh.getRange(1, 1, values.length, cols.length).setValues(values);\n    sh.getRange(1, 1, 1, cols.length).setFontWeight('bold').setBackground('#FFD21C').setFontColor('#061B3A');\n    sh.setFrozenRows(1);\n    if (rows.length) sh.getRange(1, 1, values.length, cols.length).createFilter();\n  });\n  const it = DriveApp.getFoldersByName(TRU_FOLDER), folder = it.hasNext() ? it.next() : DriveApp.createFolder(TRU_FOLDER);\n  DriveApp.getFileById(ss.getId()).moveTo(folder);\n  Logger.log('Backup saved: ' + ss.getUrl());\n}\n";
 function autoBackupBox(st) {
-  return `<div class="card"><h2>Automatic backup to Google Drive</h2>
+  return `<div class="card"><h2 class="hH">${svg('globe')}Automatic backup to Google Drive</h2>
   ${st.on ? `<div class="msg show info" style="margin:0 0 10px">On · set up ${dt(st.created_at)}${st.last_run_at ? ` · last backup ${dt(st.last_run_at)} ${tm(st.last_run_at)}` : ' · waiting for the first backup'}</div>` : '<div class="sub" style="margin:0 0 6px">Off. Set it up once and a full backup is saved in your Google Drive on the 1st of every month.</div>'}
   <button class="btn ${st.on ? 'ghost' : ''}" id="abNew">${st.on ? 'Set up again (new key)' : 'Set up automatic backup'}</button>${st.on ? '<button class="btn ghost" id="abOff">Turn off</button>' : ''}</div>`;
 }
@@ -991,9 +1015,9 @@ function bindAutoBackup(st) {
 async function adminBackup(render) {
   if (!isAdmin()) return go('a_more');
   const last = store('TRU_LAST_BACKUP'), ab = await api('api_admin_backup_key', T({ p_action: 'status' }));
-  render(`<h1>Backup</h1><div class="sub">Download a full copy of all your data in one Excel file.</div>
-  <div class="card"><h2>What's inside</h2><div class="list">
-    ${[['Employees', 'Everyone, roles, teams, targets, leave balances'], ['Attendance', 'Every check-in and check-out with location and lateness'], ['Customers', 'Every customer with mobile, status and notes'], ['Leaves', 'All leave and permission requests and decisions'], ['Locations', 'Malls, booths and branches with GPS'], ['Settings', 'Targets, shifts and rules']].map(([t, d]) => `<div class="item"><div><div class="t">${t}</div><div class="d">${d}</div></div><span class="y">✓</span></div>`).join('')}
+  render(`<div class="rTop"><h1>Backup</h1></div><div class="sub" style="margin-top:-6px">Download a full copy of all your data in one Excel file.</div>
+  <div class="card"><h2 class="hH">${svg('list')}What's inside</h2><div class="list">
+    ${[['Employees', 'Everyone, roles, teams, targets, leave balances'], ['Attendance', 'Every check-in and check-out with location and lateness'], ['Customers', 'Every customer with mobile, status and notes'], ['Leaves', 'All leave and permission requests and decisions'], ['Locations', 'Malls, booths and branches with GPS'], ['Settings', 'Targets, shifts and rules']].map(([t, d]) => `<div class="item hC"><span class="lIc">${svg('check')}</span><div class="hCm"><div class="t">${t}</div><div class="d">${d}</div></div></div>`).join('')}
   </div><div class="sub" style="margin:12px 0 0">One sheet for each. Medical report photos stay safe in file storage and are not inside this file.</div></div>
   <div class="card"><div id="bm" class="msg"></div>${last ? `<div class="sub" style="margin:0 0 4px">Last backup on this device: <b class="y">${dt(last)}</b></div>` : ''}
   <button class="btn" id="bgo">Download backup (Excel)</button><div class="sub" id="bst" style="margin:10px 0 0;text-align:center"></div>
@@ -1133,20 +1157,35 @@ function editLeave(l, done) {
 async function adminCustomers(render, f) {
   f = f || S.cache.custFilter || { from: todayStr().slice(0, 8) + '01', to: todayStr(), q: '' }; S.cache.custFilter = f;
   const rows = await api('api_admin_customers', T({ p_from: f.from, p_to: f.to, p_q: f.q }));
-  render(`<h1>Customers</h1><div class="sub">Search, fix or delete any customer record</div>
-  <div class="card"><div class="row"><div><label>From</label><input id="cf" type="date" value="${f.from}"></div><div><label>To</label><input id="ct" type="date" value="${f.to}"></div><div style="min-width:200px"><label>Search</label><input id="cq" value="${esc(f.q)}" placeholder="Name, mobile, agent, status"></div></div><button class="btn" id="cgo">Search</button></div>
-  <div class="card"><div class="sub">${rows.length}${rows.length === 1000 ? '+ (showing first 1000)' : ''} customers · ${rows.filter(r => r.status === 'approved').length} approved</div>
-  <div class="tbl"><table><thead><tr><th>Date</th><th>Agent</th><th>Customer</th><th>Mobile</th><th>Status</th><th>Notes</th><th></th></tr></thead><tbody>
-  ${rows.map(c => `<tr><td>${dt(c.sale_date)} ${tm(c.created_at)}</td><td>${esc(c.agent)}<div class="muted" style="font-size:11px">${esc(c.team || '')}</div></td><td><b>${esc(c.customer_name)}</b></td><td>${esc(c.phone || '')}</td><td>${badge(c.status)}</td><td>${esc(c.notes || '')}</td><td><button class="btn sm ghost" data-ec="${c.id}">Edit</button></td></tr>`).join('') || '<tr><td colspan="7" class="muted center">No customers found.</td></tr>'}
-  </tbody></table></div></div>`);
+  const c = k => rows.filter(r => r.status === k).length;
+  render(`<div class="rTop"><h1>Customers</h1></div><div class="sub" style="margin-top:-6px">Search, fix or delete any customer record</div>
+  <div class="card"><div class="cFlt"><div><label>From</label><input id="cf" type="date" value="${f.from}"></div><div><label>To</label><input id="ct" type="date" value="${f.to}"></div><div class="cQ"><label>Search</label><input id="cq" value="${esc(f.q)}" placeholder="Name, mobile, agent"></div><button class="btn" id="cgo">Search</button></div></div>
+  <div class="hTiles">${aTile('list', 'Customers', rows.length + (rows.length === 1000 ? '+' : ''), rows.length === 1000 ? 'showing first 1000' : `${dt(f.from)} → ${dt(f.to)}`)}${aTile('check', 'Approved', c('approved'), `${pctOf(c('approved'), rows.length)}%`)}${aTile('hist', 'Pending', c('pending'))}${aTile('out', 'Rejected · Refused', `${c('rejected')} · ${c('refused')}`)}</div>
+  <div class="card">${chips('cfc', [['all', 'All', rows.length], ['approved', 'Approved', c('approved')], ['pending', 'Pending', c('pending')], ['rejected', 'Rejected', c('rejected')], ['refused', 'Refused', c('refused')]])}
+  <input id="cq2" placeholder="Filter this list" style="margin-bottom:10px">
+  <div class="list" id="cl">${rows.map(r => `<div class="item hC" data-f="${esc(r.status)}" data-s="${esc((r.customer_name + ' ' + (r.phone || '') + ' ' + (r.agent || '') + ' ' + (r.team || '') + ' ' + (r.notes || '')).toLowerCase())}"><div class="av sm" data-notr>${esc(ini(r.customer_name))}</div>
+    <div class="hCm"><div class="t" data-notr>${esc(r.customer_name)}</div><div class="d"><span data-notr>${esc(r.phone || '')}</span> · ${dt(r.sale_date)} ${tm(r.created_at)}</div><div class="d">by <span data-notr>${esc(r.agent)}</span>${r.team ? ' · Team ' + esc(r.team) : ''}${r.notes ? ` · “<span data-notr>${esc(r.notes)}</span>”` : ''}</div></div>
+    <div class="hCr">${badge(r.status)}<button class="btn sm ghost" data-ec="${r.id}">Edit</button></div></div>`).join('') || '<div class="empty">No customers found.</div>'}</div>
+  <button class="btn ghost hide" id="cmore"></button></div>`);
+  listFilter('#cl', '#cfc', '#cq2', '#cmore', 30);
   const run = () => { S.cache.custFilter = { from: $('#cf').value, to: $('#ct').value, q: $('#cq').value.trim() }; go('a_data'); };
   $('#cgo').onclick = run; $('#cq').onkeydown = e => { if (e.key === 'Enter') run(); };
   document.querySelectorAll('[data-ec]').forEach(b => b.onclick = () => editCustomer(rows.find(c => c.id === b.dataset.ec), () => go('a_data')));
 }
 async function adminActivity(render) {
   const rows = await api('api_admin_activity', T());
-  const names = { create_employee: 'Added account', delete_employee: 'Deleted account', device_approve: 'Approved device', device_block: 'Blocked device', device_remove: 'Removed device', add_attendance: 'Added attendance', edit_attendance: 'Fixed attendance', delete_attendance: 'Deleted attendance', edit_customer: 'Edited customer', delete_customer: 'Deleted customer', leave_approved: 'Approved leave', leave_rejected: 'Rejected leave', leave_pending: 'Reset leave to pending', delete_leave: 'Deleted leave', delete_location: 'Deleted location' };
-  render(`<h1>Activity log</h1><div class="sub">Last 200 changes made by managers</div><div class="card"><div class="list">${rows.map(r => `<div class="item"><div><div class="t">${esc(names[r.action] || r.action)}</div><div class="d">by ${esc(r.by || '—')} · ${dt(r.at)} ${tm(r.at)}${r.details ? ' · ' + esc(Object.entries(r.details).map(([k, v]) => k + ': ' + v).join(', ')) : ''}</div></div></div>`).join('') || '<div class="muted center">No changes yet.</div>'}</div></div>`);
+  const names = { create_employee: 'Added account', delete_employee: 'Deleted account', device_approve: 'Approved device', device_block: 'Blocked device', device_remove: 'Removed device', add_attendance: 'Added attendance', edit_attendance: 'Fixed attendance', delete_attendance: 'Deleted attendance', edit_customer: 'Edited customer', delete_customer: 'Deleted customer', leave_approved: 'Approved leave', leave_rejected: 'Rejected leave', leave_pending: 'Reset leave to pending', delete_leave: 'Deleted leave', delete_location: 'Deleted location', team_leader_changed: 'Changed team leader' };
+  const grp = a => /leave/.test(a) ? 'leave' : /device/.test(a) ? 'device' : /customer/.test(a) ? 'customer' : /attendance/.test(a) ? 'att' : 'people';
+  const ic = { leave: 'leave', device: 'device', customer: 'list', att: 'hist', people: 'user' };
+  const days = []; rows.forEach(r => { const d = String(r.at).slice(0, 10); if (!days.length || days[days.length - 1][0] !== d) days.push([d, []]); days[days.length - 1][1].push(r); });
+  render(`<div class="rTop"><h1>Activity log</h1></div><div class="sub" style="margin-top:-6px">Last 200 changes made by managers and the admin</div>
+  <div class="card">${chips('acf', [['all', 'All', rows.length], ['leave', 'Leaves'], ['customer', 'Customers'], ['att', 'Attendance'], ['device', 'Devices'], ['people', 'People']])}
+  <input id="aq" placeholder="Search name or action" style="margin-bottom:10px"><div id="al">
+  ${days.map(([d, list]) => `<div class="aDay">${dayName(d)} ${dt(d)}</div><div class="list">${list.map(r => { const g = grp(r.action), det = r.details ? Object.entries(r.details).filter(([, v]) => v != null && v !== '').map(([k, v]) => k.replace(/_/g, ' ') + ': ' + v).join(' · ') : '';
+    return `<div class="item hC" data-f="${g}" data-s="${esc(((names[r.action] || r.action) + ' ' + (r.by || '') + ' ' + det).toLowerCase())}"><span class="lIc">${svg(ic[g])}</span><div class="hCm"><div class="t">${esc(names[r.action] || r.action)}</div><div class="d">by <span data-notr>${esc(r.by || '—')}</span> · ${tm(r.at)}${det ? ` · <span data-notr>${esc(det)}</span>` : ''}</div></div></div>`; }).join('')}</div>`).join('') || '<div class="empty">No changes yet.</div>'}
+  </div><button class="btn ghost hide" id="amore"></button></div>`);
+  listFilter('#al', '#acf', '#aq', '#amore', 40);
+  document.querySelectorAll('#al .aDay').forEach(h => { const l = h.nextElementSibling; const sync = () => h.classList.toggle('hide', ![...l.children].some(c => !c.classList.contains('hide'))); new MutationObserver(sync).observe(l, { subtree: true, attributes: true, attributeFilter: ['class'] }); sync(); });
 }
 
 /* ============ AUTO UPDATE ============ */

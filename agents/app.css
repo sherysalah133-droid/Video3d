@@ -282,3 +282,21 @@ h2.hH svg{width:18px;height:18px;flex:0 0 auto;color:var(--yellow)}
 #nav button{min-height:52px}
 input,select{min-height:46px}
 .tpM small,.hT span{font-size:12px}
+/* Admin: More menu, activity days, settings groups, customer filters */
+.mH{margin:20px 0 10px}
+.mGrid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.mItem{display:flex;align-items:center;gap:14px;min-height:76px;padding:14px 16px;border-radius:16px;border:1px solid var(--line);background:var(--card,rgba(255,255,255,.04));color:inherit;font:inherit;text-align:start;cursor:pointer;text-decoration:none;transition:border-color .15s,transform .15s}
+.mItem:hover{border-color:rgba(255,210,28,.45);transform:translateY(-1px)}
+.mTx{flex:1;min-width:0}.mTx b{display:block;font-weight:700}.mTx small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
+.mGo{color:var(--yellow);font-size:22px;line-height:1}
+.aDay{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--yellow);margin:14px 0 8px}
+.aDay:first-child{margin-top:4px}
+.sGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.sF label{min-height:34px;display:flex;align-items:flex-end}
+.sChk{display:flex;gap:10px;align-items:center;margin-top:14px;font-weight:500;cursor:pointer;min-height:44px}
+.sChk input{width:22px;height:22px;min-height:0;accent-color:var(--yellow)}
+.cFlt{display:grid;grid-template-columns:1fr 1fr 2fr auto;gap:12px;align-items:end}
+.cFlt .btn{margin:0;width:auto;padding-inline:26px}
+@media(max-width:700px){.mGrid{grid-template-columns:1fr}.cFlt{grid-template-columns:1fr 1fr}.cFlt .cQ{grid-column:1/-1}.cFlt .btn{grid-column:1/-1;width:100%}}
+.cFlt>*{min-width:0}.cFlt input{min-width:0;width:100%;box-sizing:border-box}.sGrid>*{min-width:0}
+[dir=rtl] .mGo{transform:scaleX(-1)}
