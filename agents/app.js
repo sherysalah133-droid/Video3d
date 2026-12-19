@@ -3,7 +3,7 @@
 const API_URL = 'https://hsxjcmoocmbubjazoosz.supabase.co/rest/v1/rpc/';
 const API_KEY = 'sb_publishable_DPEti2Oza3YzbniP12G4nw_pKQURwC3';
 const TZ = 'Africa/Cairo';
-const APP_VERSION = '20261219141341';
+const APP_VERSION = '20261219142705';
 const LOCALE = typeof AR !== 'undefined' && AR ? 'ar-EG-u-nu-latn' : 'en-GB';
 if (typeof langBtn === 'undefined') window.langBtn = () => '';
 const APP = document.body.dataset.app || 'main';
@@ -176,6 +176,7 @@ function showLogin(note, kind) {
   <label>Email</label><div class="ifld"><span class="ic">${AUTH_IC.mail}</span><input id="em" type="email" autocomplete="username" placeholder="name@example.com" value="${esc(store('TRU_LOGIN_EMAIL') || '')}"></div>
   <label>Password</label><div class="ifld"><span class="ic">${AUTH_IC.lock}</span><input id="pw" type="password" autocomplete="current-password" placeholder="Enter your password"><button type="button" class="eye" data-eye="pw" aria-label="Show password">${AUTH_IC.eye}</button></div>
   <button class="btn" id="lb">Sign In</button>
+  <button class="link fgL" id="toForgot">Forgot password?</button>
   <div class="or"><span>or</span></div>
   <button class="btn ghost" id="toSignup">First time? Create an account</button></div>
   <div class="aFoot">${APP === 'main' ? '<button class="link" id="toWelcome">← Back to welcome page</button>' : ''}${langBtn()}</div>`);
@@ -191,6 +192,73 @@ function showLogin(note, kind) {
   });
   $('#lb').onclick = go; $('#pw').onkeydown = e => { if (e.key === 'Enter') go(); };
   $('#toSignup').onclick = showSignup;
+  $('#toForgot').onclick = showForgot;
+  if (store(FG_KEY)) api('api_forgot_status', { p_key: store(FG_KEY) }).then(r => {
+    const b = $('#toForgot'); if (!b) return;
+    if (r.status === 'approved') { b.textContent = tr('Approved: set your new password'); b.classList.add('fgOk'); }
+    else if (r.status === 'pending') b.textContent = tr('Password request: waiting for approval');
+  }).catch(() => {});
+}
+// forgot password: the new password waits for the admin's approval (Approvals → Password changes)
+const FG_KEY = 'TRU_FG_KEY';
+function fgShell(title, sub, body) {
+  $('#app').innerHTML = authShell(`<h1>${title}</h1><div class="sub">${sub}</div>
+  <div class="card"><div id="fm" class="msg"></div>${body}
+  <button class="link fgL" id="fBack">← Back to sign in</button></div>
+  <div class="aFoot">${langBtn()}</div>`);
+  bindAuthShell();
+  $('#fBack').onclick = () => showLogin();
+}
+async function showForgot() {
+  const key = store(FG_KEY);
+  if (key) {
+    let st = 'pending';
+    try { st = (await api('api_forgot_status', { p_key: key })).status; } catch (e) {}
+    if (st === 'approved') return showForgotSet(key);
+    if (st === 'pending') return showForgotWait();
+    store(FG_KEY, null);
+    if (st === 'rejected' || st === 'expired') return showForgotAsk(st === 'rejected' ? 'Your request was not approved. Ask your manager, or send a new request.' : 'Your approval expired. Send a new request.');
+  }
+  showForgotAsk();
+}
+function showForgotAsk(note) {
+  fgShell('Forgot password', 'Send a request. When your manager approves it, you choose your new password here.', `
+  <label>Email</label><div class="ifld"><span class="ic">${AUTH_IC.mail}</span><input id="fe" type="email" autocomplete="username" placeholder="name@example.com" value="${esc(store('TRU_LOGIN_EMAIL') || '')}"></div>
+  <label>Mobile number on your account</label><input id="fp" type="tel" inputmode="tel" autocomplete="tel">
+  <button class="btn" id="fb">Send request</button>`);
+  if (note) msg('fm', note, 'error');
+  $('#fb').onclick = () => guard($('#fb'), 'fm', async () => {
+    const email = $('#fe').value.trim().toLowerCase();
+    if (!email || !$('#fp').value.trim()) throw new Error('Please enter your email and mobile number.');
+    const r = await api('api_forgot_password', { p_email: email, p_phone: $('#fp').value });
+    store('TRU_LOGIN_EMAIL', email); store(FG_KEY, r.key);
+    showForgotWait();
+  });
+}
+function showForgotWait() {
+  fgShell('Waiting for approval', 'Your request was sent. When it is approved, open this page again to choose your new password.', `
+  <div class="fgInfo">If your email or mobile number was wrong, nothing is sent: ask the admin.</div>
+  <button class="btn" id="fc">Check again</button>
+  <button class="link fgL" id="fNew">Send a new request</button>`);
+  $('#fc').onclick = () => guard($('#fc'), 'fm', async () => {
+    const st = (await api('api_forgot_status', { p_key: store(FG_KEY) })).status;
+    if (st === 'pending') throw new Error('Not approved yet. Try again later.');
+    showForgot();
+  });
+  $('#fNew').onclick = () => { store(FG_KEY, null); showForgotAsk(); };
+}
+function showForgotSet(key) {
+  fgShell('New password', 'Your request was approved. Choose your new password.', `
+  <label>New password (8+ characters)</label><div class="ifld"><span class="ic">${AUTH_IC.lock}</span><input id="f1" type="password" autocomplete="new-password"><button type="button" class="eye" data-eye="f1" aria-label="Show password">${AUTH_IC.eye}</button></div>
+  <label>Confirm new password</label><div class="ifld"><span class="ic">${AUTH_IC.lock}</span><input id="f2" type="password" autocomplete="new-password"></div>
+  <button class="btn" id="fb">Save password</button>`);
+  $('#fb').onclick = () => guard($('#fb'), 'fm', async () => {
+    if ($('#f1').value.length < 8) throw new Error('New password must be at least 8 characters.');
+    if ($('#f1').value !== $('#f2').value) throw new Error('Passwords do not match.');
+    await api('api_forgot_set', { p_key: key, p_new_password: $('#f1').value });
+    store(FG_KEY, null);
+    showLogin('Password changed. Sign in with your new password.', 'ok');
+  });
 }
 function showSignup() {
   $('#app').innerHTML = authShell(`<h1>Create account</h1><div class="sub">Your manager will approve it</div>
@@ -611,7 +679,7 @@ async function viewManager(tab) {
   if (tab.startsWith('agent:')) { const id = tab.slice(6); return adminAgent(inner => { $('#app').innerHTML = `<div class="wrap">${header()}<button class="btn sm ghost" id="bk" style="margin-bottom:12px">← Back to team</button>${inner}</div>`; $('#bk').onclick = () => go('mgr', 'team'); }, id); }
   S.cache.mgrTab = tab;
   const tabs = MGR_TABS.filter(t => !t[2] || S.me.role === 'admin');
-  const shell = inner => `<div class="wrap">${header(`<span class="chip">${S.me.role === 'admin' ? 'Admin' : 'Team ' + esc(S.me.team || '')}</span>`)}<div class="tabs">${tabs.map(([k, l]) => `<button data-t="${k}" class="${k === tab ? 'on' : ''}">${l}</button>`).join('')}</div>${inner}</div>`;
+  const shell = inner => `<div class="wrap">${header(ATT_APP ? '' : `<span class="chip">${S.me.role === 'admin' ? 'Admin' : 'Team ' + esc(S.me.team || '')}</span>`)}<div class="tabs">${tabs.map(([k, l]) => `<button data-t="${k}" class="${k === tab ? 'on' : ''}">${l}</button>`).join('')}</div>${inner}</div>`;
   const render = inner => { $('#app').innerHTML = shell(inner); document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => go('mgr', b.dataset.t)); };
   await ({ overview: mgrOverview, approvals: mgrApprovals, team: mgrTeam, reports: mgrReports, locations: mgrLocations, settings: mgrSettings })[tab](render);
 }
@@ -681,7 +749,7 @@ async function mgrOverview(render, date) {
   <div class="hHero"><div class="hHi"><div class="ey">${date === todayStr() ? '<span>Today</span> · ' : ''}<span>${dt(date)}</span></div><h1>${date === todayStr() ? 'Today at a glance' : 'Day at a glance'}</h1>
     <div class="hTags"><span class="hTag">${svg('team')}${o.active_agents} people</span><span class="hTag">${svg('hist')}${o.late} late</span><span class="hTag">${svg('leave')}${onLeave} on leave</span></div></div>
     <div class="hGoal"><div class="ring big" style="--p:${Math.min(100, pIn)}"><b>${pIn}%</b></div><div><small>Checked in</small><b><span class="y">${o.checked_in}</span> / ${o.active_agents}</b><span>${notIn.length} not in yet</span></div></div></div>
-  ${MG ? (o.pending_accounts + o.pending_devices + (o.pending_reopens || 0) ? `<div class="msg show info" style="cursor:pointer" id="pend">Waiting for you: ${o.pending_accounts} accounts · ${o.pending_devices} devices · ${o.pending_reopens || 0} reopen requests → Review</div>` : '')
+  ${MG ? (o.pending_accounts + o.pending_devices + (o.pending_passwords || 0) + (o.pending_reopens || 0) ? `<div class="msg show info" style="cursor:pointer" id="pend">Waiting for you: ${o.pending_accounts} accounts · ${o.pending_devices} devices · ${o.pending_passwords ? `${o.pending_passwords} passwords · ` : ''}${o.pending_reopens || 0} reopen requests → Review</div>` : '')
     : (o.pending_accounts + o.pending_devices + (o.pending_passwords || 0) + o.pending_leaves) ? `<div class="msg show info" style="cursor:pointer" id="pend">Waiting for you: ${isAdmin() ? `${o.pending_accounts} accounts · ${o.pending_devices} devices · ${o.pending_passwords || 0} passwords · ` : ''}${o.pending_leaves} leave requests → Review</div>` : ''}
   <div class="hTiles"><div class="tapT" id="tCust">${tile('list', 'Customers', o.sales, `${date === todayStr() ? 'added today' : 'added'} · tap for details`)}</div><div class="tapT" id="tAppr">${tile('check', 'Approved', o.approved ?? 0, `${pctOf(o.approved ?? 0, o.sales)}% of customers`)}</div><div class="tapT" id="tLate">${tile('hist', 'Late', o.late, 'arrived late · tap for details')}</div>${tile('out', 'Not in', notIn.length, `${onLeave} on leave`)}</div>
   ${SX ? `<div class="secs">
@@ -742,13 +810,13 @@ async function mgrApprovals(render) {
   const yn = (kind, id) => `<div class="row" style="flex:0 0 auto;min-width:0;gap:6px"><button class="btn sm green" data-a="${kind}" data-id="${id}" data-y="1">Approve</button><button class="btn sm ghost" data-a="${kind}" data-id="${id}" data-y="0">Reject</button></div>`;
   const adm = isAdmin(), acc = adm || S.me.role === 'manager';
   const np = (p.passwords || []).length;
-  render(`<div class="rTop"><h1>${acc ? 'Approvals' : 'Leave approvals'}</h1></div><div class="sub" style="margin-top:-6px">${MGA ? 'New accounts, new devices, and agents asking to work again after check-out' : adm ? 'New accounts, new devices, password changes and leave requests' : 'Annual, sick (medical) and permission requests from your team'}</div>
+  render(`<div class="rTop"><h1>${acc ? 'Approvals' : 'Leave approvals'}</h1></div><div class="sub" style="margin-top:-6px">${MGA ? 'New accounts, new devices, password changes, and agents asking to work again after check-out' : adm ? 'New accounts, new devices, password changes and leave requests' : 'Annual, sick (medical) and permission requests from your team'}</div>
   ${adm ? `<div class="hTiles">${aTile('user', 'New accounts', p.accounts.length, 'waiting')}${aTile('device', 'New devices', p.devices.length, 'waiting')}${aTile('lock', 'Passwords', np, 'waiting')}${aTile('leave', 'Leaves', p.leaves.length, 'waiting')}</div>` : ''}
   ${MGA ? `<div class="hTiles three">${aTile('user', 'New accounts', p.accounts.length, 'waiting')}${aTile('device', 'New devices', p.devices.length, 'waiting')}<div id="roTile">${aTile('lock', 'Reopen requests', '…', 'today')}</div></div>` : ''}
   <div id="reopen"></div>
   ${acc ? `<div class="card"><h2 class="hH">${svg('user')}New accounts <span class="cnt">${p.accounts.length}</span></h2><div class="list">${p.accounts.map(a => `<div class="item hC"><div class="av sm" data-notr>${esc(ini(a.full_name))}</div><div class="hCm"><div class="t" data-notr>${esc(a.full_name)}</div><div class="d">${esc(a.email)} · ${esc(a.phone || '')} · Team ${esc(a.team || '—')}</div></div>${yn('acc', a.id)}</div>`).join('') || '<div class="empty">Nothing waiting.</div>'}</div></div>
   <div class="card"><h2 class="hH">${svg('device')}New devices <span class="cnt">${p.devices.length}</span></h2><div class="list">${p.devices.map(d => `<div class="item hC"><div class="av sm" data-notr>${esc(ini(d.full_name))}</div><div class="hCm"><div class="t" data-notr>${esc(d.full_name)}</div><div class="d">${esc(d.label || 'Unknown device')} · ${dt(d.created_at)} ${tm(d.created_at)}${d.other_devices ? ` · <span style="color:var(--warn)">already has ${d.other_devices} approved device(s)</span>` : ''}</div></div>${yn('dev', d.id)}</div>`).join('') || '<div class="empty">Nothing waiting.</div>'}</div></div>
-${(p.passwords || []).length ? `  <div class="card"><h2 class="hH">${svg('lock')}Password changes <span class="cnt">${np}</span></h2><div class="list">${(p.passwords || []).map(r => `<div class="item hC"><div class="av sm" data-notr>${esc(ini(r.full_name))}</div><div class="hCm"><div class="t" data-notr>${esc(r.full_name)}</div><div class="d">${esc(r.email)} · Team ${esc(r.team || '—')} · ${dt(r.created_at)} ${tm(r.created_at)}</div></div>${yn('pw', r.id)}</div>`).join('') || '<div class="empty">Nothing waiting.</div>'}</div></div>` : ''}` : ''}
+${(p.passwords || []).length || acc ? `  <div class="card"><h2 class="hH">${svg('lock')}Password changes <span class="cnt">${np}</span></h2><div class="list">${(p.passwords || []).map(r => `<div class="item hC"><div class="av sm" data-notr>${esc(ini(r.full_name))}</div><div class="hCm"><div class="t" data-notr>${esc(r.full_name)}</div><div class="d">${esc(r.email)} · Team ${esc(r.team || '—')} · ${dt(r.created_at)} ${tm(r.created_at)}</div></div>${yn('pw', r.id)}</div>`).join('') || '<div class="empty">Nothing waiting.</div>'}</div></div>` : ''}` : ''}
   ${MGA ? '' : `<div class="card"><h2 class="hH">${svg('leave')}Leave requests <span class="cnt">${p.leaves.length}</span></h2>${p.leaves.length ? '' : '<div class="empty">Nothing waiting.</div>'}</div>`}
   ${p.leaves.map(l => { const perm = l.leave_type === 'Permission', ann = l.leave_type === 'Annual';
     const ini = l.full_name.split(' ').filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase(), left = ann ? l.annual_balance - l.days : 0;
@@ -764,7 +832,7 @@ ${(p.passwords || []).length ? `  <div class="card"><h2 class="hH">${svg('lock')
     const ts = document.querySelector('#app .hTiles.three'); if (ts) ts.remove();
     const holder = document.createElement('div'); holder.className = 'secs'; const ro = $('#reopen'); ro.replaceWith(holder);
     const t = document.createElement('div'); t.innerHTML = sec('ap_ro', 'lock', 'Reopen requests', '<span id="roSum2">…</span>', ''); holder.appendChild(t.firstElementChild); holder.querySelector('[data-sec="ap_ro"] .secB').appendChild(ro);
-    [[/New accounts/, 'ap_acc', 'user', 'New accounts', p.accounts.length], [/New devices/, 'ap_dev', 'device', 'New devices', p.devices.length]].forEach(([re, id, ic, title, n]) => { const d = wrap(byTitle(re), id, ic, title, n); if (d) holder.appendChild(d); });
+    [[/New accounts/, 'ap_acc', 'user', 'New accounts', p.accounts.length], [/New devices/, 'ap_dev', 'device', 'New devices', p.devices.length], [/Password changes/, 'ap_pw', 'lock', 'Password changes', np]].forEach(([re, id, ic, title, n]) => { const d = wrap(byTitle(re), id, ic, title, n); if (d) holder.appendChild(d); });
   }
   if (ADMIN_APP) { // admin: accounts, devices and passwords as headings
     const ts = document.querySelector('#app .hTiles'); if (ts) ts.remove();
@@ -1321,7 +1389,7 @@ go = function (view, arg) {
 };
 function adminRender(withBack) {
   return inner => {
-    $('#app').innerHTML = `<div class="wrap">${header(`<span class="chip">${S.me.role === 'admin' ? 'Admin' : 'Team ' + esc(S.me.team || '')}</span>`)}${withBack ? '<button class="btn sm ghost" id="bk" style="margin-bottom:12px">← Back</button>' : ''}${inner}</div>`;
+    $('#app').innerHTML = `<div class="wrap">${header(ATT_APP ? '' : `<span class="chip">${S.me.role === 'admin' ? 'Admin' : 'Team ' + esc(S.me.team || '')}</span>`)}${withBack ? '<button class="btn sm ghost" id="bk" style="margin-bottom:12px">← Back</button>' : ''}${inner}</div>`;
     if (withBack) $('#bk').onclick = () => S.prev ? go(S.prev[0], S.prev[1]) : go('a_more');
   };
 }
