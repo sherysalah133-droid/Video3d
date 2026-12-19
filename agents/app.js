@@ -3,7 +3,7 @@
 const API_URL = 'https://hsxjcmoocmbubjazoosz.supabase.co/rest/v1/rpc/';
 const API_KEY = 'sb_publishable_DPEti2Oza3YzbniP12G4nw_pKQURwC3';
 const TZ = 'Africa/Cairo';
-const APP_VERSION = '20261218185924';
+const APP_VERSION = '20261219140600';
 const LOCALE = typeof AR !== 'undefined' && AR ? 'ar-EG-u-nu-latn' : 'en-GB';
 if (typeof langBtn === 'undefined') window.langBtn = () => '';
 const APP = document.body.dataset.app || 'main';
@@ -620,6 +620,38 @@ async function refreshPending(o) {
   S.cache.reopens = o.pending_reopens || 0;
   if (n !== S.cache.pendingCount) { S.cache.pendingCount = n; setNav(S.view); }
 }
+// per-agent customers for one day: totals by status, what is left to the daily target, and when the shift ends
+function custByAgent(o, date) {
+  const dtg = o.daily_target || 0, Z = { approved: 0, pending: 0, rejected: 0, refused: 0 };
+  const endAt = a => { if (!a.shift_start) return ''; const [h, m] = a.shift_start.split(':').map(Number); return `${String((h + 9) % 24).padStart(2, '0')}:${String(m).padStart(2, '0')}`; };
+  const rows = o.agents.filter(a => a.check_in_at || a.sales).map(a => Object.assign({}, a, { st: Object.assign({}, Z, a.st || {}) }));
+  const done = rows.filter(a => dtg && a.sales >= dtg).length;
+  modal(`<h2>${date === todayStr() ? 'Customers today' : `Customers on ${dt(date)}`}</h2>
+  <div class="sub">${o.sales} customers · ${o.approved ?? 0} approved · daily target ${dtg} each · ${done} of ${rows.length} reached it</div>
+  <input id="caq" placeholder="Search name or team" style="margin-bottom:10px">
+  <div class="list" id="cal">${rows.map(a => { const left = Math.max(0, dtg - a.sales), e = endAt(a);
+    return `<div class="item caR" data-s="${esc((a.full_name + ' ' + (a.team || '')).toLowerCase())}">
+      <div class="caH"><div class="hCm"><button class="link t" style="width:auto;margin:0;text-align:start" data-ag="${a.id}" data-notr>${esc(a.full_name)}</button>
+        <div class="d"><span>Team ${esc(a.team || '—')}</span>${a.check_out_at ? ` · <span>Left at ${tm(a.check_out_at)}</span>` : e ? ` · <span>Shift ends ${e}</span>` : ''}</div></div>
+        <div class="caT"><b>${a.sales}</b><small>/ ${dtg}</small></div></div>
+      <div class="caS"><span class="ok"><b>${a.st.approved}</b>Approved</span><span class="pe"><b>${a.st.pending}</b>Pending</span><span class="rj"><b>${a.st.rejected}</b>Rejected</span><span class="rf"><b>${a.st.refused}</b>Refused</span></div>
+      <div class="bar"><i style="width:${dtg ? Math.min(100, Math.round(a.sales / dtg * 100)) : 0}%"></i></div>
+      <div class="caL ${left ? '' : 'ok'}">${left ? `${left} left to the daily target` : 'Daily target reached ✓'}</div>
+      ${a.sales ? `<button class="btn sm ghost caB" data-cl="${a.id}">${svg('list')}<span>Show ${a.sales} customers</span></button><div class="caC hide" id="cc_${a.id}"></div>` : ''}</div>`; }).join('') || '<div class="empty">No one checked in yet.</div>'}</div>
+  <button class="btn ghost" style="margin-top:12px" onclick="closeModal()">Close</button>`);
+  $('#caq').oninput = e => { const q = e.target.value.toLowerCase().trim(); document.querySelectorAll('#cal [data-s]').forEach(r => r.classList.toggle('hide', !!q && !r.dataset.s.includes(q))); };
+  document.querySelectorAll('#cal [data-ag]').forEach(b => b.onclick = () => { closeModal(); go('a_agent', b.dataset.ag); });
+  const stName = { approved: 'Approved', pending: 'Pending', rejected: 'Rejected', refused: 'Refused' };
+  document.querySelectorAll('#cal [data-cl]').forEach(b => b.onclick = async () => {
+    const box = $('#cc_' + b.dataset.cl), opening = box.classList.contains('hide'), n = rows.find(r => r.id === b.dataset.cl).sales;
+    box.classList.toggle('hide', !opening); b.querySelector('span').textContent = tr(opening ? 'Hide customers' : `Show ${n} customers`);
+    if (!opening || box.dataset.ok) return;
+    box.innerHTML = '<div class="loading"><span class="spin"></span></div>';
+    try { const cs = await api('api_agent_day_customers', T({ p_employee: b.dataset.cl, p_date: date })); box.dataset.ok = 1;
+      box.innerHTML = cs.map((c, i) => `<div class="caI"><span class="caN">${i + 1}</span><div class="caM"><b data-notr>${esc(c.customer_name)}</b><small><a href="tel:${esc(c.phone || '')}" data-notr>${esc(c.phone || '—')}</a> · ${tm(c.created_at)}${c.notes ? ` · <span data-notr>“${esc(c.notes)}”</span>` : ''}</small></div><span class="caX ${c.status}">${stName[c.status] || esc(c.status)}</span></div>`).join('') || '<div class="empty">No customers.</div>';
+    } catch (e) { box.innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
+  });
+}
 async function mgrOverview(render, date) {
   date = date || todayStr();
   const o = await api('api_admin_overview', T({ p_date: date })); refreshPending(o);
@@ -633,7 +665,7 @@ async function mgrOverview(render, date) {
     <div class="hGoal"><div class="ring big" style="--p:${Math.min(100, pIn)}"><b>${pIn}%</b></div><div><small>Checked in</small><b><span class="y">${o.checked_in}</span> / ${o.active_agents}</b><span>${notIn.length} not in yet</span></div></div></div>
   ${MG ? (o.pending_accounts + o.pending_devices + (o.pending_reopens || 0) ? `<div class="msg show info" style="cursor:pointer" id="pend">Waiting for you: ${o.pending_accounts} accounts · ${o.pending_devices} devices · ${o.pending_reopens || 0} reopen requests → Review</div>` : '')
     : (o.pending_accounts + o.pending_devices + (o.pending_passwords || 0) + o.pending_leaves) ? `<div class="msg show info" style="cursor:pointer" id="pend">Waiting for you: ${isAdmin() ? `${o.pending_accounts} accounts · ${o.pending_devices} devices · ${o.pending_passwords || 0} passwords · ` : ''}${o.pending_leaves} leave requests → Review</div>` : ''}
-  <div class="hTiles">${tile('list', 'Customers', o.sales, 'added today')}${tile('check', 'Approved', o.approved ?? 0, `${pctOf(o.approved ?? 0, o.sales)}% of customers`)}${tile('hist', 'Late', o.late, 'arrived late')}${tile('out', 'Not in', notIn.length, `${onLeave} on leave`)}</div>
+  <div class="hTiles"><div class="tapT" id="tCust">${tile('list', 'Customers', o.sales, `${date === todayStr() ? 'added today' : 'added'} · tap for details`)}</div><div class="tapT" id="tAppr">${tile('check', 'Approved', o.approved ?? 0, `${pctOf(o.approved ?? 0, o.sales)}% of customers`)}</div>${tile('hist', 'Late', o.late, 'arrived late')}${tile('out', 'Not in', notIn.length, `${onLeave} on leave`)}</div>
   ${SX ? `<div class="secs">
     ${LD ? sec('h_board', 'chart', 'My team this month', '<span id="bdSum">…</span>', '<div id="tmBoard"><div class="loading"><span class="spin"></span></div></div>') : ''}
     ${ADMIN_APP && o.month_status ? sec('h_month', 'chart', 'Customers this month', `${o.month_status.approved || 0} approved · ${o.month_status.rejected || 0} rejected · ${o.month_status.pending || 0} pending · ${o.month_status.refused || 0} refused`, statusBoxes(o.month_status, `Customers this month (to ${dt(date)})`)) : ''}
@@ -652,6 +684,7 @@ async function mgrOverview(render, date) {
   if (SX) { const card = $('#ob').closest('.card'); card.querySelector('h2').remove(); $('#attBody').appendChild(card); }
   topFive($('#top5'), date, date, true).then(() => { const s = $('#topSum'); if (!s) return; const f = document.querySelector('#top5 .tp'); s.innerHTML = f ? `1. <span data-notr>${esc(f.querySelector('.tpN .link').textContent)}</span> · ${f.querySelector('.tpM.ok b').textContent} approved` : 'No results yet'; });
   if (date === todayStr()) reopenBox($('#reopen'), () => mgrOverview(render, date), SX ? n => { if ($('#roWrap')) { $('#roWrap').classList.toggle('hide', !n); $('#roSum').innerHTML = `<span class="y">${n} waiting</span>`; } } : null);
+  $('#tCust').onclick = $('#tAppr').onclick = () => custByAgent(o, date);
   $('#od').onchange = e => mgrOverview(render, e.target.value).catch(err => toast(err.message, 1));
   const of = { f: 'all', all: false };
   const filt = () => { const q = $('#oq').value.toLowerCase(); let shown = 0, match = 0;

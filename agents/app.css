@@ -378,3 +378,13 @@ input,select,textarea{background:#fff}
 .toast{color:#fff}
 .item.hC:has(.lvAct){flex-wrap:wrap}.lvAct{display:flex;gap:8px;flex-wrap:wrap;flex-basis:100%;padding-top:10px;margin-top:2px;border-top:1px solid var(--line)}.lvAct .btn{flex:1}.lvAct .btn.pOut{color:var(--bad);border-color:rgba(229,72,77,.35)}.lvAct .btn{padding:6px 12px;font-size:12px}.lvAct svg{width:14px;height:14px}
 .modal .btn.pOut{color:var(--bad);border-color:rgba(229,72,77,.35)}.modal .btn.pOut svg{width:18px;height:18px}
+.tapT{cursor:pointer;display:flex}.tapT>.hT{flex:1}.tapT:active{transform:scale(.98)}.tapT .hT span{color:var(--yt)}
+.caR{display:block!important}.caH{display:flex;align-items:center;gap:10px}.caH .hCm{flex:1;min-width:0}.caT{text-align:end}.caT b{font-size:22px}.caT small{color:var(--muted);margin-inline-start:3px}
+.caS{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}.caS span{font-size:11px;font-weight:600;padding:6px 4px;border-radius:10px;text-align:center}.caS b{display:block;font-size:17px}
+.caS .ok{color:#15803D;background:rgba(22,163,74,.1)}.caS .pe{color:#B45309;background:rgba(217,142,4,.12)}.caS .rj{color:#C2262B;background:rgba(229,72,77,.1)}.caS .rf{color:#6D28D9;background:rgba(124,58,237,.1)}
+.caL{font-size:12px;color:var(--muted);margin-top:6px}.caL.ok{color:#15803D;font-weight:600}
+.caB{width:100%!important;margin-top:10px!important;justify-content:center}.caB svg{width:15px;height:15px}
+.caC{margin-top:8px;border-top:1px solid var(--line)}.caI{display:flex;align-items:center;gap:10px;padding:9px 2px;border-bottom:1px solid var(--line)}.caI:last-child{border-bottom:0}
+.caN{flex:0 0 22px;height:22px;border-radius:7px;background:rgba(6,27,58,.06);font-size:11px;font-weight:700;display:grid;place-items:center;color:var(--muted)}
+.caM{flex:1;min-width:0}.caM b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.caM small{color:var(--muted);font-size:12px}.caM a{color:inherit;direction:ltr;unicode-bidi:isolate}
+.caX{font-size:11px;font-weight:700;padding:4px 9px;border-radius:20px}.caX.approved{color:#15803D;background:rgba(22,163,74,.1)}.caX.pending{color:#B45309;background:rgba(217,142,4,.12)}.caX.rejected{color:#C2262B;background:rgba(229,72,77,.1)}.caX.refused{color:#6D28D9;background:rgba(124,58,237,.1)}
