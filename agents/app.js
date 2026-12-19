@@ -3,7 +3,7 @@
 const API_URL = 'https://hsxjcmoocmbubjazoosz.supabase.co/rest/v1/rpc/';
 const API_KEY = 'sb_publishable_DPEti2Oza3YzbniP12G4nw_pKQURwC3';
 const TZ = 'Africa/Cairo';
-const APP_VERSION = '20261219140956';
+const APP_VERSION = '20261219141341';
 const LOCALE = typeof AR !== 'undefined' && AR ? 'ar-EG-u-nu-latn' : 'en-GB';
 if (typeof langBtn === 'undefined') window.langBtn = () => '';
 const APP = document.body.dataset.app || 'main';
@@ -197,7 +197,7 @@ function showSignup() {
   <div class="card"><div id="sm" class="msg"></div>
   <label>Full name</label><input id="fn" autocomplete="name">
   <label>Email</label><input id="em" type="email" placeholder="name@example.com">
-  <div class="row"><div><label>Mobile</label><input id="ph" type="tel" inputmode="tel"></div><div><label>Employee ID</label><input id="ec"></div></div>
+  <label>Mobile</label><input id="ph" type="tel" inputmode="tel">
   <label>Team / Area</label><input id="tm" placeholder="e.g. Cairo, Giza, Alex">
   <label>Password (8+ characters)</label><input id="pw" type="password" autocomplete="new-password">
   <label>Confirm password</label><input id="pw2" type="password" autocomplete="new-password">
@@ -211,7 +211,7 @@ function showSignup() {
   $('#toAdmin').onclick = () => { $('#scBox').classList.remove('hide'); $('#toAdmin').remove(); };
   $('#sb').onclick = () => guard($('#sb'), 'sm', async () => {
     if ($('#pw').value !== $('#pw2').value) throw new Error('Passwords do not match.');
-    const r = await api('api_signup', { p_email: $('#em').value, p_password: $('#pw').value, p_full_name: $('#fn').value, p_phone: $('#ph').value, p_employee_code: $('#ec').value, p_team: $('#tm').value, p_setup_code: ($('#sc').value || '').trim() || null });
+    const r = await api('api_signup', { p_email: $('#em').value, p_password: $('#pw').value, p_full_name: $('#fn').value, p_phone: $('#ph').value, p_employee_code: null, p_team: $('#tm').value, p_setup_code: ($('#sc').value || '').trim() || null });
     store('TRU_LOGIN_EMAIL', $('#em').value.trim().toLowerCase());
     showLogin(r.message, 'ok');
   });
@@ -1362,12 +1362,12 @@ function adminMore() {
 function createEmployee() {
   modal(`<h2>Add agent</h2><div class="sub">The account is active right away. Their first phone still needs your approval.</div><div id="cm2" class="msg"></div>
   <label>Full name</label><input id="nf"><label>Email</label><input id="ne" type="email" placeholder="name@example.com">
-  <div class="row"><div><label>Mobile</label><input id="np" type="tel"></div><div><label>Employee ID</label><input id="nc"></div></div>
+  <label>Mobile</label><input id="np" type="tel">
   <div class="row"><div><label>Team</label><input id="nt"></div><div><label>Role</label><select id="nr"><option value="agent">Agent</option><option value="leader">Team Leader</option><option value="manager">Sales Manager / Head of Sales</option><option value="admin">Admin</option></select></div></div>
   <label>Temporary password (8+)</label><input id="npw" value="${'Tru' + Math.floor(10000 + Math.random() * 89999) + '!'}">
   <button class="btn" id="nsave">Create account</button><button class="btn ghost" onclick="closeModal()">Cancel</button>`);
   $('#nsave').onclick = () => guard($('#nsave'), 'cm2', async () => {
-    await api('api_admin_create_employee', T({ p_email: $('#ne').value, p_full_name: $('#nf').value, p_phone: $('#np').value, p_employee_code: $('#nc').value, p_team: $('#nt').value, p_role: $('#nr').value, p_password: $('#npw').value }));
+    await api('api_admin_create_employee', T({ p_email: $('#ne').value, p_full_name: $('#nf').value, p_phone: $('#np').value, p_employee_code: null, p_team: $('#nt').value, p_role: $('#nr').value, p_password: $('#npw').value }));
     const info = `TRU Finance\nLink: ${location.origin + location.pathname.replace(/admin\/.*$/, '')}\nEmail: ${$('#ne').value.trim().toLowerCase()}\nPassword: ${$('#npw').value}`;
     modal(`<h2>Account created ✓</h2><div class="sub">Send this to the agent. Only you can change their password (Team → Edit).</div><textarea readonly style="min-height:110px">${esc(info)}</textarea><button class="btn" id="cp2">Copy</button><button class="btn ghost" id="cl2">Done</button>`);
     $('#cp2').onclick = () => { if (navigator.clipboard) navigator.clipboard.writeText(info).then(() => toast('Copied ✓'), () => toast('Select the text and copy it', 1)); };
