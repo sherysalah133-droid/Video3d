@@ -3,7 +3,7 @@
 const API_URL = 'https://hsxjcmoocmbubjazoosz.supabase.co/rest/v1/rpc/';
 const API_KEY = 'sb_publishable_DPEti2Oza3YzbniP12G4nw_pKQURwC3';
 const TZ = 'Africa/Cairo';
-const APP_VERSION = '20261220114325';
+const APP_VERSION = '20261220114924';
 const LOCALE = typeof AR !== 'undefined' && AR ? 'ar-EG-u-nu-latn' : 'en-GB';
 if (typeof langBtn === 'undefined') window.langBtn = () => '';
 const APP = document.body.dataset.app || 'main';
@@ -229,20 +229,21 @@ async function showForgot() {
 function showForgotAsk(note) {
   fgShell('Forgot password', 'Send a request. When your manager approves it, you choose your new password here.', `
   <label>Email</label><div class="ifld"><span class="ic">${AUTH_IC.mail}</span><input id="fe" type="email" autocomplete="username" placeholder="name@example.com" value="${esc(store('TRU_LOGIN_EMAIL') || '')}"></div>
-  <label>Mobile number on your account</label><input id="fp" type="tel" inputmode="tel" autocomplete="tel">
+  ${APP === 'managers' || ADMIN_APP ? '' : '<label>Mobile number on your account</label><input id="fp" type="tel" inputmode="tel" autocomplete="tel">'}
   <button class="btn" id="fb">Send request</button>`);
   if (note) msg('fm', note, 'error');
   $('#fb').onclick = () => guard($('#fb'), 'fm', async () => {
     const email = $('#fe').value.trim().toLowerCase();
-    if (!email || !$('#fp').value.trim()) throw new Error('Please enter your email and mobile number.');
-    const r = await api('api_forgot_password', { p_email: email, p_phone: $('#fp').value, p_app: APP });
+    const ph = $('#fp') ? $('#fp').value.trim() : '';
+    if (!email || ($('#fp') && !ph)) throw new Error($('#fp') ? 'Please enter your email and mobile number.' : 'Please enter your email.');
+    const r = await api('api_forgot_password', { p_email: email, p_phone: ph, p_app: APP });
     store('TRU_LOGIN_EMAIL', email); store(FG_KEY, r.key);
     showForgotWait();
   });
 }
 function showForgotWait() {
   fgShell('Waiting for approval', 'Your request was sent. When it is approved, open this page again to choose your new password.', `
-  <div class="fgInfo">If your email or mobile number was wrong, nothing is sent: ask the admin.</div>
+  <div class="fgInfo">${APP === 'managers' || ADMIN_APP ? 'If your email was wrong, nothing is sent: ask the admin.' : 'If your email or mobile number was wrong, nothing is sent: ask the admin.'}</div>
   <button class="btn" id="fc">Check again</button>
   <button class="link fgL" id="fNew">Send a new request</button>`);
   $('#fc').onclick = () => guard($('#fc'), 'fm', async () => {
@@ -265,26 +266,29 @@ function showForgotSet(key) {
     showLogin('Password changed. Sign in with your new password.', 'ok');
   });
 }
+const MGR_SIGNUP = APP === 'managers';
 function showSignup() {
   $('#app').innerHTML = authShell(`<h1>Create account</h1><div class="sub">${APP === 'managers' || ADMIN_APP ? 'The admin will approve it' : 'Your manager will approve it'}</div>
   <div class="card"><div id="sm" class="msg"></div>
   <label>Full name</label><input id="fn" autocomplete="name">
   <label>Email</label><input id="em" type="email" placeholder="name@example.com">
-  <label>Mobile</label><input id="ph" type="tel" inputmode="tel">
-  <label>Team / Area</label><input id="tm" placeholder="e.g. Cairo, Giza, Alex">
+  ${MGR_SIGNUP ? `<label>Title</label><input id="ti" list="tiL" placeholder="e.g. Sales Manager"><datalist id="tiL"><option value="Sales Manager"><option value="Head of Sales"><option value="Area Manager"></datalist>` : `<label>Mobile</label><input id="ph" type="tel" inputmode="tel">
+  <label>Team / Area</label><input id="tm" placeholder="e.g. Cairo, Giza, Alex">`}
   <label>Password (8+ characters)</label><input id="pw" type="password" autocomplete="new-password">
   <label>Confirm password</label><input id="pw2" type="password" autocomplete="new-password">
   <div id="scBox" class="hide"><label>Admin setup code</label><input id="sc" autocomplete="off" placeholder="Only for the first admin"></div>
   <button class="btn" id="sb">Create Account</button>
   <button class="link" id="toLogin">Already have an account? Sign in</button>
-  <button class="link" id="toAdmin" style="font-size:11px;color:var(--muted);font-weight:400">I have an admin setup code</button></div>
+  ${MGR_SIGNUP ? '' : '<button class="link" id="toAdmin" style="font-size:11px;color:var(--muted);font-weight:400">I have an admin setup code</button>'}</div>
   <div class="aFoot">${langBtn()}</div>`);
   bindAuthShell();
   $('#toLogin').onclick = () => showLogin();
-  $('#toAdmin').onclick = () => { $('#scBox').classList.remove('hide'); $('#toAdmin').remove(); };
+  if ($('#toAdmin')) $('#toAdmin').onclick = () => { $('#scBox').classList.remove('hide'); $('#toAdmin').remove(); };
   $('#sb').onclick = () => guard($('#sb'), 'sm', async () => {
+    if (MGR_SIGNUP && !$('#ti').value.trim()) throw new Error('Please enter your title.');
     if ($('#pw').value !== $('#pw2').value) throw new Error('Passwords do not match.');
-    const r = await api('api_signup', { p_email: $('#em').value, p_password: $('#pw').value, p_full_name: $('#fn').value, p_phone: $('#ph').value, p_employee_code: null, p_team: $('#tm').value, p_setup_code: ($('#sc').value || '').trim() || null, p_app: APP });
+    const v = id => $(id) ? $(id).value : null;
+    const r = await api('api_signup', { p_email: $('#em').value, p_password: $('#pw').value, p_full_name: $('#fn').value, p_phone: v('#ph'), p_employee_code: null, p_team: v('#tm'), p_setup_code: (v('#sc') || '').trim() || null, p_app: APP, p_title: v('#ti') });
     store('TRU_LOGIN_EMAIL', $('#em').value.trim().toLowerCase());
     showLogin(r.message, 'ok');
   });
@@ -885,7 +889,7 @@ async function mgrApprovals(render) {
   ${adm ? `<div class="hTiles">${aTile('user', 'New accounts', p.accounts.length, 'waiting')}${aTile('device', 'New devices', p.devices.length, 'waiting')}${aTile('lock', 'Passwords', np, 'waiting')}${aTile('leave', 'Leaves', p.leaves.length, 'waiting')}</div>` : ''}
   ${MGA ? `<div class="hTiles three">${aTile('user', 'New accounts', p.accounts.length, 'waiting')}${aTile('device', 'New devices', p.devices.length, 'waiting')}<div id="roTile">${aTile('lock', 'Reopen requests', '…', 'today')}</div></div>` : ''}
   <div id="reopen"></div>
-  ${acc ? `<div class="card"><h2 class="hH">${svg('user')}New accounts <span class="cnt">${p.accounts.length}</span></h2><div class="list">${p.accounts.map(a => `<div class="item hC"><div class="av sm" data-notr>${esc(ini(a.full_name))}</div><div class="hCm"><div class="t" data-notr>${esc(a.full_name)}</div><div class="d">${esc(a.email)} · ${esc(a.phone || '')} · Team ${esc(a.team || '—')}</div>${a.role && a.role !== 'agent' ? `<span class="badge b-late">Wants: ${esc(ROLE_NAME[a.role] || a.role)}</span>` : ''}</div>${yn('acc', a.id)}</div>`).join('') || '<div class="empty">Nothing waiting.</div>'}</div></div>
+  ${acc ? `<div class="card"><h2 class="hH">${svg('user')}New accounts <span class="cnt">${p.accounts.length}</span></h2><div class="list">${p.accounts.map(a => `<div class="item hC"><div class="av sm" data-notr>${esc(ini(a.full_name))}</div><div class="hCm"><div class="t" data-notr>${esc(a.full_name)}</div><div class="d">${[esc(a.email), a.phone ? esc(a.phone) : '', a.team ? 'Team ' + esc(a.team) : ''].filter(Boolean).join(' · ')}</div>${a.role && a.role !== 'agent' ? `<span class="badge b-late">Wants: ${esc(ROLE_NAME[a.role] || a.role)}</span>` : ''}${a.title ? ` <span class="badge b-muted" data-notr>${esc(a.title)}</span>` : ''}</div>${yn('acc', a.id)}</div>`).join('') || '<div class="empty">Nothing waiting.</div>'}</div></div>
   <div class="card"><h2 class="hH">${svg('device')}New devices <span class="cnt">${p.devices.length}</span></h2><div class="list">${p.devices.map(d => `<div class="item hC"><div class="av sm" data-notr>${esc(ini(d.full_name))}</div><div class="hCm"><div class="t" data-notr>${esc(d.full_name)}</div><div class="d">${esc(d.label || 'Unknown device')} · ${dt(d.created_at)} ${tm(d.created_at)}${d.other_devices ? ` · <span style="color:var(--warn)">already has ${d.other_devices} approved device(s)</span>` : ''}</div></div>${yn('dev', d.id)}</div>`).join('') || '<div class="empty">Nothing waiting.</div>'}</div></div>
 ${(p.passwords || []).length || acc ? `  <div class="card"><h2 class="hH">${svg('lock')}Password changes <span class="cnt">${np}</span></h2><div class="list">${(p.passwords || []).map(r => `<div class="item hC"><div class="av sm" data-notr>${esc(ini(r.full_name))}</div><div class="hCm"><div class="t" data-notr>${esc(r.full_name)}</div><div class="d">${esc(r.email)} · Team ${esc(r.team || '—')} · ${dt(r.created_at)} ${tm(r.created_at)}</div></div>${yn('pw', r.id)}</div>`).join('') || '<div class="empty">Nothing waiting.</div>'}</div></div>` : ''}` : ''}
   ${MGA ? '' : `<div class="card"><h2 class="hH">${svg('leave')}Leave requests <span class="cnt">${p.leaves.length}</span></h2>${p.leaves.length ? '' : '<div class="empty">Nothing waiting.</div>'}</div>`}
