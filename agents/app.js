@@ -3,7 +3,7 @@
 const API_URL = 'https://hsxjcmoocmbubjazoosz.supabase.co/rest/v1/rpc/';
 const API_KEY = 'sb_publishable_DPEti2Oza3YzbniP12G4nw_pKQURwC3';
 const TZ = 'Africa/Cairo';
-const APP_VERSION = '20261220153630';
+const APP_VERSION = '20261220153820';
 const LOCALE = typeof AR !== 'undefined' && AR ? 'ar-EG-u-nu-latn' : 'en-GB';
 if (typeof langBtn === 'undefined') window.langBtn = () => '';
 const APP = document.body.dataset.app || 'main';
@@ -542,7 +542,7 @@ async function viewToday() {
     });
     $('#ob').onclick = () => guard($('#ob'), 'om', async () => {
       const end = shiftEnd(a), left = end ? Math.ceil((end - new Date()) / 60000) : 0;
-      if (S.me.role === 'agent') return checkoutPhotos(a, left, end);
+      if (S.me.role === 'agent' && d.today_sales > 0) return checkoutPhotos(a, left, end);
       if (!confirm(left > 0 ? `Your shift ends at ${tm(end.toISOString())}. Checking out now is ${left} min early and will be recorded as leaving early (counts as late).\n\nAfter checking out you cannot sign in to work again today without approval. Check out anyway?` : 'Check out now? After checking out you cannot add customers or sign in to work again today without approval.')) return;
       const p = await getOnce();
       const r = await api('api_check_out', T({ p_lat: p && p.lat, p_lng: p && p.lng }));
