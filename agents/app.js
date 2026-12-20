@@ -3,7 +3,7 @@
 const API_URL = 'https://hsxjcmoocmbubjazoosz.supabase.co/rest/v1/rpc/';
 const API_KEY = 'sb_publishable_DPEti2Oza3YzbniP12G4nw_pKQURwC3';
 const TZ = 'Africa/Cairo';
-const APP_VERSION = '20261219142705';
+const APP_VERSION = '20261220113641';
 const LOCALE = typeof AR !== 'undefined' && AR ? 'ar-EG-u-nu-latn' : 'en-GB';
 if (typeof langBtn === 'undefined') window.langBtn = () => '';
 const APP = document.body.dataset.app || 'main';
@@ -92,6 +92,7 @@ function badge(status) { return `<span class="badge b-${esc(status)}">${esc(stat
 function closeModal() { const m = $('.modalBg'); if (m) m.remove(); }
 function modal(html) { closeModal(); const bg = document.createElement('div'); bg.className = 'modalBg'; bg.innerHTML = `<div class="modal">${html}</div>`; bg.addEventListener('click', e => { if (e.target === bg) closeModal(); }); document.body.appendChild(bg); return bg; }
 const ICONS = {
+  bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
   edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
   chart: '<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>',
   home: '<path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',
@@ -296,11 +297,13 @@ async function boot() {
   try { S.cfg = await api('api_config', T()); S.me = S.cfg.employee; }
   catch (e) { if (e.message !== '__handled__') { $('#app').innerHTML = `<div class="wrap"><div class="card center"><p>${esc(e.message)}</p><button class="btn" onclick="boot()">Try again</button></div></div>`; } return; }
   const wrongApp = () => { const [n, path] = ROLE_APP[S.me.role]; $('#app').innerHTML = `<div class="wrap"><div class="authCard"><div class="logo big">TRU</div><h1>Use ${esc(n)}</h1><div class="sub">Your account (${esc(ROLE_NAME[S.me.role])}) uses the ${esc(n)} app.</div><a class="btn" href="${BASE + path}">Open ${esc(n)}</a><button class="btn ghost" id="so2">Sign out</button></div></div>`; $('#so2').onclick = () => signOut(); };
-  if (VIEW_APP) { if (!APP_INFO.roles.includes(S.me.role)) return wrongApp(); return go(ATT_APP ? 'at_live' : APP === 'leaders' && S.me.role === 'leader' ? 'today' : 'a_home'); }
+  const wantHourly = HOURLY_APP && location.hash === '#hourly' && ['admin', 'manager'].includes(S.me.role);
+  if (HOURLY_APP && ['admin', 'manager'].includes(S.me.role)) pushResync();
+  if (VIEW_APP) { if (!APP_INFO.roles.includes(S.me.role)) return wrongApp(); return wantHourly ? go('a_hourly') : go(ATT_APP ? 'at_live' : APP === 'leaders' && S.me.role === 'leader' ? 'today' : 'a_home'); }
   if (APP === 'main' && S.me.role === 'manager') return wrongApp();
   if (ADMIN_APP) {
     if (S.me.role !== 'admin') return wrongApp();
-    return go('a_home');
+    return go(wantHourly ? 'a_hourly' : 'a_home');
   }
   go(S.me.role === 'admin' ? 'mgr' : 'today');
 }
@@ -330,11 +333,74 @@ function go(view, arg) {
     a_home: () => mgrOverview(adminRender()), a_appr: () => mgrApprovals(adminRender()), a_team: () => mgrTeam(adminRender()),
     a_data: () => adminCustomers(adminRender()), a_more: adminMore, a_reports: () => mgrReports(adminRender(ADMIN_APP)), a_anal: () => mgrAnalysis(adminRender(ADMIN_APP)),
     a_locs: () => mgrLocations(adminRender(true)), a_backup: () => adminBackup(adminRender(true)), a_settings: () => mgrSettings(adminRender(true)), a_activity: () => adminActivity(adminRender(true)),
-    a_agent: id => adminAgent(adminRender(true), id), at_live: d => attLive(adminRender(), d), at_days: () => attDays(adminRender()), at_people: () => attPeople(adminRender()) };
-  const navKey = (ADMIN_APP ? { a_anal: 'a_more', a_reports: 'a_more', a_backup: 'a_more', a_locs: 'a_more', a_settings: 'a_more', a_activity: 'a_more', profile: 'a_more', a_agent: 'a_team' } : VIEW_APP ? { a_agent: ATT_APP ? 'at_people' : APP === 'leaders' && S.me.role === 'leader' ? 'a_home' : 'a_team' } : {})[view] || view;
+    a_agent: id => adminAgent(adminRender(true), id), a_hourly: () => hourlyReport(adminRender()), at_live: d => attLive(adminRender(), d), at_days: () => attDays(adminRender()), at_people: () => attPeople(adminRender()) };
+  const navKey = (view === 'a_hourly' ? { a_hourly: 'a_home' } : ADMIN_APP ? { a_anal: 'a_more', a_reports: 'a_more', a_backup: 'a_more', a_locs: 'a_more', a_settings: 'a_more', a_activity: 'a_more', profile: 'a_more', a_agent: 'a_team' } : VIEW_APP ? { a_agent: ATT_APP ? 'at_people' : APP === 'leaders' && S.me.role === 'leader' ? 'a_home' : 'a_team' } : {})[view] || view;
   setNav(navKey);
   $('#app').innerHTML = '<div class="loading"><span class="spin"></span></div>';
   Promise.resolve(V[view](arg)).catch(e => { if (e.message !== '__handled__') $('#app').innerHTML = `<div class="wrap">${header()}<div class="card center"><p>${esc(e.message)}</p><button class="btn" id="rt">Try again</button></div></div>`, $('#rt') && ($('#rt').onclick = () => go(view, arg)); });
+}
+
+/* ============ HOURLY REPORT ============ */
+const HOURLY_APP = APP === 'managers' || ADMIN_APP;
+const IS_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
+const pushOk = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const b64u8 = s => { const p = '='.repeat((4 - s.length % 4) % 4), b = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(b, c => c.charCodeAt(0)); };
+async function pushSub() { if (!pushOk()) return null; const r = await navigator.serviceWorker.getRegistration(); return r ? r.pushManager.getSubscription() : null; }
+async function pushSend(sub) { const j = sub.toJSON(); await api('api_push_subscribe', T({ p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth, p_app: ADMIN_APP ? 'admin' : 'managers', p_lang: LANG })); }
+async function pushEnable() {
+  if (!pushOk()) throw new Error(IS_IOS ? 'On iPhone: tap Share → “Add to Home Screen”, open the app from the home screen, then turn this on.' : 'This phone or browser does not support notifications. Try Chrome.');
+  const perm = await Notification.requestPermission();
+  if (perm !== 'granted') throw new Error('Notifications are blocked. Allow notifications for this site in your phone settings, then try again.');
+  const reg = await navigator.serviceWorker.register('sw.js'); await navigator.serviceWorker.ready;
+  let sub = await reg.pushManager.getSubscription();
+  if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u8(await api('api_push_public_key', {})) });
+  await pushSend(sub);
+}
+async function pushDisable() { const sub = await pushSub(); if (sub) { await api('api_push_unsubscribe', T({ p_endpoint: sub.endpoint })).catch(() => {}); await sub.unsubscribe(); } }
+async function pushResync() { try { if (pushOk() && Notification.permission === 'granted') { const sub = await pushSub(); if (sub) await pushSend(sub); } } catch (e) {} }
+if (pushOk()) navigator.serviceWorker.addEventListener('message', ev => { if (ev.data && ev.data.open === 'hourly' && S.token) go('a_hourly'); });
+const hourlyCard = () => `<div class="hrCard"><div class="hrCi">${svg('bell')}</div><div class="hrCt"><b>Hourly report</b><small id="hrSt">Who is in, who is not, and customers – every hour from 10 AM to 12 midnight</small></div>
+  <div class="hrCb"><button class="btn sm" id="hrOpen">Open report</button><button class="btn sm ghost" id="hrPush">Turn on notifications</button></div></div>`;
+async function bindHourlyCard() {
+  const b = $('#hrPush'), o = $('#hrOpen'); if (!b) return;
+  o.onclick = () => go('a_hourly');
+  const show = on => { b.textContent = tr(on ? 'Notifications on ✓' : 'Turn on notifications'); b.classList.toggle('on', on); b.dataset.on = on ? '1' : ''; };
+  show(!!(pushOk() && Notification.permission === 'granted' && await pushSub().catch(() => null)));
+  b.onclick = async () => {
+    b.disabled = true;
+    try {
+      if (b.dataset.on) { if (confirm(tr('Stop hourly report notifications on this phone?'))) { await pushDisable(); show(false); } }
+      else { await pushEnable(); show(true); toast('You will get the report every hour ✓'); }
+    } catch (e) { alert(tr(e.message)); } finally { b.disabled = false; }
+  };
+}
+async function hourlyReport(render) {
+  const r = await api('api_hourly_report', T());
+  const P = r.people, tgt = r.daily_target || 0;
+  const notIn = P.filter(p => !p.check_in_at && !p.on_leave), leave = P.filter(p => !p.check_in_at && p.on_leave);
+  const zero = P.filter(p => p.check_in_at && !p.today), idle = P.filter(p => p.check_in_at && !p.check_out_at && p.today && !p.last_hour);
+  const working = P.filter(p => p.check_in_at).sort((a, b) => b.today - a.today || b.approved - a.approved);
+  const nm = p => `<b>${esc(p.full_name)}</b><small>${esc(p.team || 'No team')}</small>`;
+  const list = (arr, right, empty) => arr.length ? `<div class="hrL">${arr.map(p => `<div class="hrR" data-ag="${p.id}"><div class="hrN">${nm(p)}</div><div class="hrV">${right(p)}</div></div>`).join('')}</div>` : `<div class="hrEmpty">${empty}</div>`;
+  const inAt = p => `<span class="hrK">In</span> ${tm(p.check_in_at)}${p.late_minutes ? ` <span class="badge b-late">Late ${p.late_minutes}m</span>` : ''}${p.check_out_at ? ` <span class="badge b-muted">Out ${tm(p.check_out_at)}</span>` : ''}`;
+  const tile = (cls, label, val, sub) => `<div class="hrT ${cls}"><small>${label}</small><b>${val}</b><span>${sub}</span></div>`;
+  render(`<div class="rTop"><h1>Hourly report</h1><button class="btn sm ghost" id="hrRf" style="width:auto;margin:0">↻ <span>Refresh</span></button></div>
+  <div class="hrAt"><span>Updated</span> ${tm(r.at)} · <span>${dt(r.date)}</span></div>
+  <div class="hrTiles">
+    ${tile('ok', 'Checked in', `${r.checked_in}<i>/${r.total}</i>`, `${r.working} working now · ${r.checked_out} left`)}
+    ${tile('bad', 'Not in', r.not_in, `${r.on_leave} on leave · ${r.late} late`)}
+    ${tile('y', 'Customers today', r.customers, `+${r.last_hour} in the last hour`)}
+    ${tile('', 'Approved / Rejected', `${r.approved} / ${r.rejected}`, `${r.pending} pending · ${r.reached_target} reached target`)}
+  </div>
+  <div class="secs">
+    ${sec('hr_not', 'out', 'Did not check in', `${notIn.length} people`, list(notIn, () => '<span class="badge b-bad">Not in</span>', 'Everyone came ✓') + (leave.length ? `<div class="hrSub">On leave (${leave.length})</div>` + list(leave, () => '<span class="badge b-muted">On leave</span>', '') : ''), 'open')}
+    ${sec('hr_zero', 'list', 'Checked in – no customers yet', `${zero.length} people`, list(zero, p => inAt(p), 'Everyone at work has customers ✓'), 'open')}
+    ${sec('hr_idle', 'hist', 'No customers in the last hour', `${idle.length} people`, list(idle, p => `<span class="hrK">Today</span> <b>${p.today}</b> · <span class="hrK">Last</span> ${tm(p.last_customer_at)}`, 'Everyone added a customer in the last hour ✓'), 'open')}
+    ${sec('hr_all', 'team', 'Customers by person', `${working.length} at work · target ${tgt}`, working.length ? `<div class="hrTbl"><div class="hrH"><span>Name</span><span>Today</span><span>Last hour</span><span>✓</span><span>✗</span><span>Left</span></div>${working.map(p => `<div class="hrRow" data-ag="${p.id}"><span class="hrN">${nm(p)}</span><span class="n"><b>${p.today}</b></span><span class="n ${p.last_hour ? 'g' : 'm'}">${p.last_hour ? '+' + p.last_hour : '0'}</span><span class="n g">${p.approved}</span><span class="n r">${p.rejected}</span><span class="n">${p.today >= tgt ? '✓' : tgt - p.today}</span></div>`).join('')}</div>` : '<div class="hrEmpty">No one checked in yet.</div>', 'open')}
+  </div>`);
+  $('#hrRf').onclick = () => go('a_hourly');
+  document.querySelectorAll('[data-ag]').forEach(x => x.onclick = () => { S.prev = ['a_hourly']; go('a_agent', x.dataset.ag); });
+  if (location.hash === '#hourly') history.replaceState(null, '', location.pathname + location.search);
 }
 
 /* ============ GPS ============ */
@@ -751,6 +817,7 @@ async function mgrOverview(render, date) {
     <div class="hGoal"><div class="ring big" style="--p:${Math.min(100, pIn)}"><b>${pIn}%</b></div><div><small>Checked in</small><b><span class="y">${o.checked_in}</span> / ${o.active_agents}</b><span>${notIn.length} not in yet</span></div></div></div>
   ${MG ? (o.pending_accounts + o.pending_devices + (o.pending_passwords || 0) + (o.pending_reopens || 0) ? `<div class="msg show info" style="cursor:pointer" id="pend">Waiting for you: ${o.pending_accounts} accounts · ${o.pending_devices} devices · ${o.pending_passwords ? `${o.pending_passwords} passwords · ` : ''}${o.pending_reopens || 0} reopen requests → Review</div>` : '')
     : (o.pending_accounts + o.pending_devices + (o.pending_passwords || 0) + o.pending_leaves) ? `<div class="msg show info" style="cursor:pointer" id="pend">Waiting for you: ${isAdmin() ? `${o.pending_accounts} accounts · ${o.pending_devices} devices · ${o.pending_passwords || 0} passwords · ` : ''}${o.pending_leaves} leave requests → Review</div>` : ''}
+  ${HOURLY_APP && ['admin', 'manager'].includes(S.me.role) && date === todayStr() ? hourlyCard() : ''}
   <div class="hTiles"><div class="tapT" id="tCust">${tile('list', 'Customers', o.sales, `${date === todayStr() ? 'added today' : 'added'} · tap for details`)}</div><div class="tapT" id="tAppr">${tile('check', 'Approved', o.approved ?? 0, `${pctOf(o.approved ?? 0, o.sales)}% of customers`)}</div><div class="tapT" id="tLate">${tile('hist', 'Late', o.late, 'arrived late · tap for details')}</div>${tile('out', 'Not in', notIn.length, `${onLeave} on leave`)}</div>
   ${SX ? `<div class="secs">
     ${LD ? sec('h_board', 'chart', 'My team this month', '<span id="bdSum">…</span>', '<div id="tmBoard"><div class="loading"><span class="spin"></span></div></div>') : ''}
@@ -770,7 +837,7 @@ async function mgrOverview(render, date) {
   if (SX) { const card = $('#ob').closest('.card'); card.querySelector('h2').remove(); $('#attBody').appendChild(card); }
   topFive($('#top5'), date, date, true).then(() => { const s = $('#topSum'); if (!s) return; const f = document.querySelector('#top5 .tp'); s.innerHTML = f ? `1. <span data-notr>${esc(f.querySelector('.tpN .link').textContent)}</span> · ${f.querySelector('.tpM.ok b').textContent} approved` : 'No results yet'; });
   if (date === todayStr()) reopenBox($('#reopen'), () => mgrOverview(render, date), SX ? n => { if ($('#roWrap')) { $('#roWrap').classList.toggle('hide', !n); $('#roSum').innerHTML = `<span class="y">${n} waiting</span>`; } } : null);
-  $('#tCust').onclick = $('#tAppr').onclick = () => custByAgent(o, date);
+  bindHourlyCard(); $('#tCust').onclick = $('#tAppr').onclick = () => custByAgent(o, date);
   $('#tLate').onclick = () => lateByAgent(o, date);
   $('#od').onchange = e => mgrOverview(render, e.target.value).catch(err => toast(err.message, 1));
   const of = { f: 'all', all: false };
