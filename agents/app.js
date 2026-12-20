@@ -3,7 +3,7 @@
 const API_URL = 'https://hsxjcmoocmbubjazoosz.supabase.co/rest/v1/rpc/';
 const API_KEY = 'sb_publishable_DPEti2Oza3YzbniP12G4nw_pKQURwC3';
 const TZ = 'Africa/Cairo';
-const APP_VERSION = '20261220114924';
+const APP_VERSION = '20261220153211';
 const LOCALE = typeof AR !== 'undefined' && AR ? 'ar-EG-u-nu-latn' : 'en-GB';
 if (typeof langBtn === 'undefined') window.langBtn = () => '';
 const APP = document.body.dataset.app || 'main';
@@ -411,6 +411,51 @@ async function hourlyReport(render) {
   if (location.hash === '#hourly') history.replaceState(null, '', location.pathname + location.search);
 }
 
+/* ============ CHECK-OUT PHOTOS ============ */
+// photos live in private storage; this server function checks the session
+async function photoFn(body) {
+  let r, j;
+  try { r = await fetch(API_URL.replace('/rest/v1/rpc/', '/functions/v1/checkout-photos'), { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: API_KEY }, body: JSON.stringify(Object.assign({ token: S.token }, body)) }); j = await r.json(); }
+  catch (e) { throw new Error('No internet connection. Please try again.'); }
+  if (!r.ok || j.error) throw new Error(j.error || 'Something went wrong. Please try again.');
+  return j;
+}
+function checkoutPhotos(a, left, end) {
+  const ph = { app: null, aramex: null };
+  const step = (k, n, title, hint) => `<div class="cpS" id="cp_${k}"><div class="cpN">${n}</div><div class="cpB"><b>${title}</b><small>${hint}</small>
+    <div class="cpP hide"><img alt=""><button class="link" style="width:auto;margin:6px 0 0" data-re="${k}">Retake</button></div>
+    <label class="btn sm cpT"><input type="file" accept="image/*" capture="environment" data-k="${k}" hidden>📷 <span>Take photo</span></label></div></div>`;
+  modal(`<h2>Before you check out</h2><div class="sub">Take 2 photos of today's applications</div><div id="cpm" class="msg"></div>
+    ${step('app', 1, 'The applications', 'All of today’s applications, clear and readable')}
+    ${step('aramex', 2, 'In the Aramex envelope', 'The applications inside the Aramex envelope, with the policy showing')}
+    ${left > 0 ? `<div class="msg show info">Your shift ends at ${tm(end.toISOString())}. Checking out now is ${left} min early and will be recorded as leaving early.</div>` : ''}
+    <button class="btn" id="cpGo" disabled>Check out</button><button class="btn ghost" onclick="closeModal()">Cancel</button>`);
+  const ready = () => { $('#cpGo').disabled = !(ph.app && ph.aramex); };
+  document.querySelectorAll('.cpS input[type=file]').forEach(inp => inp.onchange = async () => {
+    const k = inp.dataset.k, f = inp.files[0]; if (!f) return;
+    try { const r = await readFile(f); if (r.mime !== 'image/jpeg') throw new Error('Please take a photo.'); ph[k] = r;
+      const box = $('#cp_' + k); box.querySelector('img').src = 'data:image/jpeg;base64,' + r.data; box.querySelector('.cpP').classList.remove('hide'); box.querySelector('.cpT').classList.add('hide'); box.classList.add('ok'); msg('cpm', '');
+    } catch (e) { msg('cpm', e.message, 'error'); }
+    inp.value = ''; ready();
+  });
+  document.querySelectorAll('.cpS [data-re]').forEach(b => b.onclick = () => $('#cp_' + b.dataset.re + ' input').click());
+  $('#cpGo').onclick = () => guard($('#cpGo'), 'cpm', async () => {
+    $('#cpGo').textContent = tr('Uploading photos…');
+    const [p1, p2] = await Promise.all(['app', 'aramex'].map(k => photoFn({ action: 'upload', kind: k, mime: 'image/jpeg', data: ph[k].data })));
+    const p = await getOnce();
+    const r = await api('api_check_out', T({ p_lat: p && p.lat, p_lng: p && p.lng, p_photo_app: p1.path, p_photo_aramex: p2.path }));
+    closeModal(); toast(r && r.early_minutes ? `Checked out · left early ${r.early_minutes} min` : 'Checked out ✓', r && r.early_minutes ? 1 : 0); go('today');
+  });
+}
+async function showCheckoutPhotos(attId, name, day) {
+  modal(`<h2>Check-out photos</h2><div class="sub"><span data-notr>${esc(name || '')}</span>${day ? ' · ' + dt(day) : ''}</div>
+    <div class="cpV"><div><b>1. The applications</b><div class="cpI" id="cv_app"><span class="spin"></span></div></div><div><b>2. In the Aramex envelope</b><div class="cpI" id="cv_aramex"><span class="spin"></span></div></div></div>
+    <button class="btn ghost" style="margin-top:12px" onclick="closeModal()">Close</button>`);
+  for (const k of ['app', 'aramex']) photoFn({ action: 'view', attendance_id: attId, kind: k }).then(r => { const b = $('#cv_' + k); if (!b) return;
+    b.innerHTML = r.url ? `<a href="${esc(r.url)}" target="_blank" rel="noopener"><img src="${esc(r.url)}" alt=""></a>` : `<div class="empty">${tr('No photo')}</div>`; })
+    .catch(e => { const b = $('#cv_' + k); if (b) b.innerHTML = `<div class="empty">${esc(tr(e.message))}</div>`; });
+}
+
 /* ============ GPS ============ */
 const APPROX_HELP = 'Your phone is sharing only an approximate location, so check-in will not work. Tap the lock icon next to the address → Permissions → Location → turn on “Use precise location”, then reload. On iPhone: Settings → Privacy & Security → Location Services → your browser → turn on Precise Location.';
 function startGps(onUpdate) {
@@ -497,6 +542,7 @@ async function viewToday() {
     });
     $('#ob').onclick = () => guard($('#ob'), 'om', async () => {
       const end = shiftEnd(a), left = end ? Math.ceil((end - new Date()) / 60000) : 0;
+      if (S.me.role === 'agent' && d.today_sales > 0) return checkoutPhotos(a, left, end);
       if (!confirm(left > 0 ? `Your shift ends at ${tm(end.toISOString())}. Checking out now is ${left} min early and will be recorded as leaving early (counts as late).\n\nAfter checking out you cannot sign in to work again today without approval. Check out anyway?` : 'Check out now? After checking out you cannot add customers or sign in to work again today without approval.')) return;
       const p = await getOnce();
       const r = await api('api_check_out', T({ p_lat: p && p.lat, p_lng: p && p.lng }));
@@ -792,7 +838,7 @@ function custByAgent(o, date) {
   <div class="list" id="cal">${rows.map(a => { const left = Math.max(0, dtg - a.sales), e = endAt(a);
     return `<div class="item caR" data-s="${esc((a.full_name + ' ' + (a.team || '')).toLowerCase())}">
       <div class="caH"><div class="hCm"><button class="link t" style="width:auto;margin:0;text-align:start" data-ag="${a.id}" data-notr>${esc(a.full_name)}</button>
-        <div class="d"><span>Team ${esc(a.team || '—')}</span>${a.check_out_at ? ` · <span>Left at ${tm(a.check_out_at)}</span>` : e ? ` · <span>Shift ends ${e}</span>` : ''}</div></div>
+        <div class="d"><span>Team ${esc(a.team || '—')}</span>${a.check_out_at ? ` · <span>Left at ${tm(a.check_out_at)}</span>` : e ? ` · <span>Shift ends ${e}</span>` : ''}</div>${a.photos ? `<button class="link" style="width:auto;margin:4px 0 0;font-size:13px" data-cph="${a.attendance_id}">📷 <span>Check-out photos</span></button>` : ''}</div>
         <div class="caT"><b>${a.sales}</b><small>/ ${dtg}</small></div></div>${locChip(a)}
       <div class="caS"><span class="ok"><b>${a.st.approved}</b>Approved</span><span class="pe"><b>${a.st.pending}</b>Pending</span><span class="rj"><b>${a.st.rejected}</b>Rejected</span><span class="rf"><b>${a.st.refused}</b>Refused</span></div>
       <div class="bar"><i style="width:${dtg ? Math.min(100, Math.round(a.sales / dtg * 100)) : 0}%"></i></div>
@@ -801,6 +847,7 @@ function custByAgent(o, date) {
   <button class="btn ghost" style="margin-top:12px" onclick="closeModal()">Close</button>`);
   $('#caq').oninput = e => { const q = e.target.value.toLowerCase().trim(); document.querySelectorAll('#cal [data-s]').forEach(r => r.classList.toggle('hide', !!q && !r.dataset.s.includes(q))); };
   document.querySelectorAll('#cal [data-ag]').forEach(b => b.onclick = () => { closeModal(); go('a_agent', b.dataset.ag); });
+  document.querySelectorAll('#cal [data-cph]').forEach(b => b.onclick = () => { const r = rows.find(x => x.attendance_id === b.dataset.cph); showCheckoutPhotos(b.dataset.cph, r && r.full_name, date); });
   const stName = { approved: 'Approved', pending: 'Pending', rejected: 'Rejected', refused: 'Refused' };
   document.querySelectorAll('#cal [data-cl]').forEach(b => b.onclick = async () => {
     const box = $('#cc_' + b.dataset.cl), opening = box.classList.contains('hide'), n = rows.find(r => r.id === b.dataset.cl).sales;
@@ -1633,7 +1680,7 @@ async function adminAgent(render, id, month) {
   const d = await api('api_admin_agent', T({ p_id: id, p_month: month + '-01' }));
   const e = d.employee, t = d.totals, tab = (d.can_edit || ['day', 'att', 'cus', 'lv'].includes(S.cache.agentTab)) && S.cache.agentTab || 'day';
   const months = []; const now = new Date(todayStr() + 'T12:00:00'); for (let i = 0; i < 12; i++) { const m = new Date(now.getFullYear(), now.getMonth() - i, 1); months.push(m.toLocaleDateString('en-CA').slice(0, 7)); }
-  const att = d.attendance.map(a => `<tr><td>${dayName(a.work_date)} ${dt(a.work_date)}</td><td>${esc(a.shift)}</td><td>${esc(a.location_name || '—')}</td><td>${tm(a.check_in_at)}</td><td>${tm(a.check_out_at)}</td><td>${a.late_minutes ? `<span class="badge b-late">${a.late_minutes}m</span>` : a.early_minutes ? '' : '<span class="badge b-ok">On time</span>'}${earlyBadge(a, 1)}${a.work_date === todayStr() && a.check_out_at ? ` <button class="btn sm green" data-reo="${a.id}">Reopen day</button>` : ''}</td><td class="y">${a.sales}</td><td>${d.can_edit ? `<button class="btn sm ghost" data-ea="${a.id}">Edit</button>` : ''}</td></tr>`).join('');
+  const att = d.attendance.map(a => `<tr><td>${dayName(a.work_date)} ${dt(a.work_date)}</td><td>${esc(a.shift)}</td><td>${esc(a.location_name || '—')}</td><td>${tm(a.check_in_at)}</td><td>${tm(a.check_out_at)}</td><td>${a.late_minutes ? `<span class="badge b-late">${a.late_minutes}m</span>` : a.early_minutes ? '' : '<span class="badge b-ok">On time</span>'}${earlyBadge(a, 1)}${a.work_date === todayStr() && a.check_out_at ? ` <button class="btn sm green" data-reo="${a.id}">Reopen day</button>` : ''}${a.photos ? ` <button class="btn sm ghost" data-cph="${a.id}" data-day="${a.work_date}">📷 Photos</button>` : ''}</td><td class="y">${a.sales}</td><td>${d.can_edit ? `<button class="btn sm ghost" data-ea="${a.id}">Edit</button>` : ''}</td></tr>`).join('');
   const cus = d.customers.map(c => `<tr><td>${dt(c.sale_date)} ${tm(c.created_at)}</td><td><b>${esc(c.customer_name)}</b></td><td>${esc(c.phone || '')}</td><td>${badge(c.status)}</td><td>${esc(c.notes || '')}</td><td>${d.can_edit ? `<button class="btn sm ghost" data-ec="${c.id}">Edit</button>` : ''}</td></tr>`).join('');
   const lv = d.leaves.map(l => `<div class="item"><div><div class="t">${esc(l.leave_type)} ${l.leave_type === 'Permission' ? `· ${hm(l.from_time)}–${hm(l.to_time)}` : `· ${l.days} days`}</div><div class="d">${dt(l.start_date)}${l.end_date !== l.start_date ? ' → ' + dt(l.end_date) : ''}${l.reason ? ' · “' + esc(l.reason) + '”' : ''}${l.has_report ? ` · <button class="link" style="width:auto;margin:0" data-rep="${l.id}">medical report</button>` : ''}</div></div><div class="row" style="flex:0 0 auto;min-width:0;gap:6px;align-items:center">${badge(l.status)}${d.can_edit ? `<button class="btn sm ghost" data-el="${l.id}">Change</button>` : ''}</div></div>`).join('');
   const dev = d.devices.map(v => `<div class="item"><div><div class="t">${esc(v.label || 'Device')}</div><div class="d">Added ${dt(v.created_at)}</div></div><div class="row" style="flex:0 0 auto;min-width:0;gap:6px;align-items:center">${badge(v.status)}${v.status !== 'approved' ? `<button class="btn sm green" data-dv="${v.id}" data-act="approve">Approve</button>` : `<button class="btn sm ghost" data-dv="${v.id}" data-act="block">Block</button>`}<button class="btn sm ghost" data-dv="${v.id}" data-act="remove">Remove</button></div></div>`).join('');
@@ -1654,6 +1701,7 @@ async function adminAgent(render, id, month) {
     if (!confirm('Reopen today for this agent? They can add customers and check out again.')) return;
     try { await api('api_reopen_day', T({ p_id: b.dataset.reo, p_approve: true })); toast('Day reopened ✓'); again(); } catch (err) { if (err.message !== '__handled__') toast(err.message, 1); }
   }));
+  document.querySelectorAll('[data-cph]').forEach(b => b.onclick = () => showCheckoutPhotos(b.dataset.cph, e.full_name, b.dataset.day));
   const tdy = d.attendance.find(a => a.work_date === todayStr() && a.check_out_at && a.reopen_requested_at);
   if (tdy) { const bx = document.createElement('div'); bx.className = 'msg show info'; bx.innerHTML = `This agent checked out at ${tm(tdy.check_out_at)} and asks to reopen today. <button class="btn sm green" data-reo2="${tdy.id}" style="margin-inline-start:8px">Reopen day</button>`; $('#aMonth').before(bx);
     bx.querySelector('[data-reo2]').onclick = ev => busy(ev.target, async () => { try { await api('api_reopen_day', T({ p_id: tdy.id, p_approve: true })); toast('Day reopened ✓'); again(); } catch (err) { if (err.message !== '__handled__') toast(err.message, 1); } }); }
