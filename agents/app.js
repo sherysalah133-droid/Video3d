@@ -3,7 +3,7 @@
 const API_URL = 'https://hsxjcmoocmbubjazoosz.supabase.co/rest/v1/rpc/';
 const API_KEY = 'sb_publishable_DPEti2Oza3YzbniP12G4nw_pKQURwC3';
 const TZ = 'Africa/Cairo';
-const APP_VERSION = '20261220113641';
+const APP_VERSION = '20261220114325';
 const LOCALE = typeof AR !== 'undefined' && AR ? 'ar-EG-u-nu-latn' : 'en-GB';
 if (typeof langBtn === 'undefined') window.langBtn = () => '';
 const APP = document.body.dataset.app || 'main';
@@ -22,7 +22,11 @@ const ADMIN_MAP = { overview: 'a_home', approvals: 'a_appr', team: 'a_team', rep
 function goMgr(tab, arg) { if (PANEL) go(ADMIN_MAP[tab] || 'a_home', arg); else go('mgr', tab); }
 
 /* ============ STATE ============ */
-const S = { token: store('TRU_TOKEN'), me: null, cfg: null, view: null, gps: null, gpsWatch: null, cache: {} };
+// each app keeps its own sign-in, so signing in to one app never signs you in to another
+const TOKEN_KEY = APP === 'main' ? 'TRU_TOKEN' : 'TRU_TOKEN_' + APP;
+if (APP !== 'main' && !store(TOKEN_KEY) && store('TRU_TOKEN') && !store('TRU_TOKEN_SPLIT_' + APP)) store(TOKEN_KEY, store('TRU_TOKEN'));
+store('TRU_TOKEN_SPLIT_' + APP, '1');
+const S = { token: store(TOKEN_KEY), me: null, cfg: null, view: null, gps: null, gpsWatch: null, cache: {} };
 
 function store(k, v) {
   try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; }
@@ -178,21 +182,21 @@ function showLogin(note, kind) {
   <label>Password</label><div class="ifld"><span class="ic">${AUTH_IC.lock}</span><input id="pw" type="password" autocomplete="current-password" placeholder="Enter your password"><button type="button" class="eye" data-eye="pw" aria-label="Show password">${AUTH_IC.eye}</button></div>
   <button class="btn" id="lb">Sign In</button>
   <button class="link fgL" id="toForgot">Forgot password?</button>
-  <div class="or"><span>or</span></div>
-  <button class="btn ghost" id="toSignup">First time? Create an account</button></div>
+  ${ATT_APP ? '' : `<div class="or"><span>or</span></div>
+  <button class="btn ghost" id="toSignup">First time? Create an account</button>`}</div>
   <div class="aFoot">${APP === 'main' ? '<button class="link" id="toWelcome">← Back to welcome page</button>' : ''}${langBtn()}</div>`);
   bindAuthShell();
   if (note) msg('lm', note, kind || 'info');
   const go = () => guard($('#lb'), 'lm', async () => {
     const email = $('#em').value.trim().toLowerCase(), pass = $('#pw').value;
     if (!email || !pass) throw new Error('Please enter your email and password.');
-    const r = await api('api_login', { p_email: email, p_password: pass, p_device_id: deviceId(), p_device_label: deviceLabel() });
+    const r = await api('api_login', { p_email: email, p_password: pass, p_device_id: deviceId(), p_device_label: deviceLabel(), p_app: APP });
     store('TRU_LOGIN_EMAIL', email);
     if (!r.ok) { msg('lm', r.message, r.device_pending ? 'info' : 'error'); return; }
-    S.token = r.token; store('TRU_TOKEN', r.token); await boot();
+    S.token = r.token; store(TOKEN_KEY, r.token); await boot();
   });
   $('#lb').onclick = go; $('#pw').onkeydown = e => { if (e.key === 'Enter') go(); };
-  $('#toSignup').onclick = showSignup;
+  if ($('#toSignup')) $('#toSignup').onclick = showSignup;
   $('#toForgot').onclick = showForgot;
   if (store(FG_KEY)) api('api_forgot_status', { p_key: store(FG_KEY) }).then(r => {
     const b = $('#toForgot'); if (!b) return;
@@ -231,7 +235,7 @@ function showForgotAsk(note) {
   $('#fb').onclick = () => guard($('#fb'), 'fm', async () => {
     const email = $('#fe').value.trim().toLowerCase();
     if (!email || !$('#fp').value.trim()) throw new Error('Please enter your email and mobile number.');
-    const r = await api('api_forgot_password', { p_email: email, p_phone: $('#fp').value });
+    const r = await api('api_forgot_password', { p_email: email, p_phone: $('#fp').value, p_app: APP });
     store('TRU_LOGIN_EMAIL', email); store(FG_KEY, r.key);
     showForgotWait();
   });
@@ -262,7 +266,7 @@ function showForgotSet(key) {
   });
 }
 function showSignup() {
-  $('#app').innerHTML = authShell(`<h1>Create account</h1><div class="sub">Your manager will approve it</div>
+  $('#app').innerHTML = authShell(`<h1>Create account</h1><div class="sub">${APP === 'managers' || ADMIN_APP ? 'The admin will approve it' : 'Your manager will approve it'}</div>
   <div class="card"><div id="sm" class="msg"></div>
   <label>Full name</label><input id="fn" autocomplete="name">
   <label>Email</label><input id="em" type="email" placeholder="name@example.com">
@@ -280,13 +284,13 @@ function showSignup() {
   $('#toAdmin').onclick = () => { $('#scBox').classList.remove('hide'); $('#toAdmin').remove(); };
   $('#sb').onclick = () => guard($('#sb'), 'sm', async () => {
     if ($('#pw').value !== $('#pw2').value) throw new Error('Passwords do not match.');
-    const r = await api('api_signup', { p_email: $('#em').value, p_password: $('#pw').value, p_full_name: $('#fn').value, p_phone: $('#ph').value, p_employee_code: null, p_team: $('#tm').value, p_setup_code: ($('#sc').value || '').trim() || null });
+    const r = await api('api_signup', { p_email: $('#em').value, p_password: $('#pw').value, p_full_name: $('#fn').value, p_phone: $('#ph').value, p_employee_code: null, p_team: $('#tm').value, p_setup_code: ($('#sc').value || '').trim() || null, p_app: APP });
     store('TRU_LOGIN_EMAIL', $('#em').value.trim().toLowerCase());
     showLogin(r.message, 'ok');
   });
 }
 function signOutLocal(note) {
-  S.token = null; S.me = null; store('TRU_TOKEN', null); stopGps(); closeModal(); showLogin(note);
+  S.token = null; S.me = null; store(TOKEN_KEY, null); stopGps(); closeModal(); showLogin(note);
 }
 async function signOut() { try { await api('api_logout', T()); } catch (e) {} signOutLocal('You signed out.'); }
 
@@ -296,7 +300,7 @@ async function boot() {
   $('#app').innerHTML = '<div class="loading"><span class="spin"></span></div>';
   try { S.cfg = await api('api_config', T()); S.me = S.cfg.employee; }
   catch (e) { if (e.message !== '__handled__') { $('#app').innerHTML = `<div class="wrap"><div class="card center"><p>${esc(e.message)}</p><button class="btn" onclick="boot()">Try again</button></div></div>`; } return; }
-  const wrongApp = () => { const [n, path] = ROLE_APP[S.me.role]; $('#app').innerHTML = `<div class="wrap"><div class="authCard"><div class="logo big">TRU</div><h1>Use ${esc(n)}</h1><div class="sub">Your account (${esc(ROLE_NAME[S.me.role])}) uses the ${esc(n)} app.</div><a class="btn" href="${BASE + path}">Open ${esc(n)}</a><button class="btn ghost" id="so2">Sign out</button></div></div>`; $('#so2').onclick = () => signOut(); };
+  const wrongApp = () => { $('#app').innerHTML = `<div class="wrap"><div class="authCard"><div class="logo big">TRU</div><h1>Not an account for this app</h1><div class="sub">You are signed in with your ${esc(ROLE_NAME[S.me.role])} account. Sign out, then sign in with your account for ${esc(APP_INFO ? APP_INFO.name : 'TRU Finance')}. No account here yet? Tap “Create an account”.</div><button class="btn" id="so2">Sign out</button></div></div>`; $('#so2').onclick = () => signOutLocal(); };
   const wantHourly = HOURLY_APP && location.hash === '#hourly' && ['admin', 'manager'].includes(S.me.role);
   if (HOURLY_APP && ['admin', 'manager'].includes(S.me.role)) pushResync();
   if (VIEW_APP) { if (!APP_INFO.roles.includes(S.me.role)) return wrongApp(); return wantHourly ? go('a_hourly') : go(ATT_APP ? 'at_live' : APP === 'leaders' && S.me.role === 'leader' ? 'today' : 'a_home'); }
@@ -881,7 +885,7 @@ async function mgrApprovals(render) {
   ${adm ? `<div class="hTiles">${aTile('user', 'New accounts', p.accounts.length, 'waiting')}${aTile('device', 'New devices', p.devices.length, 'waiting')}${aTile('lock', 'Passwords', np, 'waiting')}${aTile('leave', 'Leaves', p.leaves.length, 'waiting')}</div>` : ''}
   ${MGA ? `<div class="hTiles three">${aTile('user', 'New accounts', p.accounts.length, 'waiting')}${aTile('device', 'New devices', p.devices.length, 'waiting')}<div id="roTile">${aTile('lock', 'Reopen requests', '…', 'today')}</div></div>` : ''}
   <div id="reopen"></div>
-  ${acc ? `<div class="card"><h2 class="hH">${svg('user')}New accounts <span class="cnt">${p.accounts.length}</span></h2><div class="list">${p.accounts.map(a => `<div class="item hC"><div class="av sm" data-notr>${esc(ini(a.full_name))}</div><div class="hCm"><div class="t" data-notr>${esc(a.full_name)}</div><div class="d">${esc(a.email)} · ${esc(a.phone || '')} · Team ${esc(a.team || '—')}</div></div>${yn('acc', a.id)}</div>`).join('') || '<div class="empty">Nothing waiting.</div>'}</div></div>
+  ${acc ? `<div class="card"><h2 class="hH">${svg('user')}New accounts <span class="cnt">${p.accounts.length}</span></h2><div class="list">${p.accounts.map(a => `<div class="item hC"><div class="av sm" data-notr>${esc(ini(a.full_name))}</div><div class="hCm"><div class="t" data-notr>${esc(a.full_name)}</div><div class="d">${esc(a.email)} · ${esc(a.phone || '')} · Team ${esc(a.team || '—')}</div>${a.role && a.role !== 'agent' ? `<span class="badge b-late">Wants: ${esc(ROLE_NAME[a.role] || a.role)}</span>` : ''}</div>${yn('acc', a.id)}</div>`).join('') || '<div class="empty">Nothing waiting.</div>'}</div></div>
   <div class="card"><h2 class="hH">${svg('device')}New devices <span class="cnt">${p.devices.length}</span></h2><div class="list">${p.devices.map(d => `<div class="item hC"><div class="av sm" data-notr>${esc(ini(d.full_name))}</div><div class="hCm"><div class="t" data-notr>${esc(d.full_name)}</div><div class="d">${esc(d.label || 'Unknown device')} · ${dt(d.created_at)} ${tm(d.created_at)}${d.other_devices ? ` · <span style="color:var(--warn)">already has ${d.other_devices} approved device(s)</span>` : ''}</div></div>${yn('dev', d.id)}</div>`).join('') || '<div class="empty">Nothing waiting.</div>'}</div></div>
 ${(p.passwords || []).length || acc ? `  <div class="card"><h2 class="hH">${svg('lock')}Password changes <span class="cnt">${np}</span></h2><div class="list">${(p.passwords || []).map(r => `<div class="item hC"><div class="av sm" data-notr>${esc(ini(r.full_name))}</div><div class="hCm"><div class="t" data-notr>${esc(r.full_name)}</div><div class="d">${esc(r.email)} · Team ${esc(r.team || '—')} · ${dt(r.created_at)} ${tm(r.created_at)}</div></div>${yn('pw', r.id)}</div>`).join('') || '<div class="empty">Nothing waiting.</div>'}</div></div>` : ''}` : ''}
   ${MGA ? '' : `<div class="card"><h2 class="hH">${svg('leave')}Leave requests <span class="cnt">${p.leaves.length}</span></h2>${p.leaves.length ? '' : '<div class="empty">Nothing waiting.</div>'}</div>`}
