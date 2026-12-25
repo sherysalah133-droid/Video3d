@@ -3,7 +3,7 @@
 const API_URL = 'https://hsxjcmoocmbubjazoosz.supabase.co/rest/v1/rpc/';
 const API_KEY = 'sb_publishable_DPEti2Oza3YzbniP12G4nw_pKQURwC3';
 const TZ = 'Africa/Cairo';
-const APP_VERSION = '20261225175504';
+const APP_VERSION = '20261225232238';
 const LOCALE = typeof AR !== 'undefined' && AR ? 'ar-EG-u-nu-latn' : 'en-GB';
 if (typeof langBtn === 'undefined') window.langBtn = () => '';
 const APP = document.body.dataset.app || 'main';
@@ -30,6 +30,14 @@ const S = { token: store(TOKEN_KEY), me: null, cfg: null, view: null, gps: null,
 
 function store(k, v) {
   try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; }
+}
+// company-wide switches and names the admin sets in Settings (cached so the first screen needs no wait)
+let PUB = (() => { try { return JSON.parse(store('TRU_PUB') || 'null'); } catch (e) { return null; } })() || { features: {}, labels: {}, shift_hours: 9 };
+const FEAT = k => !(PUB.features && PUB.features[k] === false);
+const SHIFT_MIN = () => Math.round(Number((S.cfg && S.cfg.shift_hours) || PUB.shift_hours || 9) * 60);
+async function loadPub() {
+  try { const r = await api('api_public_config', {}); if (!r || !r.features) return; const was = JSON.stringify(PUB); PUB = r; store('TRU_PUB', JSON.stringify(r));
+    if (typeof setLabels === 'function') setLabels(r.labels || {}); return was !== JSON.stringify(r); } catch (e) { return false; }
 }
 function deviceId() {
   let d = store('TRU_DEVICE_ID');
@@ -181,8 +189,8 @@ function showLogin(note, kind) {
   <label>Email</label><div class="ifld"><span class="ic">${AUTH_IC.mail}</span><input id="em" type="email" autocomplete="username" placeholder="name@example.com" value="${esc(store('TRU_LOGIN_EMAIL') || '')}"></div>
   <label>Password</label><div class="ifld"><span class="ic">${AUTH_IC.lock}</span><input id="pw" type="password" autocomplete="current-password" placeholder="Enter your password"><button type="button" class="eye" data-eye="pw" aria-label="Show password">${AUTH_IC.eye}</button></div>
   <button class="btn" id="lb">Sign In</button>
-  <button class="link fgL" id="toForgot">Forgot password?</button>
-  ${ATT_APP ? '' : `<div class="or"><span>or</span></div>
+  ${FEAT('forgot') || ADMIN_APP ? '<button class="link fgL" id="toForgot">Forgot password?</button>' : ''}
+  ${ATT_APP || !ADMIN_APP && !FEAT('signup_' + APP) ? '' : `<div class="or"><span>or</span></div>
   <button class="btn ghost" id="toSignup">First time? Create an account</button>`}</div>
   <div class="aFoot">${APP === 'main' ? '<button class="link" id="toWelcome">← Back to welcome page</button>' : ''}${langBtn()}</div>`);
   bindAuthShell();
@@ -197,7 +205,7 @@ function showLogin(note, kind) {
   });
   $('#lb').onclick = go; $('#pw').onkeydown = e => { if (e.key === 'Enter') go(); };
   if ($('#toSignup')) $('#toSignup').onclick = showSignup;
-  $('#toForgot').onclick = showForgot;
+  if ($('#toForgot')) $('#toForgot').onclick = showForgot;
   if (store(FG_KEY)) api('api_forgot_status', { p_key: store(FG_KEY) }).then(r => {
     const b = $('#toForgot'); if (!b) return;
     if (r.status === 'approved') { b.textContent = tr('Approved: set your new password'); b.classList.add('fgOk'); }
@@ -300,6 +308,7 @@ async function signOut() { try { await api('api_logout', T()); } catch (e) {} si
 
 /* ============ BOOT & NAV ============ */
 async function boot() {
+  if (!boot.pub) { boot.pub = 1; const first = !store('TRU_PUB'); const p = loadPub(); if (first) await p; }
   if (!S.token) return APP === 'main' ? showLanding() : showLogin();
   $('#app').innerHTML = '<div class="loading"><span class="spin"></span></div>';
   try { S.cfg = await api('api_config', T()); S.me = S.cfg.employee; }
@@ -421,29 +430,30 @@ async function photoFn(body) {
   return j;
 }
 function checkoutPhotos(a, left, end, ds) {
-  const ph = { app: null, aramex: null }, LA = ds.left_approved, LR = ds.left_rejected, early = LA + LR - ds.today_approved - ds.today_rejected;
+  const ph = { app: null, aramex: null }, LA = ds ? ds.left_approved : 0, LR = ds ? ds.left_rejected : 0, early = ds ? LA + LR - ds.today_approved - ds.today_rejected : 0, PH = FEAT('checkout_photos');
   const step = (k, n, title, hint) => `<div class="cpS" id="cp_${k}"><div class="cpN">${n}</div><div class="cpB"><b>${title}</b><small>${hint}</small>
     <div class="cpP hide"><img alt=""><button class="link" style="width:auto;margin:6px 0 0" data-re="${k}">Retake</button></div>
     <label class="btn sm cpT"><input type="file" accept="image/*" capture="environment" data-k="${k}" hidden>📷 <span>Take photo</span></label></div></div>`;
-  modal(`<h2>Before you check out</h2><div class="sub">Hand in your applications and take 2 photos</div><div id="cpm" class="msg"></div>
-    <div class="dlBox"><div class="dlH">Applications not handed in yet</div>
+  modal(`<h2>Before you check out</h2><div class="sub">${!ds ? 'Take 2 photos of today\'s applications' : PH ? 'Hand in your applications and take 2 photos' : 'Hand in your applications'}</div><div id="cpm" class="msg"></div>
+    ${ds ? `<div class="dlBox"><div class="dlH">Applications not handed in yet</div>
       <div class="dlG"><div class="ok"><b>${LA}</b><span>Approved</span></div><div class="rj"><b>${LR}</b><span>Rejected</span></div></div>
       <div class="dlS"><span>Today: ${ds.today_approved} approved · ${ds.today_rejected} rejected</span>${early > 0 ? `<span class="dlW">${early} from earlier days still not handed in</span>` : ''}${ds.deliv_approved + ds.deliv_rejected ? `<span>Handed in before: ${ds.deliv_approved} approved · ${ds.deliv_rejected} rejected</span>` : ''}</div>
       <b class="dlQ">How many are you handing in now?</b>
       <div class="row"><div><label>Approved</label><input id="dA" type="number" inputmode="numeric" min="0" max="${LA}" value="${LA}"></div><div><label>Rejected</label><input id="dR" type="number" inputmode="numeric" min="0" max="${LR}" value="${LR}"></div></div>
-      <div class="dlL" id="dlL"></div></div>
+      <div class="dlL" id="dlL"></div></div>` : ''}
     <div id="cpSteps">${step('app', 1, 'The applications', 'All of today’s applications, clear and readable')}
     ${step('aramex', 2, 'In the Aramex envelope', 'The applications inside the Aramex envelope, with the policy showing')}</div>
     ${left > 0 ? `<div class="msg show info">Your shift ends at ${tm(end.toISOString())}. Checking out now is ${left} min early and will be recorded as leaving early.</div>` : ''}
     <button class="btn" id="cpGo" disabled>Check out</button><button class="btn ghost" onclick="closeModal()">Cancel</button>`);
   const num = (id, mx) => Math.max(0, Math.min(mx, parseInt($(id).value, 10) || 0));
-  const ready = () => { const dA = num('#dA', LA), dR = num('#dR', LR), n = dA + dR, rest = LA - dA + LR - dR;
+  const ready = () => { if (!ds) { $('#cpGo').disabled = !(ph.app && ph.aramex); return; }
+    const dA = num('#dA', LA), dR = num('#dR', LR), n = dA + dR, rest = LA - dA + LR - dR;
     $('#dlL').className = 'dlL' + (rest ? '' : ' ok');
     $('#dlL').textContent = rest ? tr(`After this: ${rest} still not handed in (${LA - dA} approved · ${LR - dR} rejected)`) : tr('All applications handed in ✓');
-    $('#cpSteps').classList.toggle('hide', !n);
-    $('#cpGo').disabled = n > 0 && !(ph.app && ph.aramex);
+    $('#cpSteps').classList.toggle('hide', !n || !PH);
+    $('#cpGo').disabled = PH && n > 0 && !(ph.app && ph.aramex);
     $('#cpGo').textContent = tr(n ? 'Check out' : 'Check out without handing in'); };
-  ['#dA', '#dR'].forEach(id => $(id).oninput = ready);
+  if (ds) ['#dA', '#dR'].forEach(id => $(id).oninput = ready);
   document.querySelectorAll('.cpS input[type=file]').forEach(inp => inp.onchange = async () => {
     const k = inp.dataset.k, f = inp.files[0]; if (!f) return;
     try { const r = await readFile(f); if (r.mime !== 'image/jpeg') throw new Error('Please take a photo.'); ph[k] = r;
@@ -454,10 +464,10 @@ function checkoutPhotos(a, left, end, ds) {
   document.querySelectorAll('.cpS [data-re]').forEach(b => b.onclick = () => $('#cp_' + b.dataset.re + ' input').click());
   ready();
   $('#cpGo').onclick = () => guard($('#cpGo'), 'cpm', async () => {
-    const dA = num('#dA', LA), dR = num('#dR', LR);
-    if (String(dA) !== $('#dA').value.trim() || String(dR) !== $('#dR').value.trim()) { $('#dA').value = dA; $('#dR').value = dR; ready(); throw new Error(tr(`You have ${LA} approved and ${LR} rejected applications to hand in.`)); }
+    const dA = ds ? num('#dA', LA) : null, dR = ds ? num('#dR', LR) : null;
+    if (ds && String(dA) !== $('#dA').value.trim() || String(dR) !== $('#dR').value.trim()) { $('#dA').value = dA; $('#dR').value = dR; ready(); throw new Error(tr(`You have ${LA} approved and ${LR} rejected applications to hand in.`)); }
     let p1 = {}, p2 = {};
-    if (dA + dR) { $('#cpGo').textContent = tr('Uploading photos…');
+    if (PH && (!ds || dA + dR)) { $('#cpGo').textContent = tr('Uploading photos…');
       [p1, p2] = await Promise.all(['app', 'aramex'].map(k => photoFn({ action: 'upload', kind: k, mime: 'image/jpeg', data: ph[k].data }))); }
     const p = await getOnce();
     const r = await api('api_check_out', T({ p_lat: p && p.lat, p_lng: p && p.lng, p_photo_app: p1.path || null, p_photo_aramex: p2.path || null, p_deliv_approved: dA, p_deliv_rejected: dR }));
@@ -559,8 +569,9 @@ async function viewToday() {
     });
     $('#ob').onclick = () => guard($('#ob'), 'om', async () => {
       const end = shiftEnd(a), left = end ? Math.ceil((end - new Date()) / 60000) : 0;
-      const ds = S.me.role === 'agent' ? await api('api_delivery_status', T()) : null;
+      const ds = S.me.role === 'agent' && FEAT('delivery') ? await api('api_delivery_status', T()) : null;
       if (ds && ds.left_approved + ds.left_rejected > 0) return checkoutPhotos(a, left, end, ds);
+      if (!ds && S.me.role === 'agent' && FEAT('checkout_photos') && d.today_sales > 0) return checkoutPhotos(a, left, end, null);
       if (!confirm(left > 0 ? `Your shift ends at ${tm(end.toISOString())}. Checking out now is ${left} min early and will be recorded as leaving early (counts as late).\n\nAfter checking out you cannot sign in to work again today without approval. Check out anyway?` : 'Check out now? After checking out you cannot add customers or sign in to work again today without approval.')) return;
       const p = await getOnce();
       const r = await api('api_check_out', T(Object.assign({ p_lat: p && p.lat, p_lng: p && p.lng }, ds ? { p_deliv_approved: 0, p_deliv_rejected: 0 } : {})));
@@ -846,7 +857,7 @@ function lateByAgent(o, date) {
 }
 // applications handed in (Aramex) vs still with the agent, from approved + rejected customers
 function dlLine(a) {
-  const u = a.dl; if (!u) return '';
+  const u = a.dl; if (!u || !FEAT('delivery')) return '';
   const rest = u.left_approved + u.left_rejected, today = a.deliv_approved != null ? a.deliv_approved + a.deliv_rejected : null;
   if (!rest && today == null) return '';
   return `<div class="dlLn ${rest ? '' : 'ok'}">${today != null ? `<span>Handed in today: ${a.deliv_approved} approved · ${a.deliv_rejected} rejected</span>` : ''}${rest ? `<span class="dlW">Not handed in: ${rest} (${u.left_approved} approved · ${u.left_rejected} rejected)</span>` : '<span>All applications handed in ✓</span>'}</div>`;
@@ -860,7 +871,7 @@ function dlCard(u) {
 // per-agent customers for one day: totals by status, what is left to the daily target, and when the shift ends
 function custByAgent(o, date) {
   const dtg = o.daily_target || 0, Z = { approved: 0, pending: 0, rejected: 0, refused: 0 };
-  const endAt = a => { if (!a.shift_start) return ''; const [h, m] = a.shift_start.split(':').map(Number); return `${String((h + 9) % 24).padStart(2, '0')}:${String(m).padStart(2, '0')}`; };
+  const endAt = a => { if (!a.shift_start) return ''; const [h, m] = a.shift_start.split(':').map(Number); const t = h * 60 + m + SHIFT_MIN(); return `${String(Math.floor(t / 60) % 24).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`; };
   const rows = o.agents.filter(a => a.check_in_at || a.sales).map(a => Object.assign({}, a, { st: Object.assign({}, Z, a.st || {}) }));
   const done = rows.filter(a => dtg && a.sales >= dtg).length;
   modal(`<h2>${date === todayStr() ? 'Customers today' : `Customers on ${dt(date)}`}</h2>
@@ -903,7 +914,7 @@ async function mgrOverview(render, date) {
     <div class="hGoal"><div class="ring big" style="--p:${Math.min(100, pIn)}"><b>${pIn}%</b></div><div><small>Checked in</small><b><span class="y">${o.checked_in}</span> / ${o.active_agents}</b><span>${notIn.length} not in yet</span></div></div></div>
   ${MG ? (o.pending_accounts + o.pending_devices + (o.pending_passwords || 0) + (o.pending_reopens || 0) ? `<div class="msg show info" style="cursor:pointer" id="pend">Waiting for you: ${o.pending_accounts} accounts · ${o.pending_devices} devices · ${o.pending_passwords ? `${o.pending_passwords} passwords · ` : ''}${o.pending_reopens || 0} reopen requests → Review</div>` : '')
     : (o.pending_accounts + o.pending_devices + (o.pending_passwords || 0) + o.pending_leaves) ? `<div class="msg show info" style="cursor:pointer" id="pend">Waiting for you: ${isAdmin() ? `${o.pending_accounts} accounts · ${o.pending_devices} devices · ${o.pending_passwords || 0} passwords · ` : ''}${o.pending_leaves} leave requests → Review</div>` : ''}
-  ${HOURLY_APP && ['admin', 'manager'].includes(S.me.role) && date === todayStr() ? hourlyCard() : ''}
+  ${HOURLY_APP && FEAT('hourly') && ['admin', 'manager'].includes(S.me.role) && date === todayStr() ? hourlyCard() : ''}
   <div class="hTiles"><div class="tapT" id="tCust">${tile('list', 'Customers', o.sales, `${date === todayStr() ? 'added today' : 'added'} · tap for details`)}</div><div class="tapT" id="tAppr">${tile('check', 'Approved', o.approved ?? 0, `${pctOf(o.approved ?? 0, o.sales)}% of customers`)}</div><div class="tapT" id="tLate">${tile('hist', 'Late', o.late, 'arrived late · tap for details')}</div>${tile('out', 'Not in', notIn.length, `${onLeave} on leave`)}</div>
   ${SX ? `<div class="secs">
     ${LD ? sec('h_board', 'chart', 'My team this month', '<span id="bdSum">…</span>', '<div id="tmBoard"><div class="loading"><span class="spin"></span></div></div>') : ''}
@@ -1509,7 +1520,10 @@ function editLocation(l) {
 }
 async function mgrSettings(render) {
   const s = await api('api_admin_settings', T({ p_updates: null }));
-  const F = [['daily_target', 'Daily customer target per agent'], ['monthly_target', 'Default monthly target per agent (approved customers)'], ['late_grace_minutes', 'Late after (minutes past shift start)'], ['max_gps_accuracy_m', 'Reject GPS weaker than (meters)'], ['mall_edge_tolerance_m', 'Extra meters allowed at the mall edge (GPS error)'], ['permissions_per_month', 'Permissions allowed per month'], ['permission_max_hours', 'Max hours per permission'], ['annual_leave_days', 'Annual leave days for new agents'], ['session_days', 'Stay signed in (days)']];
+  const F = [['daily_target', 'Daily customer target per agent'], ['monthly_target', 'Default monthly target per agent (approved customers)'], ['late_grace_minutes', 'Late after (minutes past shift start)'], ['max_gps_accuracy_m', 'Reject GPS weaker than (meters)'], ['mall_edge_tolerance_m', 'Extra meters allowed at the mall edge (GPS error)'], ['permissions_per_month', 'Permissions allowed per month'], ['permission_max_hours', 'Max hours per permission'], ['annual_leave_days', 'Annual leave days for new agents'], ['session_days', 'Stay signed in (days)'], ['shift_hours', 'Shift length (hours)'], ['hourly_start', 'Send from (hour, 0–23)'], ['hourly_end', 'Send until (hour, 24 = 12 midnight)']];
+  const on = k => s[k] !== 'false', chk = (id, k, t, d) => `<label class="sChk"><input id="${id}" data-f="${k}" type="checkbox" ${on(k) ? 'checked' : ''}><span>${t}${d ? `<small>${d}</small>` : ''}</span></label>`;
+  let labels = {}; try { labels = JSON.parse(s.labels || '{}') || {}; } catch (e) {}
+  const NAMES = [['Approved', 'مقبول'], ['Pending', 'قيد المراجعة'], ['Rejected', 'مرفوض'], ['Refused', 'رفض العميل'], ['Annual leave', 'إجازة سنوية'], ['Emergency leave', 'إجازة طارئة'], ['Sick leave', 'إجازة مرضية'], ['Permission (hours)', 'إذن (ساعات)']];
   const shifts = JSON.parse(s.shifts || '[]');
   const L = Object.fromEntries(F), fld = k => `<div class="sF"><label>${L[k]}</label><input data-k="${k}" type="number" inputmode="numeric" value="${esc(s[k])}"></div>`;
   const grp = (ic, t, keys, extra, sum) => sec('st_' + keys[0], ic, t, sum, `<div class="sGrid">${keys.map(fld).join('')}</div>${extra || ''}`);
@@ -1518,18 +1532,40 @@ async function mgrSettings(render) {
   ${grp('pin', 'Check-in & lateness', ['late_grace_minutes', 'max_gps_accuracy_m', 'mall_edge_tolerance_m'], `<label class="sChk"><input id="xco" type="checkbox" ${s.checkout_requires_location === 'true' ? 'checked' : ''}><span>Agents must be at their location to check out</span></label>`, `Late after ${esc(s.late_grace_minutes)} min · GPS ${esc(s.max_gps_accuracy_m)} m`)}
   ${grp('leave', 'Leaves & permissions', ['annual_leave_days', 'permissions_per_month', 'permission_max_hours'], '', `${esc(s.annual_leave_days)} days a year · ${esc(s.permissions_per_month)} permissions a month`)}
   ${grp('lock', 'Sign-in', ['session_days'], '', `Stay signed in ${esc(s.session_days)} days`)}
+  ${sec('st_checkout', 'check', 'Check-out & applications', `${on('checkout_photos_required') ? 'Photos on' : 'Photos off'} · ${on('feat_delivery') ? 'Hand-in on' : 'Hand-in off'}`, `
+    ${chk('xf_ph', 'checkout_photos_required', 'Agents take 2 photos before check-out', 'The applications, and the applications in the Aramex envelope with the policy')}
+    ${chk('xf_dl', 'feat_delivery', 'Agents hand in applications at check-out', 'They enter how many approved and rejected applications they hand in; the rest carries over')}
+    <div class="sF" style="margin-top:10px"><label>Count applications to hand in from</label><input id="xds" type="date" value="${esc(s.delivery_start || '')}"></div>
+    <button class="btn sm ghost" id="xdsT" style="margin-top:6px">Start counting from today</button>`)}
+  ${sec('st_hourly', 'bell', 'Hourly report', on('feat_hourly') ? `On · ${esc(s.hourly_start)}:00 → ${String(s.hourly_end) === '24' ? '12 midnight' : esc(s.hourly_end) + ':00'}` : 'Off', `
+    ${chk('xf_hr', 'feat_hourly', 'Send the hourly report to managers and admin')}<div class="sGrid">${['hourly_start', 'hourly_end'].map(fld).join('')}</div>`)}
+  ${sec('st_feat', 'menu', 'Apps & features', 'Turn features on or off', `
+    ${chk('xf_fg', 'feat_forgot', 'Forgot password', 'In the Agents, Team Leaders, Managers and Attendance apps (always on in the Admin app)')}
+    ${chk('xf_s1', 'feat_signup_main', 'Create account in the Agents app')}
+    ${chk('xf_s2', 'feat_signup_leaders', 'Create account in the Team Leaders app')}
+    ${chk('xf_s3', 'feat_signup_managers', 'Create account in the Managers app')}`)}
+  ${sec('st_names', 'edit', 'Names', 'Status and leave names in English and Arabic', `<div class="sub" style="margin:0 0 8px">Leave a box empty to keep the original name.</div>
+    <div class="nmT"><div class="nmH"><span>Original</span><span>English</span><span>عربي</span></div>${NAMES.map(([k, a]) => `<div class="nmR" data-nm="${esc(k)}"><span data-notr>${esc(k)}</span><input class="nmE" dir="ltr" data-notr placeholder="${esc(k)}" value="${esc((labels[k] || {}).en || '')}"><input class="nmA" dir="rtl" placeholder="${esc(a)}" value="${esc((labels[k] || {}).ar || '')}"></div>`).join('')}</div>`)}
   ${sec('st_shifts', 'hist', 'Shifts', shifts.map(sh => `${esc(sh.name)} ${esc(sh.start)}`).join(' · ') || 'No shifts yet', `<div id="xs">${shifts.map(sh => `<div class="row shift"><div><label>Name</label><input class="sn" value="${esc(sh.name)}" placeholder="Name"></div><div><label>Starts at</label><input class="st" type="time" value="${esc(sh.start)}"></div><button class="btn sm ghost xdel" title="Remove shift" style="flex:0 0 auto;width:auto;align-self:flex-end;margin:0">✕</button></div>`).join('')}</div>
-  <button class="btn sm ghost" id="xadd" style="margin-top:12px">+ Add shift</button>`)}</div>
+  <button class="btn sm ghost" id="xadd" style="margin-top:12px">+ Add shift</button><div class="sGrid" style="margin-top:12px">${fld('shift_hours')}</div>`)}</div>
   <button class="btn" id="xsave" style="margin-bottom:20px">Save Settings</button>`);
   $('#xadd').onclick = () => { const d = document.createElement('div'); d.className = 'row shift'; d.innerHTML = '<div><label>Name</label><input class="sn" placeholder="Name"></div><div><label>Starts at</label><input class="st" type="time"></div><button class="btn sm ghost xdel" title="Remove shift" style="flex:0 0 auto;width:auto;align-self:flex-end;margin:0">✕</button>'; $('#xs').appendChild(d); };
+  $('#xdsT').onclick = () => { if (confirm(tr('Start counting from today? Applications from before today will no longer show as not handed in. Press Save Settings after this.'))) $('#xds').value = todayStr(); };
   $('#xs').addEventListener('click', ev => { const b = ev.target.closest('.xdel'); if (b) b.closest('.shift').remove(); });
   $('#xsave').onclick = () => guard($('#xsave'), 'xm', async () => {
     const up = {}; document.querySelectorAll('#app input[data-k]').forEach(i => { if (i.value === '' || Number(i.value) < 0) { const d = i.closest('details'); if (d) d.open = true; throw new Error('Please fill all numbers.'); } up[i.dataset.k] = String(i.value); });
     up.checkout_requires_location = $('#xco').checked ? 'true' : 'false';
+    document.querySelectorAll('#app input[data-f]').forEach(i => { up[i.dataset.f] = i.checked ? 'true' : 'false'; });
+    const hs = Number(up.hourly_start), he = Number(up.hourly_end), sh8 = Number(up.shift_hours);
+    if (!(hs >= 0 && hs <= 23 && he >= 1 && he <= 24 && hs <= he)) { const dd = document.querySelector('[data-sec=st_hourly]'); if (dd) dd.open = true; throw new Error('Hourly report: “from” must be 0–23 and “until” 1–24, and from must not be after until.'); }
+    if (!(sh8 >= 1 && sh8 <= 16)) throw new Error('Shift length must be between 1 and 16 hours.');
+    if ($('#xds').value) up.delivery_start = $('#xds').value;
+    const lb = {}; document.querySelectorAll('.nmR').forEach(r => { const en = r.querySelector('.nmE').value.trim(), ar = r.querySelector('.nmA').value.trim(); if (en || ar) lb[r.dataset.nm] = { en, ar }; });
+    up.labels = JSON.stringify(lb);
     const sh = [...document.querySelectorAll('.shift')].map(r => ({ name: r.querySelector('.sn').value.trim(), start: r.querySelector('.st').value })).filter(x => x.name && x.start);
     if (!sh.length) throw new Error('Add at least one shift.');
     up.shifts = JSON.stringify(sh);
-    await api('api_admin_settings', T({ p_updates: up })); S.cfg = await api('api_config', T());
+    await api('api_admin_settings', T({ p_updates: up })); S.cfg = await api('api_config', T()); await loadPub();
     msg('xm', 'Settings saved.', 'ok'); toast('Settings saved ✓'); window.scrollTo(0, 0);
   });
 }
@@ -1547,9 +1583,9 @@ function adminRender(withBack) {
   };
 }
 const earlyBadge = (a, short) => a && a.early_minutes ? ` <span class="badge b-late">Left early ${a.early_minutes}${short ? 'm' : ' min'}</span>` : '';
-// shift start + 9 hours, in the company time zone (whatever the phone's own zone is)
+// shift start + the shift length from Settings (9 hours by default), in the company time zone (whatever the phone's own zone is)
 const shiftEnd = a => { if (!a || !a.shift_start) return null; const [h, m] = a.shift_start.split(':').map(Number);
-  const u = new Date(`${a.work_date || todayStr()}T00:00:00Z`); u.setUTCHours(h + 9, m, 0, 0);
+  const u = new Date(`${a.work_date || todayStr()}T00:00:00Z`); u.setUTCHours(h, m + SHIFT_MIN(), 0, 0);
   const off = new Date(u.toLocaleString('en-US', { timeZone: TZ })) - new Date(u.toLocaleString('en-US', { timeZone: 'UTC' }));
   return new Date(u.getTime() - off); };
 /* ---- shared: tile, chip filters + search + show-all for card lists ---- */
@@ -1719,7 +1755,7 @@ async function adminAgent(render, id, month) {
   <select id="aMonth" style="margin-bottom:12px">${months.map(m => `<option value="${m}" ${m === month ? 'selected' : ''}>${new Date(m + '-01T12:00:00').toLocaleDateString(LOCALE, { month: 'long', year: 'numeric' })}</option>`).join('')}</select>
   <div class="grid"><div class="stat y"><small>Days worked</small><b>${t.days}</b></div><div class="stat"><small>Late days</small><b>${t.late_days} <span class="muted" style="font-size:14px">· ${t.late_minutes} min</span></b></div><div class="stat"><small>Applications</small><b>${t.sales}</b></div>${t.approved != null ? `<div class="stat"><small>Target · achieved</small><b>${t.approved} <span class="muted" style="font-size:14px">/ ${t.target ?? '—'}</span></b>${t.target ? `<div class="bar"><i style="width:${Math.min(100, Math.round(t.approved / t.target * 100))}%"></i></div><div class="muted" style="font-size:12px;margin-top:6px">${Math.round(t.approved / t.target * 100)}% achieved</div>` : ''}</div>` : ''}</div>
   ${t.approved != null ? statusBoxes(t, 'Customers this month') : ''}
-  ${d.delivery ? dlCard(d.delivery) : ''}
+  ${d.delivery && FEAT('delivery') ? dlCard(d.delivery) : ''}
   <div class="tabs">${(d.can_edit ? [['day', 'Day report'], ['att', 'Attendance'], ['cus', 'Customers'], ['lv', 'Leaves'], ['dev', 'Devices']] : [['day', 'Day report'], ['att', 'Attendance'], ['cus', 'Customers'], ['lv', 'Leaves']]).map(([k, l]) => `<button data-at="${k}" class="${k === tab ? 'on' : ''}">${l}</button>`).join('')}</div>
   <div id="agDay" class="${tab === 'day' ? '' : 'hide'}"></div>
   <div class="card ${tab === 'att' ? '' : 'hide'}"><div class="row" style="align-items:center"><h2 style="flex:2;margin:0">Attendance</h2>${d.can_edit ? '<button class="btn sm" id="aAdd" style="flex:0 0 auto">+ Add day</button>' : ''}</div><div class="tbl" style="margin-top:10px"><table><thead><tr><th>Date</th><th>Shift</th><th>Location</th><th>In</th><th>Out</th><th>Status</th><th>Apps</th><th></th></tr></thead><tbody>${att || '<tr><td colspan="8" class="muted center">No attendance this month.</td></tr>'}</tbody></table></div></div>

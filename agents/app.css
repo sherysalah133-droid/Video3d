@@ -437,3 +437,11 @@ input,select,textarea{background:#fff}
 .dlQ{display:block;margin:6px 0 2px}
 .dlL{font-size:13px;font-weight:700;color:#b45309;margin-top:4px}.dlL.ok{color:#16a34a}
 .dlLn{display:flex;flex-direction:column;gap:2px;font-size:13px;margin:6px 0;color:var(--muted)}.dlLn.ok{color:#16a34a}
+
+/* admin settings: switches with a note, names table */
+.sChk span small{display:block;color:var(--muted);font-size:12px;font-weight:400;margin-top:2px}
+.nmT{display:flex;flex-direction:column;gap:6px}
+.nmH,.nmR{display:grid;grid-template-columns:1.1fr 1fr 1fr;gap:6px;align-items:center}
+.nmH span{font-size:12px;color:var(--muted);font-weight:700}
+.nmR>span{font-size:13px;font-weight:600}
+.nmR input{margin:0;min-height:40px;padding:8px 10px;font-size:14px}
