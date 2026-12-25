@@ -424,3 +424,16 @@ input,select,textarea{background:#fff}
 @media(max-width:520px){.cpV{grid-template-columns:1fr}}
 .cpT.hide{display:none!important}
 .cpI img{max-height:60vh;object-fit:contain}
+
+/* applications hand-in (Aramex) */
+.dlBox{border:1px solid var(--line);border-radius:14px;padding:12px;margin:10px 0;background:#f7f9fc}
+.dlH{font-weight:800;margin-bottom:8px}
+.dlG{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.dlG>div{border-radius:12px;padding:10px;text-align:center;background:#fff;border:1px solid var(--line)}
+.dlG b{display:block;font-size:28px;line-height:1.1}.dlG span{font-size:13px;font-weight:700}.dlG small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+.dlG .ok b{color:#16a34a}.dlG .rj b{color:#dc2626}
+.dlS{display:flex;flex-direction:column;gap:2px;font-size:13px;color:var(--muted);margin:8px 0}
+.dlW{color:#b45309!important;font-weight:700}
+.dlQ{display:block;margin:6px 0 2px}
+.dlL{font-size:13px;font-weight:700;color:#b45309;margin-top:4px}.dlL.ok{color:#16a34a}
+.dlLn{display:flex;flex-direction:column;gap:2px;font-size:13px;margin:6px 0;color:var(--muted)}.dlLn.ok{color:#16a34a}

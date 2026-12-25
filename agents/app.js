@@ -3,7 +3,7 @@
 const API_URL = 'https://hsxjcmoocmbubjazoosz.supabase.co/rest/v1/rpc/';
 const API_KEY = 'sb_publishable_DPEti2Oza3YzbniP12G4nw_pKQURwC3';
 const TZ = 'Africa/Cairo';
-const APP_VERSION = '20261220153820';
+const APP_VERSION = '20261225175504';
 const LOCALE = typeof AR !== 'undefined' && AR ? 'ar-EG-u-nu-latn' : 'en-GB';
 if (typeof langBtn === 'undefined') window.langBtn = () => '';
 const APP = document.body.dataset.app || 'main';
@@ -420,17 +420,30 @@ async function photoFn(body) {
   if (!r.ok || j.error) throw new Error(j.error || 'Something went wrong. Please try again.');
   return j;
 }
-function checkoutPhotos(a, left, end) {
-  const ph = { app: null, aramex: null };
+function checkoutPhotos(a, left, end, ds) {
+  const ph = { app: null, aramex: null }, LA = ds.left_approved, LR = ds.left_rejected, early = LA + LR - ds.today_approved - ds.today_rejected;
   const step = (k, n, title, hint) => `<div class="cpS" id="cp_${k}"><div class="cpN">${n}</div><div class="cpB"><b>${title}</b><small>${hint}</small>
     <div class="cpP hide"><img alt=""><button class="link" style="width:auto;margin:6px 0 0" data-re="${k}">Retake</button></div>
     <label class="btn sm cpT"><input type="file" accept="image/*" capture="environment" data-k="${k}" hidden>📷 <span>Take photo</span></label></div></div>`;
-  modal(`<h2>Before you check out</h2><div class="sub">Take 2 photos of today's applications</div><div id="cpm" class="msg"></div>
-    ${step('app', 1, 'The applications', 'All of today’s applications, clear and readable')}
-    ${step('aramex', 2, 'In the Aramex envelope', 'The applications inside the Aramex envelope, with the policy showing')}
+  modal(`<h2>Before you check out</h2><div class="sub">Hand in your applications and take 2 photos</div><div id="cpm" class="msg"></div>
+    <div class="dlBox"><div class="dlH">Applications not handed in yet</div>
+      <div class="dlG"><div class="ok"><b>${LA}</b><span>Approved</span></div><div class="rj"><b>${LR}</b><span>Rejected</span></div></div>
+      <div class="dlS"><span>Today: ${ds.today_approved} approved · ${ds.today_rejected} rejected</span>${early > 0 ? `<span class="dlW">${early} from earlier days still not handed in</span>` : ''}${ds.deliv_approved + ds.deliv_rejected ? `<span>Handed in before: ${ds.deliv_approved} approved · ${ds.deliv_rejected} rejected</span>` : ''}</div>
+      <b class="dlQ">How many are you handing in now?</b>
+      <div class="row"><div><label>Approved</label><input id="dA" type="number" inputmode="numeric" min="0" max="${LA}" value="${LA}"></div><div><label>Rejected</label><input id="dR" type="number" inputmode="numeric" min="0" max="${LR}" value="${LR}"></div></div>
+      <div class="dlL" id="dlL"></div></div>
+    <div id="cpSteps">${step('app', 1, 'The applications', 'All of today’s applications, clear and readable')}
+    ${step('aramex', 2, 'In the Aramex envelope', 'The applications inside the Aramex envelope, with the policy showing')}</div>
     ${left > 0 ? `<div class="msg show info">Your shift ends at ${tm(end.toISOString())}. Checking out now is ${left} min early and will be recorded as leaving early.</div>` : ''}
     <button class="btn" id="cpGo" disabled>Check out</button><button class="btn ghost" onclick="closeModal()">Cancel</button>`);
-  const ready = () => { $('#cpGo').disabled = !(ph.app && ph.aramex); };
+  const num = (id, mx) => Math.max(0, Math.min(mx, parseInt($(id).value, 10) || 0));
+  const ready = () => { const dA = num('#dA', LA), dR = num('#dR', LR), n = dA + dR, rest = LA - dA + LR - dR;
+    $('#dlL').className = 'dlL' + (rest ? '' : ' ok');
+    $('#dlL').textContent = rest ? tr(`After this: ${rest} still not handed in (${LA - dA} approved · ${LR - dR} rejected)`) : tr('All applications handed in ✓');
+    $('#cpSteps').classList.toggle('hide', !n);
+    $('#cpGo').disabled = n > 0 && !(ph.app && ph.aramex);
+    $('#cpGo').textContent = tr(n ? 'Check out' : 'Check out without handing in'); };
+  ['#dA', '#dR'].forEach(id => $(id).oninput = ready);
   document.querySelectorAll('.cpS input[type=file]').forEach(inp => inp.onchange = async () => {
     const k = inp.dataset.k, f = inp.files[0]; if (!f) return;
     try { const r = await readFile(f); if (r.mime !== 'image/jpeg') throw new Error('Please take a photo.'); ph[k] = r;
@@ -439,11 +452,15 @@ function checkoutPhotos(a, left, end) {
     inp.value = ''; ready();
   });
   document.querySelectorAll('.cpS [data-re]').forEach(b => b.onclick = () => $('#cp_' + b.dataset.re + ' input').click());
+  ready();
   $('#cpGo').onclick = () => guard($('#cpGo'), 'cpm', async () => {
-    $('#cpGo').textContent = tr('Uploading photos…');
-    const [p1, p2] = await Promise.all(['app', 'aramex'].map(k => photoFn({ action: 'upload', kind: k, mime: 'image/jpeg', data: ph[k].data })));
+    const dA = num('#dA', LA), dR = num('#dR', LR);
+    if (String(dA) !== $('#dA').value.trim() || String(dR) !== $('#dR').value.trim()) { $('#dA').value = dA; $('#dR').value = dR; ready(); throw new Error(tr(`You have ${LA} approved and ${LR} rejected applications to hand in.`)); }
+    let p1 = {}, p2 = {};
+    if (dA + dR) { $('#cpGo').textContent = tr('Uploading photos…');
+      [p1, p2] = await Promise.all(['app', 'aramex'].map(k => photoFn({ action: 'upload', kind: k, mime: 'image/jpeg', data: ph[k].data }))); }
     const p = await getOnce();
-    const r = await api('api_check_out', T({ p_lat: p && p.lat, p_lng: p && p.lng, p_photo_app: p1.path, p_photo_aramex: p2.path }));
+    const r = await api('api_check_out', T({ p_lat: p && p.lat, p_lng: p && p.lng, p_photo_app: p1.path || null, p_photo_aramex: p2.path || null, p_deliv_approved: dA, p_deliv_rejected: dR }));
     closeModal(); toast(r && r.early_minutes ? `Checked out · left early ${r.early_minutes} min` : 'Checked out ✓', r && r.early_minutes ? 1 : 0); go('today');
   });
 }
@@ -542,10 +559,11 @@ async function viewToday() {
     });
     $('#ob').onclick = () => guard($('#ob'), 'om', async () => {
       const end = shiftEnd(a), left = end ? Math.ceil((end - new Date()) / 60000) : 0;
-      if (S.me.role === 'agent' && d.today_sales > 0) return checkoutPhotos(a, left, end);
+      const ds = S.me.role === 'agent' ? await api('api_delivery_status', T()) : null;
+      if (ds && ds.left_approved + ds.left_rejected > 0) return checkoutPhotos(a, left, end, ds);
       if (!confirm(left > 0 ? `Your shift ends at ${tm(end.toISOString())}. Checking out now is ${left} min early and will be recorded as leaving early (counts as late).\n\nAfter checking out you cannot sign in to work again today without approval. Check out anyway?` : 'Check out now? After checking out you cannot add customers or sign in to work again today without approval.')) return;
       const p = await getOnce();
-      const r = await api('api_check_out', T({ p_lat: p && p.lat, p_lng: p && p.lng }));
+      const r = await api('api_check_out', T(Object.assign({ p_lat: p && p.lat, p_lng: p && p.lng }, ds ? { p_deliv_approved: 0, p_deliv_rejected: 0 } : {})));
       toast(r && r.early_minutes ? `Checked out · left early ${r.early_minutes} min` : 'Checked out ✓', r && r.early_minutes ? 1 : 0); go('today');
     });
   }
@@ -826,6 +844,19 @@ function lateByAgent(o, date) {
   if ($('#lq')) $('#lq').oninput = e => { const q = e.target.value.toLowerCase().trim(); document.querySelectorAll('#lal [data-s]').forEach(r => r.classList.toggle('hide', !!q && !r.dataset.s.includes(q))); };
   document.querySelectorAll('#lal [data-ag]').forEach(b => b.onclick = () => { closeModal(); go('a_agent', b.dataset.ag); });
 }
+// applications handed in (Aramex) vs still with the agent, from approved + rejected customers
+function dlLine(a) {
+  const u = a.dl; if (!u) return '';
+  const rest = u.left_approved + u.left_rejected, today = a.deliv_approved != null ? a.deliv_approved + a.deliv_rejected : null;
+  if (!rest && today == null) return '';
+  return `<div class="dlLn ${rest ? '' : 'ok'}">${today != null ? `<span>Handed in today: ${a.deliv_approved} approved · ${a.deliv_rejected} rejected</span>` : ''}${rest ? `<span class="dlW">Not handed in: ${rest} (${u.left_approved} approved · ${u.left_rejected} rejected)</span>` : '<span>All applications handed in ✓</span>'}</div>`;
+}
+function dlCard(u) {
+  const rest = u.left_approved + u.left_rejected;
+  return `<div class="card dlBox"><div class="dlH">Applications (Aramex)</div>
+    <div class="dlG"><div class="ok"><b>${u.deliv_approved + u.deliv_rejected}</b><span>Handed in</span><small>${u.deliv_approved} approved · ${u.deliv_rejected} rejected</small></div>
+    <div class="${rest ? 'rj' : 'ok'}"><b>${rest}</b><span>Not handed in</span><small>${u.left_approved} approved · ${u.left_rejected} rejected</small></div></div></div>`;
+}
 // per-agent customers for one day: totals by status, what is left to the daily target, and when the shift ends
 function custByAgent(o, date) {
   const dtg = o.daily_target || 0, Z = { approved: 0, pending: 0, rejected: 0, refused: 0 };
@@ -839,7 +870,7 @@ function custByAgent(o, date) {
     return `<div class="item caR" data-s="${esc((a.full_name + ' ' + (a.team || '')).toLowerCase())}">
       <div class="caH"><div class="hCm"><button class="link t" style="width:auto;margin:0;text-align:start" data-ag="${a.id}" data-notr>${esc(a.full_name)}</button>
         <div class="d"><span>Team ${esc(a.team || '—')}</span>${a.check_out_at ? ` · <span>Left at ${tm(a.check_out_at)}</span>` : e ? ` · <span>Shift ends ${e}</span>` : ''}</div>${a.photos ? `<button class="link" style="width:auto;margin:4px 0 0;font-size:13px" data-cph="${a.attendance_id}">📷 <span>Check-out photos</span></button>` : ''}</div>
-        <div class="caT"><b>${a.sales}</b><small>/ ${dtg}</small></div></div>${locChip(a)}
+        <div class="caT"><b>${a.sales}</b><small>/ ${dtg}</small></div></div>${locChip(a)}${dlLine(a)}
       <div class="caS"><span class="ok"><b>${a.st.approved}</b>Approved</span><span class="pe"><b>${a.st.pending}</b>Pending</span><span class="rj"><b>${a.st.rejected}</b>Rejected</span><span class="rf"><b>${a.st.refused}</b>Refused</span></div>
       <div class="bar"><i style="width:${dtg ? Math.min(100, Math.round(a.sales / dtg * 100)) : 0}%"></i></div>
       <div class="caL ${left ? '' : 'ok'}">${left ? `${left} left to the daily target` : 'Daily target reached ✓'}</div>
@@ -1680,7 +1711,7 @@ async function adminAgent(render, id, month) {
   const d = await api('api_admin_agent', T({ p_id: id, p_month: month + '-01' }));
   const e = d.employee, t = d.totals, tab = (d.can_edit || ['day', 'att', 'cus', 'lv'].includes(S.cache.agentTab)) && S.cache.agentTab || 'day';
   const months = []; const now = new Date(todayStr() + 'T12:00:00'); for (let i = 0; i < 12; i++) { const m = new Date(now.getFullYear(), now.getMonth() - i, 1); months.push(m.toLocaleDateString('en-CA').slice(0, 7)); }
-  const att = d.attendance.map(a => `<tr><td>${dayName(a.work_date)} ${dt(a.work_date)}</td><td>${esc(a.shift)}</td><td>${esc(a.location_name || '—')}</td><td>${tm(a.check_in_at)}</td><td>${tm(a.check_out_at)}</td><td>${a.late_minutes ? `<span class="badge b-late">${a.late_minutes}m</span>` : a.early_minutes ? '' : '<span class="badge b-ok">On time</span>'}${earlyBadge(a, 1)}${a.work_date === todayStr() && a.check_out_at ? ` <button class="btn sm green" data-reo="${a.id}">Reopen day</button>` : ''}${a.photos ? ` <button class="btn sm ghost" data-cph="${a.id}" data-day="${a.work_date}">📷 Photos</button>` : ''}</td><td class="y">${a.sales}</td><td>${d.can_edit ? `<button class="btn sm ghost" data-ea="${a.id}">Edit</button>` : ''}</td></tr>`).join('');
+  const att = d.attendance.map(a => `<tr><td>${dayName(a.work_date)} ${dt(a.work_date)}</td><td>${esc(a.shift)}</td><td>${esc(a.location_name || '—')}</td><td>${tm(a.check_in_at)}</td><td>${tm(a.check_out_at)}</td><td>${a.late_minutes ? `<span class="badge b-late">${a.late_minutes}m</span>` : a.early_minutes ? '' : '<span class="badge b-ok">On time</span>'}${earlyBadge(a, 1)}${a.work_date === todayStr() && a.check_out_at ? ` <button class="btn sm green" data-reo="${a.id}">Reopen day</button>` : ''}${a.photos ? ` <button class="btn sm ghost" data-cph="${a.id}" data-day="${a.work_date}">📷 Photos</button>` : ''}${a.deliv_approved != null ? ` <span class="badge b-ok">Handed in ${a.deliv_approved}✓ ${a.deliv_rejected}✗</span>` : ''}</td><td class="y">${a.sales}</td><td>${d.can_edit ? `<button class="btn sm ghost" data-ea="${a.id}">Edit</button>` : ''}</td></tr>`).join('');
   const cus = d.customers.map(c => `<tr><td>${dt(c.sale_date)} ${tm(c.created_at)}</td><td><b>${esc(c.customer_name)}</b></td><td>${esc(c.phone || '')}</td><td>${badge(c.status)}</td><td>${esc(c.notes || '')}</td><td>${d.can_edit ? `<button class="btn sm ghost" data-ec="${c.id}">Edit</button>` : ''}</td></tr>`).join('');
   const lv = d.leaves.map(l => `<div class="item"><div><div class="t">${esc(l.leave_type)} ${l.leave_type === 'Permission' ? `· ${hm(l.from_time)}–${hm(l.to_time)}` : `· ${l.days} days`}</div><div class="d">${dt(l.start_date)}${l.end_date !== l.start_date ? ' → ' + dt(l.end_date) : ''}${l.reason ? ' · “' + esc(l.reason) + '”' : ''}${l.has_report ? ` · <button class="link" style="width:auto;margin:0" data-rep="${l.id}">medical report</button>` : ''}</div></div><div class="row" style="flex:0 0 auto;min-width:0;gap:6px;align-items:center">${badge(l.status)}${d.can_edit ? `<button class="btn sm ghost" data-el="${l.id}">Change</button>` : ''}</div></div>`).join('');
   const dev = d.devices.map(v => `<div class="item"><div><div class="t">${esc(v.label || 'Device')}</div><div class="d">Added ${dt(v.created_at)}</div></div><div class="row" style="flex:0 0 auto;min-width:0;gap:6px;align-items:center">${badge(v.status)}${v.status !== 'approved' ? `<button class="btn sm green" data-dv="${v.id}" data-act="approve">Approve</button>` : `<button class="btn sm ghost" data-dv="${v.id}" data-act="block">Block</button>`}<button class="btn sm ghost" data-dv="${v.id}" data-act="remove">Remove</button></div></div>`).join('');
@@ -1688,6 +1719,7 @@ async function adminAgent(render, id, month) {
   <select id="aMonth" style="margin-bottom:12px">${months.map(m => `<option value="${m}" ${m === month ? 'selected' : ''}>${new Date(m + '-01T12:00:00').toLocaleDateString(LOCALE, { month: 'long', year: 'numeric' })}</option>`).join('')}</select>
   <div class="grid"><div class="stat y"><small>Days worked</small><b>${t.days}</b></div><div class="stat"><small>Late days</small><b>${t.late_days} <span class="muted" style="font-size:14px">· ${t.late_minutes} min</span></b></div><div class="stat"><small>Applications</small><b>${t.sales}</b></div>${t.approved != null ? `<div class="stat"><small>Target · achieved</small><b>${t.approved} <span class="muted" style="font-size:14px">/ ${t.target ?? '—'}</span></b>${t.target ? `<div class="bar"><i style="width:${Math.min(100, Math.round(t.approved / t.target * 100))}%"></i></div><div class="muted" style="font-size:12px;margin-top:6px">${Math.round(t.approved / t.target * 100)}% achieved</div>` : ''}</div>` : ''}</div>
   ${t.approved != null ? statusBoxes(t, 'Customers this month') : ''}
+  ${d.delivery ? dlCard(d.delivery) : ''}
   <div class="tabs">${(d.can_edit ? [['day', 'Day report'], ['att', 'Attendance'], ['cus', 'Customers'], ['lv', 'Leaves'], ['dev', 'Devices']] : [['day', 'Day report'], ['att', 'Attendance'], ['cus', 'Customers'], ['lv', 'Leaves']]).map(([k, l]) => `<button data-at="${k}" class="${k === tab ? 'on' : ''}">${l}</button>`).join('')}</div>
   <div id="agDay" class="${tab === 'day' ? '' : 'hide'}"></div>
   <div class="card ${tab === 'att' ? '' : 'hide'}"><div class="row" style="align-items:center"><h2 style="flex:2;margin:0">Attendance</h2>${d.can_edit ? '<button class="btn sm" id="aAdd" style="flex:0 0 auto">+ Add day</button>' : ''}</div><div class="tbl" style="margin-top:10px"><table><thead><tr><th>Date</th><th>Shift</th><th>Location</th><th>In</th><th>Out</th><th>Status</th><th>Apps</th><th></th></tr></thead><tbody>${att || '<tr><td colspan="8" class="muted center">No attendance this month.</td></tr>'}</tbody></table></div></div>
